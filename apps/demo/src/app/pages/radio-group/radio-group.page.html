@@ -1,0 +1,66 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Radio Group</h1>
+    <p>
+      Groups <code>cube-radio-button</code>s under one label with <code>role="radiogroup"</code>. The group forwards its <code>name</code> and
+      <code>disabled</code> to the radio buttons inside (a radio's own <code>name</code> wins); the radios keep binding the shared form control.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-radio-group label="Role" name="role">
+        <cube-radio-button label="Top" value="top" [formControl]="role" />
+        <cube-radio-button label="Jungle" value="jungle" [formControl]="role" />
+        <cube-radio-button label="Mid" value="mid" [formControl]="role" />
+      </cube-radio-group>
+      <cube-radio-group label="Difficulty (vertical)" name="difficulty" orientation="vertical">
+        <cube-radio-button label="Easy" value="easy" [formControl]="difficulty" />
+        <cube-radio-button label="Normal" value="normal" [formControl]="difficulty" />
+        <cube-radio-button label="Hard" value="hard" [formControl]="difficulty" />
+      </cube-radio-group>
+    </div>
+    <p class="hint">Selected role: {{ role.value ?? "none" }} · difficulty: {{ difficulty.value ?? "none" }}</p>
+
+    <h3>Labelling</h3>
+    <div class="row">
+      <cube-radio-group ariaLabel="Theme (no visible label)" name="theme">
+        <cube-radio-button label="Light" value="light" [formControl]="theme" />
+        <cube-radio-button label="Dark" value="dark" [formControl]="theme" />
+      </cube-radio-group>
+    </div>
+
+    <h3>Disabled group</h3>
+    <div class="row">
+      <cube-radio-group label="Server (disabled)" name="server" [disabled]="groupDisabled()">
+        <cube-radio-button label="EU" value="eu" [formControl]="server" />
+        <cube-radio-button label="US" value="us" [formControl]="server" />
+      </cube-radio-group>
+      <button cubeButton variant="ghost" (click)="groupDisabled.set(!groupDisabled())">{{ groupDisabled() ? "Enable" : "Disable" }} group</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>Validators.required</code> on region).</p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-radio-group label="Region *" name="region" orientation="vertical">
+        @for (region of regions; track region.id) {
+          <cube-radio-button formControlName="region" [value]="region" [label]="region.name" [compareWith]="compareRegion" />
+        }
+      </cube-radio-group>
+      <cube-radio-group label="Queue" name="queue">
+        <cube-radio-button formControlName="queue" value="solo" label="Solo/Duo" />
+        <cube-radio-button formControlName="queue" value="flex" label="Flex" />
+        <cube-radio-button formControlName="queue" value="normal" label="Normal" />
+      </cube-radio-group>
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

@@ -1,0 +1,91 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Checkbox</h1>
+    <p>
+      ControlValueAccessor: binary by default (<code>trueValue</code>/<code>falseValue</code>, default
+      <code>true</code>/<code>false</code>), or array mode with <code>[binary]="false"</code> where several checkboxes share one control holding the selected
+      <code>value</code>s. A visually hidden native input keeps focus, Space and screen reader semantics. Label via <code>label</code> or projected content.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>States</h2>
+    <div class="row">
+      <cube-checkbox label="Label input" />
+      <cube-checkbox>Projected content</cube-checkbox>
+      <cube-checkbox label="Indeterminate" [indeterminate]="indeterminate()" />
+      <cube-checkbox label="Readonly" [readonly]="true" />
+      <cube-checkbox label="Invalid" [invalid]="true" />
+      <cube-checkbox label="Disabled" [disabled]="true" />
+      <cube-checkbox label="Disabled via control" [formControl]="lockedControl" />
+    </div>
+    <p class="hint">
+      Clicking the indeterminate box clears the mixed state;
+      <button cubeButton size="sm" (click)="indeterminate.set(!indeterminate())">toggle it again</button>.
+    </p>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-checkbox label="Small" size="sm" />
+      <cube-checkbox label="Medium" size="md" />
+      <cube-checkbox label="Large" size="lg" />
+      <cube-checkbox label="Filled" variant="filled" />
+    </div>
+
+    <h3>Labelling and attributes</h3>
+    <p class="hint">
+      <code>inputId</code> sets the id of the native input for an external <code>&lt;label for&gt;</code>, <code>ariaLabel</code> names a box without a visible
+      label; <code>name</code>, <code>required</code> and <code>tabindex</code> go to the native input. <code>block</code> renders the checkbox as a full-width
+      row.
+    </p>
+    <div class="row">
+      <label for="checkbox-external">External label</label>
+      <cube-checkbox inputId="checkbox-external" name="external" />
+      <cube-checkbox ariaLabel="Select row" />
+      <cube-checkbox label="Required" name="required" [required]="true" />
+    </div>
+    <cube-checkbox label="Block checkbox" [block]="true" />
+
+    <h3>Custom values (trueValue / falseValue)</h3>
+    <div class="row">
+      <cube-checkbox label="Subscribed" trueValue="yes" falseValue="no" [formControl]="subscription" />
+      <span class="hint">Value: {{ subscription.value | json }}</span>
+    </div>
+
+    <h3>Array mode</h3>
+    <p class="hint">Several checkboxes bound to the same control toggle their <code>value</code> in the array.</p>
+    <div class="row">
+      <cube-checkbox label="Top" [binary]="false" value="top" name="lanes" [formControl]="lanes" />
+      <cube-checkbox label="Jungle" [binary]="false" value="jungle" name="lanes" [formControl]="lanes" />
+      <cube-checkbox label="Mid" [binary]="false" value="mid" name="lanes" [formControl]="lanes" />
+      <cube-checkbox label="Bot" [binary]="false" value="bot" name="lanes" [formControl]="lanes" />
+    </div>
+    <pre class="output">{{ lanes.value | json }}</pre>
+
+    <h3>Select all (indeterminate driven by the children)</h3>
+    <div class="stack" [formGroup]="roles">
+      <cube-checkbox label="All roles" [formControl]="allRoles" [indeterminate]="someRoles()" />
+      <div class="row">
+        <cube-checkbox label="Top" formControlName="top" />
+        <cube-checkbox label="Jungle" formControlName="jungle" />
+        <cube-checkbox label="Mid" formControlName="mid" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>Validators.requiredTrue</code> on the terms).</p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-checkbox formControlName="terms">I accept the terms and conditions *</cube-checkbox>
+      <cube-checkbox label="Send me the newsletter" formControlName="newsletter" />
+      <cube-checkbox label="Remember me on this device" formControlName="remember" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

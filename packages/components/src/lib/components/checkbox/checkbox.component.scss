@@ -1,0 +1,50 @@
+// Checkbox. Reads `--cube-checkbox-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
+// The native input is visually hidden but keeps focus/keyboard/screen reader behaviour; the box mirrors its state.
+@use "../../../../styles/mixins" as cube;
+
+.cube-checkbox {
+  @include cube.check-control-root(checkbox) {
+    &--block {
+      display: flex;
+    }
+  }
+
+  &__box {
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex: none;
+    width: cube.token(checkbox, size, 1.25em);
+    height: cube.token(checkbox, size, 1.25em);
+    border: cube.token(checkbox, border-width, 1px) solid cube.token(checkbox, border, var(--cube-control-border));
+    border-radius: cube.token(checkbox, radius, calc(var(--cube-control-radius) - 1px));
+    background: cube.token(checkbox, bg, var(--cube-control-bg));
+    color: cube.token(checkbox, icon-color, var(--cube-primary-contrast));
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      background-color var(--cube-transition),
+      box-shadow var(--cube-transition);
+  }
+
+  &__icon {
+    --cube-icon-stroke-width: #{cube.token(checkbox, icon-stroke-width, 3)};
+
+    font-size: cube.token(checkbox, icon-size, 0.85em);
+  }
+
+  @include cube.check-control(checkbox, box, $indeterminate: true) using ($slot) {
+    @if $slot == base {
+      // Variant "filled": tinted box without a visible border while unchecked.
+      &--variant-filled &__box {
+        border-color: cube.token(checkbox, filled-border, transparent);
+        background: cube.token(checkbox, filled-bg, var(--cube-surface-hover));
+      }
+    } @else if $slot == disabled {
+      .cube-checkbox__box {
+        color: cube.token(checkbox, disabled-color, var(--cube-control-disabled-color));
+      }
+    }
+  }
+}

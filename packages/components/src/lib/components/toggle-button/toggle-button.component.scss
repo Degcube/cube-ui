@@ -1,0 +1,45 @@
+// The look comes from `button[cubeButton]`: only the label stack and the invalid state live here.
+@use "../../../../styles/mixins" as cube;
+
+.cube-toggle-button {
+  display: inline-flex;
+  vertical-align: middle;
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &__labels {
+    display: grid;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  // An empty label stack would still take a flex gap next to the icon.
+  .cube-button--icon-only &__labels {
+    display: none;
+  }
+
+  &__label--ghost {
+    visibility: hidden;
+  }
+
+  // Invalid wins over the checked look: a wrong value must not read as a positive/primary state. The hover and focus
+  // selectors outrank the button's interactive rules, because the order of the two stylesheets is not guaranteed.
+  &--invalid &__button:not(:disabled) {
+    &,
+    &:hover,
+    &:focus-visible {
+      border-color: cube.token(toggle-button, invalid-border, var(--cube-control-invalid-border));
+      background: cube.token(toggle-button, invalid-bg, var(--cube-danger-soft));
+      color: cube.token(toggle-button, invalid-color, var(--cube-danger));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(toggle-button, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+    }
+  }
+}

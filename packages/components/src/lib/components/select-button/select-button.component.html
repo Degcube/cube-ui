@@ -1,0 +1,19 @@
+@for (option of options(); track option.value; let i = $index) {
+  <button
+    #optionEl
+    type="button"
+    class="cube-select-button__option"
+    [class.cube-select-button__option--selected]="isSelected(option)"
+    [disabled]="isDisabled() || option.disabled"
+    [tabindex]="i === tabbableIndex() ? 0 : -1"
+    [attr.aria-pressed]="isSelected(option)"
+    (click)="select(option)"
+    (keydown)="onKeydown($event, i)"
+    (focus)="onFocus(i)"
+    (blur)="markTouchedOnLeave($event)">
+    @if (option.icon; as icon) {
+      <cube-icon class="cube-select-button__icon" [name]="icon" />
+    }
+    <span class="cube-select-button__label">{{ option.label }}</span>
+  </button>
+}

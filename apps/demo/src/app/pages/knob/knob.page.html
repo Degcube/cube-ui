@@ -1,0 +1,71 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Knob</h1>
+    <p>
+      Rotary ControlValueAccessor drawn as an SVG arc. Drag anywhere on the dial or use the ARIA slider keys: arrows, PageUp/PageDown, Home/End. Ranges that
+      cross zero fill from zero.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <div class="stack">
+        <cube-knob ariaLabel="Basic" [formControl]="basic" />
+        <span class="hint">Value: {{ basic.value }}</span>
+      </div>
+      <cube-knob ariaLabel="Range -50 to 50, step 5" [min]="-50" [max]="50" [step]="5" />
+      <cube-knob ariaLabel="Percent" [valueTemplate]="percent" />
+      <cube-knob ariaLabel="Degrees" [min]="0" [max]="360" [step]="15" [valueTemplate]="degrees" />
+      <cube-knob ariaLabel="Hidden value" [showValue]="false" />
+    </div>
+
+    <h3>Size, stroke and colours</h3>
+    <div class="row">
+      <cube-knob ariaLabel="Small" [diameter]="60" [strokeWidth]="8" />
+      <cube-knob ariaLabel="Large" [diameter]="160" [strokeWidth]="20" />
+      <cube-knob
+        ariaLabel="Custom colours"
+        style="--cube-knob-value-color: #f59e0b; --cube-knob-range-color: rgba(245, 158, 11, 0.2); --cube-knob-text-color: #f59e0b" />
+      <cube-knob ariaLabel="Component tokens" style="--cube-knob-value-color: #a855f7; --cube-knob-text-size: 14px; --cube-knob-line-cap: butt" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-knob ariaLabel="Readonly" [readonly]="true" />
+      <cube-knob ariaLabel="Invalid" [invalid]="true" />
+      <cube-knob ariaLabel="Disabled" [disabled]="true" />
+      <cube-knob ariaLabel="Disabled via control" [formControl]="lockedControl" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>Validators.max(80)</code> on the volume).</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="row">
+        <div class="stack">
+          <span class="hint" id="knob-volume-label">Volume (max 80)</span>
+          <cube-knob ariaLabelledBy="knob-volume-label" formControlName="volume" [valueTemplate]="percent" />
+        </div>
+        <div class="stack">
+          <span class="hint" id="knob-gain-label">Gain (-24 to +24 dB)</span>
+          <cube-knob ariaLabelledBy="knob-gain-label" formControlName="gain" [min]="-24" [max]="24" [valueTemplate]="decibel" />
+        </div>
+        <div class="stack">
+          <span class="hint" id="knob-temperature-label">Temperature (15-30, step 0.5)</span>
+          <cube-knob ariaLabelledBy="knob-temperature-label" formControlName="temperature" [min]="15" [max]="30" [step]="0.5" [valueTemplate]="degrees" />
+        </div>
+      </div>
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

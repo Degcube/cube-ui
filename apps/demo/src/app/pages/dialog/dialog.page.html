@@ -1,0 +1,99 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Dialog</h1>
+    <p>
+      A native <code>&lt;dialog&gt;</code> in the top layer: focus trap, inert page, Escape and focus restore come from the browser. Use
+      <code>&lt;cube-dialog [(open)]&gt;</code> declaratively, or <code>DialogService.open()</code> to show any component or template from code and await its
+      result.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Declarative</h2>
+    <p class="hint">
+      <code>[(open)]</code> shows and hides it, <code>header</code> sets the title, projected content is the body and
+      <code>&lt;ng-template cubeDialogFooter let-close="close"&gt;</code> the footer. <code>busy</code> blocks Escape, backdrop and the × while a request runs.
+    </p>
+    <div class="row">
+      <button cubeButton (click)="basicOpen.set(true)">Simple</button>
+      <button cubeButton variant="primary" (click)="formOpen.set(true)">Form with busy state</button>
+      <button cubeButton (click)="longOpen.set(true)">Long, scrolling body</button>
+      <button cubeButton (click)="modelessOpen.set(true)">Modeless</button>
+    </div>
+
+    <cube-dialog [(open)]="basicOpen" header="Simple dialog" (closed)="onClosed('simple')">
+      <p>Closable through the ×, Escape or the footer button. The page behind is inert.</p>
+      <ng-template cubeDialogFooter let-close="close">
+        <button cubeButton variant="primary" (click)="close()">Got it</button>
+      </ng-template>
+    </cube-dialog>
+
+    <cube-dialog [(open)]="formOpen" header="New note" [busy]="saving()" [closeOnBackdropClick]="true">
+      <cube-input-text label="Title" [(ngModel)]="draft" [block]="true" [autofocus]="true" />
+      <ng-template cubeDialogFooter let-close="close">
+        <button cubeButton [disabled]="saving()" (click)="close()">Cancel</button>
+        <button cubeButton variant="primary" [loading]="saving()" (click)="saveForm()">Save</button>
+      </ng-template>
+    </cube-dialog>
+
+    <cube-dialog [(open)]="longOpen" header="Terms" width="40rem">
+      @for (paragraph of paragraphs; track paragraph) {
+        <p>{{ paragraph }}</p>
+      }
+      <ng-template cubeDialogFooter let-close="close">
+        <button cubeButton (click)="close()">Decline</button>
+        <button cubeButton variant="primary" (click)="close()">Accept</button>
+      </ng-template>
+    </cube-dialog>
+
+    <cube-dialog [(open)]="modelessOpen" [modal]="false" position="top" width="24rem">
+      <ng-template cubeDialogHeader>
+        <span class="row"><cube-icon name="info" /> <strong>Modeless</strong></span>
+      </ng-template>
+      <p>No backdrop, no focus trap: the page stays usable while this is open.</p>
+    </cube-dialog>
+  </section>
+
+  <section class="card">
+    <h2>DialogService</h2>
+    <p class="hint">
+      <code>open(Component, &#123; header, data &#125;)</code> renders any component in a dialog; inside, <code>injectDialogRef()</code> gives
+      <code>data</code> and <code>close(result)</code>. <code>open(template)</code> does the same with an <code>ng-template</code>. Both return a
+      <code>DialogRef</code> whose <code>closed</code> promise resolves with the result (or <code>undefined</code> when dismissed). Calls stack.
+    </p>
+    <div class="row">
+      <button cubeButton variant="primary" icon="user" (click)="editProfile()">Edit profile (component)</button>
+      <button cubeButton icon="palette" (click)="pickColor()">Pick a colour (template)</button>
+      <button cubeButton (click)="nested()">Nested</button>
+    </div>
+    <p class="hint">Profile: {{ profile().name }} - {{ profile().bio }}</p>
+
+    <ng-template cubeDialogContent [cubeDialogContentOf]="colors" let-dialog let-close="close">
+      <div class="stack">
+        @for (color of dialog.data; track color) {
+          <button cubeButton [block]="true" (click)="close(color)">{{ color }}</button>
+        }
+      </div>
+    </ng-template>
+  </section>
+
+  <section class="card">
+    <h2>Options</h2>
+    <p class="hint">
+      <code>position</code>, <code>width</code>, <code>closable</code>, <code>closeOnEscape</code>, <code>closeOnBackdropClick</code>, <code>role</code>,
+      <code>ariaLabel</code> - as inputs on <code>&lt;cube-dialog&gt;</code> and as options of <code>DialogService.open()</code>.
+    </p>
+    <div class="row">
+      <cube-select-button [options]="positions" [(ngModel)]="position" [allowEmpty]="false" ariaLabel="Position" />
+      <button cubeButton (click)="optionsOpen.set(true)">Open</button>
+    </div>
+    <cube-dialog [(open)]="optionsOpen" header="Options" [position]="position()" [closable]="false" [closeOnBackdropClick]="true" width="30rem">
+      <p>No × button; Escape and a click on the backdrop close it.</p>
+    </cube-dialog>
+  </section>
+
+  <section class="card">
+    <h2>Result</h2>
+    <pre class="output">{{ result() }}</pre>
+  </section>
+</div>

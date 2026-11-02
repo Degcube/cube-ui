@@ -1,0 +1,118 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Input Text</h1>
+    <p>
+      Labelled single-line text input. ControlValueAccessor, so it works with <code>formControl</code>, <code>formControlName</code> and <code>ngModel</code>.
+      The native field (<code>.cube-input-text__field</code>) shares the library's <code>text-field</code> look with <code>cube-textarea</code>,
+      <code>cube-password</code>, <code>cube-input-mask</code> and <code>cube-input-number</code>, and reads the <code>--cube-input-text-*</code> tokens. For
+      passwords use <code>cube-password</code>, for multi-line text <code>cube-textarea</code>.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Types and states</h2>
+    <div class="row">
+      <cube-input-text label="Text" placeholder="Type something" />
+      <cube-input-text label="Email" type="email" placeholder="you@example.com" />
+      <cube-input-text label="Number" type="number" placeholder="42" />
+      <cube-input-text label="Search" type="search" placeholder="Search…" />
+      <cube-input-text label="Phone" type="tel" placeholder="+1 555 0100" />
+      <cube-input-text label="URL" type="url" placeholder="https://" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-input-text label="Invalid" [invalid]="true" placeholder="Forced invalid" />
+      <cube-input-text label="Read only" [readonly]="true" [formControl]="readonlyControl" />
+      <cube-input-text label="Disabled" [disabled]="true" placeholder="Can't touch this" />
+      <cube-input-text label="Disabled via control" [formControl]="lockedControl" />
+      <cube-input-text label="Prefilled" [formControl]="prefilledControl" />
+    </div>
+    <p class="hint">
+      The host mirrors every state as a class: <code>--invalid</code>, <code>--readonly</code>, <code>--disabled</code>, and <code>--filled</code> while the
+      field has a value (used by <code>cube-float-label</code>).
+    </p>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-input-text label="Small" size="sm" placeholder="size = sm" />
+      <cube-input-text label="Medium" size="md" placeholder="size = md" />
+      <cube-input-text label="Large" size="lg" placeholder="size = lg" />
+      <cube-input-text label="Filled" variant="filled" placeholder="variant = filled" />
+    </div>
+
+    <h3>Icon</h3>
+    <p class="hint">
+      <code>icon</code> shows a decorative icon inside the field and <code>iconPosition</code> picks its side. It is centred on the field, so a label above does
+      not shift it, and it stays centred in every size and variant.
+    </p>
+    <div class="row">
+      <cube-input-text icon="search" placeholder="Icon on the left" />
+      <cube-input-text icon="calendar" iconPosition="right" placeholder="Icon on the right" />
+      <cube-input-text label="Time" icon="clock" placeholder="Label above" />
+      <cube-input-text label="Right icon" icon="x" iconPosition="right" placeholder="Label above" />
+    </div>
+    <div class="row">
+      <cube-input-text icon="user" variant="filled" placeholder="Filled" />
+      <cube-input-text icon="search" size="sm" placeholder="Small" />
+      <cube-input-text icon="search" size="lg" placeholder="Large" />
+      <cube-input-text icon="alert-circle" [invalid]="true" placeholder="Invalid" />
+      <cube-input-text icon="search" [disabled]="true" placeholder="Disabled" />
+      <cube-input-text icon="search" [formControl]="lockedControl" />
+    </div>
+    <cube-input-text icon="search" type="search" placeholder="Full width search" [block]="true" />
+
+    <h3>Labelling and attributes</h3>
+    <p class="hint">
+      <code>inputId</code> sets the id of the native input so an external <code>&lt;label for&gt;</code> can reference it; <code>ariaLabel</code> /
+      <code>ariaLabelledBy</code> name a field without a visible label. <code>name</code>, <code>maxlength</code>, <code>autocomplete</code> and
+      <code>inputmode</code> are forwarded to the native input.
+    </p>
+    <div class="row">
+      <div class="stack">
+        <label for="input-external">External label</label>
+        <cube-input-text inputId="input-external" name="nickname" placeholder="inputId = input-external" />
+      </div>
+      <cube-input-text ariaLabel="Search the docs" type="search" placeholder="ariaLabel only" />
+      <div class="stack">
+        <span id="input-described">Described by a span</span>
+        <cube-input-text ariaLabelledBy="input-described" placeholder="ariaLabelledBy" />
+      </div>
+      <cube-input-text label="Max 5 characters" [maxlength]="5" placeholder="maxlength = 5" />
+      <cube-input-text label="Postal code" inputmode="numeric" autocomplete="postal-code" placeholder="inputmode = numeric" />
+      <cube-input-text label="Autofocus" [autofocus]="true" placeholder="Focused on load" />
+    </div>
+
+    <h3>Block</h3>
+    <cube-input-text label="Search" type="search" placeholder="Full width input" [block]="true" />
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">
+      Submit marks everything touched to surface validation. Invalid controls get <code>cube-input-text--invalid</code> and <code>aria-invalid</code>.
+    </p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-input-text label="Username *" icon="user" formControlName="username" placeholder="At least 3 characters" autocomplete="username" [block]="true" />
+      <cube-input-text label="Email" type="email" formControlName="email" placeholder="you@example.com" autocomplete="email" inputmode="email" [block]="true" />
+      <cube-input-text
+        label="Website"
+        icon="link"
+        type="url"
+        formControlName="website"
+        placeholder="https://"
+        autocomplete="url"
+        inputmode="url"
+        [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

@@ -1,0 +1,54 @@
+// TreeSelect. Trigger reads `--cube-tree-select-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-tree-select-panel-*`/`--cube-tree-select-item-*`, then the `--cube-overlay-*` layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-tree-select {
+  @include cube.dropdown-control(tree-select, $chips: true);
+
+  &__panel {
+    @include cube.overlay-surface(tree-select, 280px);
+  }
+
+  &__filter {
+    @include cube.filter-box(tree-select);
+    margin-bottom: 0.35em;
+  }
+
+  &__tree {
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  // Depth is passed as `--cube-tree-select-depth` by the template; the indent per level is a component token.
+  &__item {
+    @include cube.tree-item-row(tree-select, var(--cube-text-75));
+    user-select: none;
+    cursor: pointer;
+
+    &--active {
+      background: cube.token(tree-select, item-active-bg, var(--cube-surface-hover));
+      color: cube.token(tree-select, item-active-color, var(--cube-text));
+    }
+
+    &--selected {
+      color: cube.token(tree-select, item-selected-color, var(--cube-primary));
+    }
+
+    &--unselectable {
+      cursor: default;
+    }
+  }
+
+  @include cube.tree-item-parts(tree-select) {
+    &__item-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &__item-check {
+      flex: none;
+      color: cube.token(tree-select, item-selected-color, var(--cube-primary));
+    }
+  }
+}

@@ -1,0 +1,145 @@
+// Input number. Layout (label + field column, clear and spin buttons) plus the shared `text-field` look on
+// `.cube-input-number__field`: reads `--cube-input-number-*` tokens first, then the semantic `--cube-control-*` layer.
+// Spin buttons read `--cube-input-number-button-*`.
+@use "../../../../styles/mixins" as cube;
+
+$radius: cube.token(input-number, radius, var(--cube-control-radius));
+
+.cube-input-number {
+  @include cube.control-root(input-number);
+
+  &__control {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  &__field-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-width: 0;
+  }
+
+  &__field {
+    @include cube.text-field(input-number);
+
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  @include cube.text-field-modifiers(input-number);
+
+  &--clearable.cube-input-number--has-value &__field {
+    padding-right: cube.token(input-number, clear-inset, 2.2em);
+  }
+
+  &__clear {
+    @include cube.clear-button(input-number, 0.5em);
+  }
+
+  &__button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: cube.token(input-number, button-padding, 0 0.6em);
+    border: cube.token(input-number, border-width, 1px) solid cube.token(input-number, button-border, var(--cube-control-border));
+    border-radius: 0;
+    background: cube.token(input-number, button-bg, var(--cube-control-bg));
+    color: cube.token(input-number, button-color, var(--cube-text-50));
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition:
+      background-color var(--cube-transition),
+      color var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      background: cube.token(input-number, button-hover-bg, var(--cube-surface-hover));
+      color: cube.token(input-number, button-hover-color, var(--cube-text));
+    }
+
+    &:active:not(:disabled) {
+      color: cube.token(input-number, button-active-color, var(--cube-primary));
+    }
+
+    &:disabled {
+      color: cube.token(input-number, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  // Stacked: buttons sit in a column glued to the right edge of the field.
+  &__buttons {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    width: cube.token(input-number, button-width, 2.2em);
+  }
+
+  &--stacked &__field {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  &--stacked &__button {
+    flex: 1;
+    padding: 0;
+    border-left: 0;
+
+    &--increment {
+      border-top-right-radius: $radius;
+    }
+
+    &--decrement {
+      border-top: 0;
+      border-bottom-right-radius: $radius;
+    }
+  }
+
+  // Horizontal: [ - ] [ field ] [ + ]
+  &--horizontal &__field {
+    border-radius: 0;
+  }
+
+  &--horizontal &__button {
+    &--decrement {
+      border-right: 0;
+      border-radius: $radius 0 0 $radius;
+    }
+
+    &--increment {
+      border-left: 0;
+      border-radius: 0 $radius $radius 0;
+    }
+  }
+
+  // Vertical: [ + ] above the field, [ - ] below it.
+  &--vertical &__control {
+    flex-direction: column;
+  }
+
+  &--vertical &__field {
+    border-radius: 0;
+    text-align: center;
+  }
+
+  &--vertical &__button {
+    padding: cube.token(input-number, button-padding-vertical, 0.35em 0);
+
+    &--increment {
+      border-bottom: 0;
+      border-radius: $radius $radius 0 0;
+    }
+
+    &--decrement {
+      border-top: 0;
+      border-radius: 0 0 $radius $radius;
+    }
+  }
+}

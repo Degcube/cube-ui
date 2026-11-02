@@ -1,0 +1,90 @@
+@if (label()) {
+  <label class="cube-input-number__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-input-number__control">
+  @if (showButtons() && buttonLayout() === "horizontal") {
+    <ng-container [ngTemplateOutlet]="decrementButton" />
+  }
+  @if (showButtons() && buttonLayout() === "vertical") {
+    <ng-container [ngTemplateOutlet]="incrementButton" />
+  }
+  <div class="cube-input-number__field-wrap">
+    <input
+      #field
+      class="cube-input-number__field"
+      type="text"
+      role="spinbutton"
+      inputmode="decimal"
+      autocomplete="off"
+      [id]="resolvedId()"
+      [name]="name()"
+      [placeholder]="placeholder()"
+      [readonly]="readonly()"
+      [disabled]="isDisabled()"
+      [value]="displayText()"
+      [attr.maxlength]="maxlength()"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-invalid]="isInvalid || null"
+      [attr.aria-valuemin]="min()"
+      [attr.aria-valuemax]="max()"
+      [attr.aria-valuenow]="value()"
+      [attr.aria-valuetext]="formattedValue() || null"
+      (focus)="onFocus()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur()" />
+    @if (clearable() && value() !== null && !buttonsDisabled()) {
+      <button
+        type="button"
+        class="cube-input-number__clear"
+        aria-label="Clear value"
+        tabindex="-1"
+        (pointerdown)="onClearPointerDown($event)"
+        (click)="clear()">
+        <cube-icon name="x" />
+      </button>
+    }
+  </div>
+  @if (showButtons() && buttonLayout() === "horizontal") {
+    <ng-container [ngTemplateOutlet]="incrementButton" />
+  }
+  @if (showButtons() && buttonLayout() === "vertical") {
+    <ng-container [ngTemplateOutlet]="decrementButton" />
+  }
+  @if (showButtons() && buttonLayout() === "stacked") {
+    <div class="cube-input-number__buttons">
+      <ng-container [ngTemplateOutlet]="incrementButton" />
+      <ng-container [ngTemplateOutlet]="decrementButton" />
+    </div>
+  }
+</div>
+
+<!-- Spin buttons are pointer helpers only: the field itself handles ArrowUp/ArrowDown, so they stay out of the tab order. -->
+<ng-template #incrementButton>
+  <button
+    type="button"
+    class="cube-input-number__button cube-input-number__button--increment"
+    tabindex="-1"
+    aria-hidden="true"
+    [disabled]="buttonsDisabled()"
+    (pointerdown)="startSpin($event, 1)"
+    (pointerup)="stopSpin()"
+    (pointerleave)="stopSpin()"
+    (pointercancel)="stopSpin()">
+    <cube-icon [name]="incrementIcon()" />
+  </button>
+</ng-template>
+<ng-template #decrementButton>
+  <button
+    type="button"
+    class="cube-input-number__button cube-input-number__button--decrement"
+    tabindex="-1"
+    aria-hidden="true"
+    [disabled]="buttonsDisabled()"
+    (pointerdown)="startSpin($event, -1)"
+    (pointerup)="stopSpin()"
+    (pointerleave)="stopSpin()"
+    (pointercancel)="stopSpin()">
+    <cube-icon [name]="decrementIcon()" />
+  </button>
+</ng-template>

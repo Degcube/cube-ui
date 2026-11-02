@@ -1,0 +1,79 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Tree</h1>
+    <p>
+      Hierarchical list of nodes with optional selection, filter, lazy loading and custom node templates. Keyboard: Up/Down move, Right expands or moves into
+      the children, Left collapses or moves to the parent, Home/End jump, Enter/Space select. Expansion is tracked per key; the input nodes are never mutated.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basic</h2>
+    <cube-tree [nodes]="files" ariaLabel="Files" (nodeExpand)="log('expand', $event)" (nodeCollapse)="log('collapse', $event)" />
+    <p class="hint">Last expand/collapse event: {{ lastEvent() }}</p>
+  </section>
+
+  <section class="card">
+    <h2>Selection modes</h2>
+    <h3>Single (two-way selection)</h3>
+    <cube-tree [nodes]="files" selectionMode="single" [(selection)]="single" (nodeSelect)="log('select', $event)" (nodeUnselect)="log('unselect', $event)" />
+    <pre class="output">{{ singleInfo() | json }}</pre>
+
+    <h3>Multiple</h3>
+    <div class="row">
+      <cube-tree [nodes]="files" selectionMode="multiple" [(selection)]="multiple" />
+      <cube-tree [nodes]="files" selectionMode="multiple" [metaKeySelection]="true" ariaLabel="Meta key selection" />
+    </div>
+    <p class="hint">Left: every click toggles. Right: <code>metaKeySelection</code>, a plain click replaces the selection and Ctrl/Cmd+click toggles.</p>
+
+    <h3>Checkbox</h3>
+    <div class="row">
+      <cube-tree [nodes]="files" selectionMode="checkbox" [(selection)]="checked" />
+      <cube-tree [nodes]="files" selectionMode="checkbox" [propagateSelectionDown]="false" [propagateSelectionUp]="false" ariaLabel="No propagation" />
+    </div>
+    <p class="hint">Left: selection propagates down and up. Right: no propagation.</p>
+  </section>
+
+  <section class="card">
+    <h2>Filter</h2>
+    <div class="row">
+      <cube-tree [nodes]="files" [filter]="true" filterPlaceholder="Lenient: subtree of a match" />
+      <cube-tree [nodes]="files" [filter]="true" filterMode="strict" filterPlaceholder="Strict: matches and ancestors" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Lazy loading</h2>
+    <div class="row">
+      <button cubeButton size="sm" (click)="expandAllLazy()">Expand all</button>
+      <button cubeButton size="sm" (click)="collapseAllLazy()">Collapse all</button>
+      <button cubeButton size="sm" variant="ghost" (click)="simulateReload()">Reload (loading state)</button>
+    </div>
+    <cube-tree #lazyTree [nodes]="lazyNodes()" selectionMode="single" [loading]="loading()" (nodeExpand)="loadChildren($event)" />
+    <p class="hint">
+      Nodes with <code>leaf: false</code> get a toggle; expanding emits <code>nodeExpand</code>, a per-node <code>loading</code> flag shows a spinner.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Custom node template</h2>
+    <cube-tree [nodes]="files" selectionMode="single">
+      <ng-template cubeTreeNode [cubeTreeNodeOf]="files" let-node let-expanded="expanded">
+        <span>{{ node.label }}</span>
+        @if (node.data?.size; as size) {
+          <span class="tree-demo__meta">{{ size }}</span>
+        } @else if (expanded) {
+          <span class="tree-demo__meta">{{ node.children?.length ?? 0 }} items</span>
+        }
+      </ng-template>
+    </cube-tree>
+  </section>
+
+  <section class="card">
+    <h2>States</h2>
+    <div class="row">
+      <cube-tree [nodes]="files" selectionMode="single" [disabled]="true" ariaLabel="Disabled" />
+      <cube-tree [nodes]="[]" emptyMessage="Nothing to show" ariaLabel="Empty" />
+    </div>
+  </section>
+</div>

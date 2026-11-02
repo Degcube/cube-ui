@@ -1,0 +1,302 @@
+@if (showGlobalFilter() || captionTemplate() || caption()) {
+  <div class="cube-table__header">
+    @if (captionTemplate(); as template) {
+      <div class="cube-table__caption"><ng-container [ngTemplateOutlet]="template" /></div>
+    } @else if (caption()) {
+      <!-- Visual copy of the <caption> below, which screen readers announce with the table. -->
+      <div class="cube-table__caption" aria-hidden="true">{{ caption() }}</div>
+    }
+    @if (showGlobalFilter()) {
+      <div class="cube-table__global-filter">
+        <cube-icon class="cube-table__global-filter-icon" name="search" />
+        <input
+          type="search"
+          class="cube-table__global-filter-input"
+          [placeholder]="globalFilterPlaceholder()"
+          [attr.aria-label]="globalFilterPlaceholder()"
+          [value]="globalFilterText()"
+          (input)="onGlobalFilterInput($event)" />
+      </div>
+    }
+  </div>
+}
+
+@if (showTopPaginator()) {
+  <cube-paginator
+    class="cube-table__paginator cube-table__paginator--top"
+    [totalRecords]="totalCount()"
+    [rows]="rows()"
+    [(first)]="first"
+    [rowsPerPageOptions]="rowsPerPageOptions()"
+    [pageLinkSize]="pageLinkSize()"
+    [showCurrentPageReport]="showCurrentPageReport()"
+    [currentPageReportTemplate]="currentPageReportTemplate()"
+    [alwaysShow]="alwaysShowPaginator()"
+    (pageChange)="onPage($event)" />
+}
+
+<div class="cube-table__wrapper" [style.max-height]="scrollHeight() === 'flex' ? null : scrollHeight()">
+  <table class="cube-table__table" role="table" [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="totalCount()">
+    @if (caption()) {
+      <caption class="cube-table__sr-caption">
+        {{
+          caption()
+        }}
+      </caption>
+    }
+    @if (hasHeader()) {
+      <thead class="cube-table__thead">
+        <tr class="cube-table__tr cube-table__header-row">
+          @if (hasCheckboxColumn()) {
+            <th #headerCell class="cube-table__th cube-table__th--checkbox cube-table__th--frozen-left" scope="col" role="columnheader">
+              <cube-checkbox
+                class="cube-table__checkbox cube-table__header-checkbox"
+                ariaLabel="Select all rows"
+                [disabled]="selectAllCandidates().length === 0"
+                [indeterminate]="someSelected() && !allSelected()"
+                [checked]="allSelected()"
+                (change)="onHeaderCheckboxChange(!allSelected())" />
+            </th>
+          }
+          @if (hasTogglerColumn()) {
+            <th #headerCell class="cube-table__th cube-table__th--toggler" scope="col" role="columnheader"><span class="cube-table__sr-only">Expand</span></th>
+          }
+          @for (column of visibleColumns(); track column.field; let colIndex = $index) {
+            <th
+              #headerCell
+              class="cube-table__th"
+              scope="col"
+              role="columnheader"
+              [class.cube-table__th--sortable]="column.sortable"
+              [class.cube-table__th--sorted]="isSorted(column)"
+              [class.cube-table__th--frozen-left]="column.frozen === 'left'"
+              [class.cube-table__th--frozen-right]="column.frozen === 'right'"
+              [class.cube-table__th--align-center]="column.align === 'center'"
+              [class.cube-table__th--align-right]="column.align === 'right'"
+              [class.cube-table__th--reorderable]="reorderableColumns()"
+              [class.cube-table__th--drag-over]="dropColumnIndex() === colIndex && dragColumnIndex() !== colIndex"
+              [class.cube-table__th--dragging]="dragColumnIndex() === colIndex"
+              [style]="columnStyles().get(column)"
+              [attr.aria-sort]="ariaSort(column)"
+              [attr.draggable]="reorderableColumns() ? true : null"
+              (dragstart)="onColumnDragStart(colIndex, $event)"
+              (dragover)="onColumnDragOver(colIndex, $event)"
+              (drop)="onColumnDrop(colIndex, $event)"
+              (dragend)="onColumnDragEnd()">
+              @if (column.sortable) {
+                <button type="button" class="cube-table__sort-button" (click)="onHeaderClick(column, $event)">
+                  @if (headerTemplate(column); as template) {
+                    <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="headerContext(column)" />
+                  } @else {
+                    {{ column.header }}
+                  }
+                  <span class="cube-table__sort-icon" aria-hidden="true">
+                    @switch (columnSortOrder(column)) {
+                      @case (1) {
+                        <cube-icon name="arrow-up" />
+                      }
+                      @case (-1) {
+                        <cube-icon name="arrow-down" />
+                      }
+                      @default {
+                        <cube-icon class="cube-table__sort-icon-idle" name="arrow-up" />
+                      }
+                    }
+                  </span>
+                  @if (sortIndex(column) > 0 && multiSortMeta().length > 1) {
+                    <span class="cube-table__sort-badge">{{ sortIndex(column) }}</span>
+                  }
+                </button>
+              } @else {
+                <span class="cube-table__header-label">
+                  @if (headerTemplate(column); as template) {
+                    <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="headerContext(column)" />
+                  } @else {
+                    {{ column.header }}
+                  }
+                </span>
+              }
+              @if (resizableColumns()) {
+                <span
+                  class="cube-table__resizer"
+                  role="separator"
+                  tabindex="0"
+                  aria-orientation="vertical"
+                  cubePointerDrag
+                  [attr.aria-label]="'Resize column ' + column.header"
+                  [attr.aria-valuenow]="resizedWidth(column)"
+                  (dragStart)="onResizeStart(column, $event)"
+                  (dragMove)="onResizeMove($event)"
+                  (dragEnd)="onResizeEnd()"
+                  (keydown)="onResizerKeydown(column, $event)"></span>
+              }
+            </th>
+          }
+        </tr>
+        @if (hasFilterRow()) {
+          <tr class="cube-table__tr cube-table__filter-row">
+            @if (hasCheckboxColumn()) {
+              <th class="cube-table__th cube-table__th--checkbox cube-table__th--frozen-left cube-table__filter-cell"></th>
+            }
+            @if (hasTogglerColumn()) {
+              <th class="cube-table__th cube-table__th--toggler cube-table__filter-cell"></th>
+            }
+            @for (column of visibleColumns(); track column.field) {
+              <th
+                class="cube-table__th cube-table__filter-cell"
+                [class.cube-table__th--frozen-left]="column.frozen === 'left'"
+                [class.cube-table__th--frozen-right]="column.frozen === 'right'"
+                [style]="columnStyles().get(column)">
+                @if (column.filter) {
+                  @if (filterConfig(column).type === "boolean") {
+                    <select
+                      class="cube-table__filter-select"
+                      [attr.aria-label]="'Filter ' + column.header"
+                      [value]="filterValue(column)"
+                      (change)="onFilterInput(column, $event)">
+                      <option value="">{{ filterConfig(column).placeholder || "All" }}</option>
+                      <option value="true">Yes</option>
+                      <option value="false">No</option>
+                    </select>
+                  } @else {
+                    <input
+                      class="cube-table__filter-input"
+                      [type]="filterInputType(column)"
+                      [placeholder]="filterConfig(column).placeholder ?? ''"
+                      [attr.aria-label]="'Filter ' + column.header"
+                      [value]="filterValue(column)"
+                      (input)="onFilterInput(column, $event)" />
+                  }
+                }
+              </th>
+            }
+          </tr>
+        }
+      </thead>
+    }
+    <tbody class="cube-table__tbody">
+      @for (row of renderedRows(); track rowKey(row); let i = $index; let even = $even) {
+        <tr
+          #rowEl
+          class="cube-table__tr cube-table__body-row"
+          [class]="rowClasses(row, i)"
+          [class.cube-table__tr--frozen]="isFrozenRow(i)"
+          [class.cube-table__tr--stripe]="striped() && !even"
+          [class.cube-table__tr--selected]="selectionMode() !== null && isSelected(row)"
+          [class.cube-table__tr--expanded]="isRowExpanded(row)"
+          [class.cube-table__tr--unselectable]="selectionMode() !== null && !isRowSelectable(row)"
+          [style]="rowStyles(row, i)"
+          [attr.tabindex]="selectionMode() !== null ? 0 : null"
+          [attr.aria-selected]="selectionMode() !== null ? isSelected(row) : null"
+          [attr.aria-expanded]="hasTogglerColumn() ? isRowExpanded(row) : null"
+          [attr.aria-rowindex]="rowIndexOf(i) + 1"
+          (click)="onRowClick(row, i, $event)"
+          (keydown)="onRowKeydown(row, i, $event)">
+          @if (hasCheckboxColumn()) {
+            <td class="cube-table__td cube-table__td--checkbox cube-table__td--frozen-left">
+              <cube-checkbox
+                class="cube-table__checkbox cube-table__row-checkbox"
+                [ariaLabel]="'Select row ' + (rowIndexOf(i) + 1)"
+                [disabled]="!isRowSelectable(row)"
+                [checked]="isSelected(row)"
+                (change)="onRowCheckboxChange(row, i, !isSelected(row))" />
+            </td>
+          }
+          @if (hasTogglerColumn()) {
+            <td class="cube-table__td cube-table__td--toggler">
+              <button
+                type="button"
+                class="cube-table__row-toggler"
+                [attr.aria-expanded]="isRowExpanded(row)"
+                [attr.aria-controls]="expansionId(row)"
+                [attr.aria-label]="isRowExpanded(row) ? 'Collapse row' : 'Expand row'"
+                (click)="onTogglerClick(row, i, $event)">
+                @if (rowTogglerTemplate(); as template) {
+                  <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="rowContext(row, i)" />
+                } @else {
+                  <cube-icon [name]="isRowExpanded(row) ? 'chevron-down' : 'chevron-right'" />
+                }
+              </button>
+            </td>
+          }
+          @for (column of visibleColumns(); track column.field) {
+            <td
+              class="cube-table__td"
+              [class.cube-table__td--frozen-left]="column.frozen === 'left'"
+              [class.cube-table__td--frozen-right]="column.frozen === 'right'"
+              [class.cube-table__td--align-center]="column.align === 'center'"
+              [class.cube-table__td--align-right]="column.align === 'right'"
+              [class.cube-table__td--editable]="isEditable(column)"
+              [class.cube-table__td--editing]="isEditing(row, column)"
+              [style]="columnStyles().get(column)"
+              (click)="onCellClick(row, i, column, $event)"
+              (keydown)="onCellKeydown(row, column, $event)"
+              (focusout)="onCellFocusout(row, column, $event)">
+              @if (stacked()) {
+                <span class="cube-table__td-label">{{ column.header }}</span>
+              }
+              <span class="cube-table__td-content">
+                @if (isEditing(row, column) && editorTemplate(column); as editor) {
+                  <span class="cube-table__editor">
+                    <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="editorContext(row, i, column)" />
+                  </span>
+                } @else if (cellTemplate(column); as template) {
+                  <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="cellContext(row, i, column)" />
+                } @else {
+                  {{ cellText(row, column) }}
+                }
+              </span>
+            </td>
+          }
+        </tr>
+        @if (isRowExpanded(row) && expansionTemplate(); as template) {
+          <tr class="cube-table__tr cube-table__expansion" [id]="expansionId(row)">
+            <td class="cube-table__td cube-table__expansion-cell" [attr.colspan]="columnCount()">
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="rowContext(row, i)" />
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr class="cube-table__tr cube-table__empty">
+          <td class="cube-table__td cube-table__empty-cell" [attr.colspan]="columnCount() || 1">
+            @if (emptyTemplate(); as template) {
+              <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="emptyContext()" />
+            } @else {
+              {{ emptyText() }}
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+    @if (footerTemplate(); as template) {
+      <tfoot class="cube-table__tfoot">
+        <tr class="cube-table__tr cube-table__footer-row">
+          <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="footerContext()" />
+        </tr>
+      </tfoot>
+    }
+  </table>
+  @if (loading()) {
+    <div class="cube-table__loading" role="status" aria-live="polite" aria-label="Loading">
+      <cube-icon class="cube-table__loading-icon" [name]="loadingIcon()" [spin]="true" />
+    </div>
+  }
+</div>
+
+@if (summaryTemplate(); as template) {
+  <div class="cube-table__summary"><ng-container [ngTemplateOutlet]="template" /></div>
+}
+
+@if (showBottomPaginator()) {
+  <cube-paginator
+    class="cube-table__paginator cube-table__paginator--bottom"
+    [totalRecords]="totalCount()"
+    [rows]="rows()"
+    [(first)]="first"
+    [rowsPerPageOptions]="rowsPerPageOptions()"
+    [pageLinkSize]="pageLinkSize()"
+    [showCurrentPageReport]="showCurrentPageReport()"
+    [currentPageReportTemplate]="currentPageReportTemplate()"
+    [alwaysShow]="alwaysShowPaginator()"
+    (pageChange)="onPage($event)" />
+}

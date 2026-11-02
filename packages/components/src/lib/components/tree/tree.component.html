@@ -1,0 +1,95 @@
+@if (filter()) {
+  <div class="cube-tree__filter">
+    <cube-icon name="search" />
+    <input
+      type="text"
+      class="cube-tree__filter-input"
+      [attr.aria-label]="filterAriaLabel()"
+      [attr.aria-controls]="id + '-tree'"
+      [placeholder]="filterPlaceholder()"
+      [value]="view.filterText()"
+      [disabled]="disabled()"
+      autocomplete="off"
+      (input)="onFilterInput($event)" />
+  </div>
+}
+
+<div class="cube-tree__body">
+  @if (loading()) {
+    <div class="cube-tree__loading" aria-live="polite" aria-label="Loading">
+      <cube-icon name="loader" [spin]="true" />
+    </div>
+  }
+  <!-- The tree is rendered flat; aria-level / aria-posinset / aria-setsize convey the hierarchy. -->
+  <div
+    class="cube-tree__nodes"
+    role="tree"
+    [id]="id + '-tree'"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-multiselectable]="selectionMode() === null ? null : selectionMode() !== 'single'"
+    [attr.aria-busy]="loading() || null">
+    @for (item of view.visibleItems(); track item.node.key) {
+      <div
+        #itemEl
+        class="cube-tree__item"
+        role="treeitem"
+        [tabindex]="disabled() ? -1 : item.index === tabbableIndex() ? 0 : -1"
+        [style.--cube-tree-depth]="item.level"
+        [class.cube-tree__item--selected]="view.isSelected(item.node)"
+        [class.cube-tree__item--partial]="view.isPartial(item.node)"
+        [class.cube-tree__item--unselectable]="!item.selectable"
+        [class.cube-tree__item--expanded]="item.expanded"
+        [class.cube-tree__item--leaf]="!item.expandable"
+        [attr.aria-level]="item.level + 1"
+        [attr.aria-posinset]="item.posInSet"
+        [attr.aria-setsize]="item.setSize"
+        [attr.aria-expanded]="item.expandable ? item.expanded : null"
+        [attr.aria-selected]="item.selectable ? view.isSelected(item.node) : null"
+        [attr.aria-checked]="
+          selectionMode() === 'checkbox' && item.selectable ? (view.isSelected(item.node) ? 'true' : view.isPartial(item.node) ? 'mixed' : 'false') : null
+        "
+        [attr.aria-disabled]="disabled() || null"
+        (focus)="onItemFocus(item)"
+        (click)="onItemClick($event, item)"
+        (keydown)="onKeydown($event, item)">
+        @if (item.expandable) {
+          <!-- Decorative: the treeitem's aria-expanded exposes the state, Left/Right arrows toggle it. -->
+          <span class="cube-tree__toggler" aria-hidden="true" (click)="onTogglerClick($event, item)">
+            @if (item.node.loading) {
+              <cube-icon name="loader" [spin]="true" />
+            } @else {
+              <cube-icon [name]="item.expanded ? 'chevron-down' : 'chevron-right'" />
+            }
+          </span>
+        } @else {
+          <span class="cube-tree__toggler cube-tree__toggler--leaf" aria-hidden="true"></span>
+        }
+        @if (selectionMode() === "checkbox" && item.selectable) {
+          <cube-check-indicator [checked]="view.isSelected(item.node)" [partial]="view.isPartial(item.node)" />
+        }
+        @if (nodeTemplate(); as nodeTemplate) {
+          <span class="cube-tree__content">
+            <ng-container
+              [ngTemplateOutlet]="nodeTemplate.template"
+              [ngTemplateOutletContext]="{
+                $implicit: item.node,
+                node: item.node,
+                expanded: item.expanded,
+                selected: view.isSelected(item.node),
+                level: item.level,
+              }" />
+          </span>
+        } @else {
+          @if (item.node.icon; as icon) {
+            <cube-icon class="cube-tree__item-icon" [name]="icon" />
+          }
+          <span class="cube-tree__item-label">{{ item.node.label }}</span>
+        }
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <div class="cube-tree__empty">{{ hasNodes() ? emptyFilterMessage() : emptyMessage() }}</div>
+      }
+    }
+  </div>
+</div>

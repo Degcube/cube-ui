@@ -1,0 +1,116 @@
+@if (label()) {
+  <label class="cube-autocomplete__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-autocomplete__control">
+  <!-- Clicking the field container (chips, padding) keeps focus in the input; blur is handled there. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <div #field class="cube-autocomplete__field" (click)="input.focus()">
+    @if (multiple()) {
+      @for (chip of chips(); track $index) {
+        <span class="cube-autocomplete__chip">
+          <span class="cube-autocomplete__chip-label">{{ chip.label }}</span>
+          @if (!isDisabled() && !readonly()) {
+            <button
+              type="button"
+              class="cube-autocomplete__chip-remove"
+              tabindex="-1"
+              [attr.aria-label]="'Remove ' + chip.label"
+              (mousedown)="keepFocus($event)"
+              (click)="removeValue(chip.value); $event.stopPropagation()">
+              <cube-icon name="x" />
+            </button>
+          }
+        </span>
+      }
+    }
+    <input
+      #input
+      type="text"
+      class="cube-autocomplete__input"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      autocomplete="off"
+      [id]="resolvedId()"
+      [placeholder]="selectedValues().length > 0 && multiple() ? '' : placeholder()"
+      [value]="inputText()"
+      [disabled]="isDisabled()"
+      [readonly]="readonly()"
+      [attr.maxlength]="maxlength()"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-labelledby]="ariaLabelledBy() || null"
+      [attr.aria-expanded]="overlay.open()"
+      [attr.aria-controls]="id + '-listbox'"
+      [attr.aria-activedescendant]="navigator.activeId()"
+      [attr.aria-invalid]="isInvalid || null"
+      (focus)="onFocus()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (blur)="onBlur($event)" />
+    @if (loading()) {
+      <cube-icon class="cube-autocomplete__loader" name="loader" [spin]="true" label="Loading" />
+    }
+  </div>
+  @if (clearable() && hasValue() && !isDisabled() && !readonly()) {
+    <button type="button" class="cube-autocomplete__clear" aria-label="Clear" tabindex="-1" (mousedown)="keepFocus($event)" (click)="clearValue()">
+      <cube-icon name="x" />
+    </button>
+  }
+  @if (dropdown()) {
+    <button
+      type="button"
+      class="cube-autocomplete__dropdown"
+      aria-label="Show suggestions"
+      tabindex="-1"
+      [disabled]="isDisabled() || readonly()"
+      [attr.aria-expanded]="overlay.open()"
+      [attr.aria-controls]="id + '-listbox'"
+      (mousedown)="keepFocus($event)"
+      (click)="onDropdownClick()">
+      <cube-icon class="cube-autocomplete__chevron" name="chevron-down" />
+    </button>
+  }
+</div>
+
+@if (overlay.open()) {
+  <div #panel class="cube-autocomplete__panel" cubeOverlayPanel [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
+    <div class="cube-autocomplete__list" role="listbox" [id]="id + '-listbox'">
+      @for (option of visibleOptions(); track option.value; let i = $index) {
+        <!-- Keyboard interaction follows the ARIA combobox pattern: focus stays on the input and options are reached via aria-activedescendant. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <div
+          #optionEl
+          class="cube-autocomplete__option"
+          role="option"
+          [id]="navigator.optionId(i)"
+          [class.cube-autocomplete__option--active]="i === navigator.active()"
+          [class.cube-autocomplete__option--selected]="isSelected(option)"
+          [class.cube-autocomplete__option--disabled]="option.disabled"
+          [attr.aria-selected]="isSelected(option)"
+          [attr.aria-disabled]="option.disabled || null"
+          (pointerenter)="navigator.hover(i)"
+          (click)="select(option)">
+          @if (optionTemplate(); as optionTemplate) {
+            <span class="cube-autocomplete__option-content">
+              <ng-container
+                [ngTemplateOutlet]="optionTemplate.template"
+                [ngTemplateOutletContext]="{ $implicit: option, option, index: i, selected: isSelected(option) }" />
+            </span>
+          } @else {
+            @if (option.icon; as icon) {
+              <cube-icon class="cube-autocomplete__option-icon" [name]="icon" />
+            }
+            <span class="cube-autocomplete__option-label">{{ option.label }}</span>
+          }
+          @if (isSelected(option)) {
+            <cube-icon class="cube-autocomplete__option-check" name="check" />
+          }
+        </div>
+      } @empty {
+        @if (!loading()) {
+          <div class="cube-autocomplete__empty">{{ emptyMessage() }}</div>
+        }
+      }
+    </div>
+  </div>
+}

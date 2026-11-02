@@ -1,0 +1,126 @@
+// Paginator. Buttons read `--cube-paginator-*` tokens first, then fall back to the base palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-paginator {
+  display: block;
+  font-family: cube.token(paginator, font-family, var(--cube-font-family));
+  font-size: cube.token(paginator, font-size, var(--cube-font-size));
+  color: cube.token(paginator, color, var(--cube-text-75));
+
+  &--hidden {
+    display: none;
+  }
+
+  &__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: cube.token(paginator, justify, center);
+    gap: cube.token(paginator, gap, 0.35em);
+    padding: cube.token(paginator, padding, 0.5em 0);
+  }
+
+  &__pages {
+    display: inline-flex;
+    gap: cube.token(paginator, gap, 0.35em);
+  }
+
+  &__button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: cube.token(paginator, button-size, 2.2em);
+    height: cube.token(paginator, button-size, 2.2em);
+    padding: 0 0.5em;
+    border: cube.token(paginator, button-border-width, 1px) solid cube.token(paginator, button-border, transparent);
+    border-radius: cube.token(paginator, button-radius, var(--cube-radius));
+    background: cube.token(paginator, button-bg, transparent);
+    color: cube.token(paginator, button-color, var(--cube-text-75));
+    font: inherit;
+    font-weight: cube.token(paginator, button-font-weight, var(--cube-font-weight));
+    outline: 0;
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      background-color var(--cube-transition),
+      color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      background: cube.token(paginator, button-hover-bg, var(--cube-surface-hover));
+      color: cube.token(paginator, button-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      border-color: cube.token(paginator, focus-border, var(--cube-primary));
+      box-shadow: cube.token(paginator, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      color: cube.token(paginator, button-disabled-color, var(--cube-text-disabled));
+      cursor: not-allowed;
+    }
+  }
+
+  &__page--active {
+    border-color: cube.token(paginator, active-border, var(--cube-primary));
+    background: cube.token(paginator, active-bg, var(--cube-primary-soft));
+    color: cube.token(paginator, active-color, var(--cube-primary));
+
+    &:hover:not(:disabled) {
+      background: cube.token(paginator, active-bg, var(--cube-primary-soft));
+      color: cube.token(paginator, active-color, var(--cube-primary));
+    }
+  }
+
+  &__report {
+    margin: 0 cube.token(paginator, report-margin, 0.5em);
+    color: cube.token(paginator, report-color, var(--cube-text-50));
+    font-size: cube.token(paginator, report-font-size, calc(var(--cube-font-size) - 1px));
+    white-space: nowrap;
+  }
+
+  &__jump,
+  &__rows {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-left: cube.token(paginator, section-gap, 0.5em);
+  }
+
+  &__jump-label,
+  &__rows-label {
+    color: cube.token(paginator, label-color, var(--cube-text-50));
+    font-size: cube.token(paginator, report-font-size, calc(var(--cube-font-size) - 1px));
+    white-space: nowrap;
+  }
+
+  // The jump input shares the `text-field` look (small size) and reads `--cube-paginator-jump-*` tokens.
+  &__jump-input {
+    @include cube.text-field(paginator-jump, sm);
+
+    width: cube.token(paginator, jump-width, 4.5em);
+  }
+
+  &__left,
+  &__right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__left {
+    margin-right: cube.token(paginator, section-gap, 0.5em);
+  }
+
+  &__right {
+    margin-left: cube.token(paginator, section-gap, 0.5em);
+  }
+
+  &__rows-select,
+  &__jump-select {
+    --cube-select-width: #{cube.token(paginator, rows-select-width, 5.5em)};
+    --cube-select-padding: #{cube.token(paginator, rows-select-padding, 0.4em 0.6em)};
+  }
+}

@@ -1,0 +1,77 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Key Filter</h1>
+    <p>
+      <code>cubeKeyFilter</code> restricts what can be typed, pasted or dropped into a text field: <code>cube-input-text</code>, <code>cube-textarea</code> or a
+      native <code>&lt;input&gt;</code> / <code>&lt;textarea&gt;</code>. Pass a preset name or a <code>RegExp</code>; every character of an insertion must
+      match. With <code>validateOnly</code> nothing is blocked and the value is validated instead (error key <code>keyFilter</code>).
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Presets</h2>
+    <p class="hint">
+      Try typing letters into the numeric fields, or pasting mixed text: the insertion is dropped as a whole when any character does not match.
+    </p>
+    <div class="row">
+      @for (preset of presets; track preset.pattern) {
+        <cube-input-text [cubeKeyFilter]="preset.pattern" [placeholder]="preset.pattern + ' · ' + preset.hint" style="--cube-input-text-width: 16em" />
+      }
+    </div>
+
+    <h3>Custom RegExp</h3>
+    <div class="row">
+      <cube-input-text [cubeKeyFilter]="noSpaces" placeholder="No whitespace (/\S/)" />
+      <cube-input-text [cubeKeyFilter]="slugChars" placeholder="Slug characters (/[a-z0-9-]/)" />
+    </div>
+
+    <h3>Textarea</h3>
+    <p class="hint">Line breaks are always left to the element; only the other characters are filtered.</p>
+    <cube-textarea cubeKeyFilter="alphanum" placeholder="Letters, digits and underscore, one per line" [rows]="3" [block]="true" />
+
+    <h3>Validate only</h3>
+    <p class="hint">
+      Everything can be typed, but the control becomes invalid as soon as the value contains a character outside the pattern. The RegExp is tested against the
+      whole value here, so a custom pattern must be anchored (<code>/^[a-z0-9-]*$/</code>); the presets already are.
+    </p>
+    <div class="stack">
+      <cube-input-text cubeKeyFilter="pint" [validateOnly]="true" [formControl]="validated" placeholder="Digits only, but not enforced" [block]="true" />
+      @if (validated.hasError("keyFilter")) {
+        <p class="hint">Error: {{ validated.getError("keyFilter") | json }}</p>
+      } @else {
+        <p class="hint">Valid.</p>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">
+      Quantity and price block invalid keys; the slug is validated instead (<code>validateOnly</code>), so pasting "Hello World" is possible but flagged. Submit
+      marks everything touched.
+    </p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-input-text cubeKeyFilter="pint" formControlName="quantity" placeholder="Quantity * (positive integer)" inputmode="numeric" [block]="true" />
+      <cube-input-text cubeKeyFilter="money" formControlName="price" placeholder="Price (digits, dot, comma)" inputmode="decimal" [block]="true" />
+      <cube-input-text
+        [cubeKeyFilter]="slugValue"
+        [validateOnly]="true"
+        formControlName="slug"
+        placeholder="Slug * (a-z, 0-9, dash; validated)"
+        [block]="true" />
+      @if (form.controls.slug.hasError("keyFilter") && form.controls.slug.touched) {
+        <p class="hint">Slug may only contain lower-case letters, digits and dashes.</p>
+      }
+      <cube-input-text cubeKeyFilter="alpha" formControlName="tags" placeholder="Tags (letters and underscore)" [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

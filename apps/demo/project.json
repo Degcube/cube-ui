@@ -1,0 +1,92 @@
+{
+  "name": "demo",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "cube",
+  "sourceRoot": "apps/demo/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "outputPath": "dist/apps/demo",
+        "browser": "apps/demo/src/main.ts",
+        "tsConfig": "apps/demo/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/demo/public"
+          }
+        ],
+        "styles": ["apps/demo/src/styles.scss"]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "16kb",
+              "maximumError": "32kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true
+        }
+      },
+      "dependsOn": ["^build", "generate-sources"]
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
+      "configurations": {
+        "production": {
+          "buildTarget": "demo:build:production"
+        },
+        "development": {
+          "buildTarget": "demo:build:development"
+        }
+      },
+      "dependsOn": ["generate-sources"]
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "dependsOn": ["generate-sources"]
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "apps/demo/jest.config.cts",
+        "tsConfig": "apps/demo/tsconfig.spec.json"
+      },
+      "dependsOn": ["generate-sources"]
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "ngc -p apps/demo/tsconfig.spec.json --noEmit"
+      },
+      "dependsOn": ["generate-sources"]
+    },
+    "generate-sources": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/src/app/pages/**/*.page.sources.ts"],
+      "options": {
+        "command": "node tools/generate-demo-sources.mjs"
+      }
+    }
+  }
+}

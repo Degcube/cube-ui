@@ -1,0 +1,126 @@
+@if (label()) {
+  <label class="cube-tree-select__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-tree-select__control">
+  <button
+    #trigger
+    type="button"
+    class="cube-tree-select__trigger"
+    role="combobox"
+    [id]="resolvedId()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabelledBy() || null"
+    [attr.aria-expanded]="overlay.open()"
+    [attr.aria-controls]="id + '-tree'"
+    [attr.aria-activedescendant]="activeItemId()"
+    [attr.aria-invalid]="isInvalid || null"
+    aria-haspopup="tree"
+    (click)="toggle()"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur($event)">
+    @if (display() === "chip" && selectionMode() !== "single" && selectedNodes().length > 0 && !showCountLabel()) {
+      <span class="cube-tree-select__chips">
+        @for (node of selectedNodes(); track node.key) {
+          <span class="cube-tree-select__chip">
+            @if (node.icon; as icon) {
+              <cube-icon class="cube-tree-select__chip-icon" [name]="icon" />
+            }
+            <span class="cube-tree-select__chip-label">{{ node.label }}</span>
+            @if (!isDisabled()) {
+              <!-- Not a <button>: the trigger is already a button and interactive content must not nest. Keyboard users unselect nodes in the panel. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+              <span class="cube-tree-select__chip-remove" role="button" [attr.aria-label]="'Remove ' + node.label" (click)="removeChip($event, node)">
+                <cube-icon name="x" />
+              </span>
+            }
+          </span>
+        }
+      </span>
+    } @else {
+      <span class="cube-tree-select__value" [class.cube-tree-select__value--placeholder]="!displayText()">{{ displayText() || placeholder() }}</span>
+    }
+    <cube-icon class="cube-tree-select__chevron" name="chevron-down" />
+  </button>
+  @if (clearable() && selectedNodes().length > 0 && !isDisabled()) {
+    <button type="button" class="cube-tree-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+      <cube-icon name="x" />
+    </button>
+  }
+</div>
+
+@if (overlay.open()) {
+  <div #panel class="cube-tree-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()">
+    @if (filter()) {
+      <div class="cube-tree-select__filter">
+        <cube-icon name="search" />
+        <input
+          #filterInput
+          type="text"
+          class="cube-tree-select__filter-input"
+          role="combobox"
+          aria-haspopup="tree"
+          aria-expanded="true"
+          [attr.aria-label]="filterAriaLabel()"
+          [attr.aria-controls]="id + '-tree'"
+          [attr.aria-activedescendant]="activeItemId()"
+          [placeholder]="filterPlaceholder()"
+          [value]="view.filterText()"
+          autocomplete="off"
+          (input)="onFilterInput($event)"
+          (keydown)="onKeydown($event)"
+          (blur)="onBlur($event)" />
+      </div>
+    }
+    <!-- The tree is rendered flat; aria-level / aria-posinset / aria-setsize convey the hierarchy. -->
+    <div class="cube-tree-select__tree" role="tree" [id]="id + '-tree'" [attr.aria-multiselectable]="selectionMode() !== 'single'">
+      @for (item of view.visibleItems(); track item.node.key) {
+        <!-- Keyboard interaction follows the ARIA combobox pattern: focus stays on the trigger and items are reached via aria-activedescendant. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+        <div
+          #itemEl
+          class="cube-tree-select__item"
+          role="treeitem"
+          [id]="itemId(item.index)"
+          [style.--cube-tree-select-depth]="item.level"
+          [class.cube-tree-select__item--active]="item.index === activeIndex()"
+          [class.cube-tree-select__item--selected]="view.isSelected(item.node)"
+          [class.cube-tree-select__item--partial]="view.isPartial(item.node)"
+          [class.cube-tree-select__item--unselectable]="!item.selectable"
+          [class.cube-tree-select__item--expanded]="item.expanded"
+          [attr.aria-level]="item.level + 1"
+          [attr.aria-posinset]="item.posInSet"
+          [attr.aria-setsize]="item.setSize"
+          [attr.aria-expanded]="item.expandable ? item.expanded : null"
+          [attr.aria-selected]="item.selectable ? view.isSelected(item.node) : null"
+          [attr.aria-checked]="
+            selectionMode() === 'checkbox' && item.selectable ? (view.isSelected(item.node) ? 'true' : view.isPartial(item.node) ? 'mixed' : 'false') : null
+          "
+          [attr.aria-disabled]="item.selectable ? null : true"
+          (pointerenter)="activeKey.set(item.node.key)"
+          (click)="onItemClick(item)">
+          @if (item.expandable) {
+            <!-- Decorative: the treeitem's aria-expanded exposes the state, Left/Right arrows toggle it. -->
+            <span class="cube-tree-select__toggler" aria-hidden="true" (click)="onTogglerClick($event, item)">
+              <cube-icon [name]="item.expanded ? 'chevron-down' : 'chevron-right'" />
+            </span>
+          } @else {
+            <span class="cube-tree-select__toggler cube-tree-select__toggler--leaf" aria-hidden="true"></span>
+          }
+          @if (selectionMode() === "checkbox" && item.selectable) {
+            <cube-check-indicator [checked]="view.isSelected(item.node)" [partial]="view.isPartial(item.node)" />
+          }
+          @if (item.node.icon; as icon) {
+            <cube-icon class="cube-tree-select__item-icon" [name]="icon" />
+          }
+          <span class="cube-tree-select__item-label">{{ item.node.label }}</span>
+          @if (selectionMode() !== "checkbox" && view.isSelected(item.node)) {
+            <cube-icon class="cube-tree-select__item-check" name="check" />
+          }
+        </div>
+      } @empty {
+        <div class="cube-tree-select__empty">{{ hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+      }
+    </div>
+  </div>
+}

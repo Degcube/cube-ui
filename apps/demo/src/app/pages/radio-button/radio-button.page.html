@@ -1,0 +1,66 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Radio Button</h1>
+    <p>
+      ControlValueAccessor. Several radio buttons bind the same control, each with its own <code>value</code>. Share a <code>name</code> so the native arrow-key
+      navigation works, or wrap them in <code>cube-radio-group</code> (see its own page) which forwards <code>name</code>/<code>disabled</code> and adds a
+      labelled <code>role="radiogroup"</code>.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Groups</h2>
+    <div class="row">
+      <cube-radio-group label="Role">
+        <cube-radio-button name="role" label="Top" value="top" [formControl]="role" />
+        <cube-radio-button name="role" label="Jungle" value="jungle" [formControl]="role" />
+        <cube-radio-button name="role" label="Mid" value="mid" [formControl]="role" />
+        <cube-radio-button name="role" label="Support (unavailable)" value="support" [formControl]="role" [disabled]="true" />
+      </cube-radio-group>
+      <cube-radio-group label="Difficulty (vertical)" orientation="vertical">
+        <cube-radio-button name="difficulty" label="Easy" value="easy" [formControl]="difficulty" />
+        <cube-radio-button name="difficulty" label="Normal" value="normal" [formControl]="difficulty" />
+        <cube-radio-button name="difficulty" label="Hard" value="hard" [formControl]="difficulty" />
+      </cube-radio-group>
+    </div>
+    <p class="hint">Selected role: {{ role.value ?? "none" }} · difficulty: {{ difficulty.value ?? "none" }}</p>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-radio-button name="states" label="Readonly" value="ro" [readonly]="true" />
+      <cube-radio-button name="states" label="Invalid" value="inv" [invalid]="true" />
+      <cube-radio-button name="locked" label="Disabled via control (A)" value="a" [formControl]="lockedControl" />
+      <cube-radio-button name="locked" label="Disabled via control (B)" value="b" [formControl]="lockedControl" />
+    </div>
+
+    <h3>Sizes</h3>
+    <div class="row">
+      <cube-radio-button name="size" label="Small" value="sm" size="sm" [formControl]="size" />
+      <cube-radio-button name="size" label="Medium" value="md" size="md" [formControl]="size" />
+      <cube-radio-button name="size" label="Large" value="lg" size="lg" [formControl]="size" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Object values are matched with <code>compareWith</code>. Submit marks everything touched to surface validation.</p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-radio-group label="Region *" orientation="vertical">
+        @for (region of regions; track region.id) {
+          <cube-radio-button name="region" formControlName="region" [value]="region" [label]="region.name" [compareWith]="compareRegion" />
+        }
+      </cube-radio-group>
+      <cube-radio-group label="Queue">
+        <cube-radio-button name="queue" formControlName="queue" value="solo" label="Solo/Duo" />
+        <cube-radio-button name="queue" formControlName="queue" value="flex" label="Flex" />
+        <cube-radio-button name="queue" formControlName="queue" value="normal" label="Normal" />
+      </cube-radio-group>
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

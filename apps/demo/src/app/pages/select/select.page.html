@@ -1,0 +1,98 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Select</h1>
+    <p>Single-select dropdown, flat or grouped options. Keyboard: arrows, Home/End, Enter/Space, Escape. Closes on outside click, scroll and resize.</p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-select label="Role" [options]="roles" placeholder="Pick a role" />
+      <cube-select
+        label="Region (object values)"
+        [options]="regions"
+        [compareWith]="compareRegion"
+        (selectionChange)="lastRegion.set($event)"
+        (openedChange)="opened.set($event)" />
+      <cube-select label="Disabled" [options]="roles" [disabled]="true" />
+      <cube-select label="Empty" [options]="[]" emptyMessage="Nothing to choose from" />
+    </div>
+    <p class="hint">Last region selected: {{ lastRegion()?.name ?? "none" }} · panel open: {{ opened() }}</p>
+
+    <h3>Clearable, filter, icons</h3>
+    <div class="row">
+      <cube-select label="Clearable" [options]="roles" [clearable]="true" placeholder="Pick, then clear" />
+      <cube-select
+        label="Filter"
+        [options]="countries"
+        [filter]="true"
+        filterPlaceholder="Type a country name"
+        emptyFilterMessage="No country matches"
+        placeholder="Search a country" />
+      <cube-select label="Option icons" [options]="actions" placeholder="Choose an action" />
+    </div>
+
+    <h3>Groups</h3>
+    <div class="row">
+      <cube-select label="Grouped" [options]="groupedCities" placeholder="Pick a city" />
+      <cube-select label="Grouped + filter" [options]="groupedCities" [filter]="true" placeholder="Search a city" />
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-select label="Small" [options]="roles" size="sm" />
+      <cube-select label="Medium (default)" [options]="roles" />
+      <cube-select label="Large" [options]="roles" size="lg" />
+      <cube-select label="Filled" [options]="roles" variant="filled" />
+      <cube-select label="Filled, small" [options]="roles" variant="filled" size="sm" [clearable]="true" />
+    </div>
+
+    <h3>Labelling</h3>
+    <p class="hint">
+      <code>inputId</code> sets the trigger's id for an external <code>&lt;label for&gt;</code>; <code>ariaLabel</code> / <code>ariaLabelledBy</code> name the
+      trigger without a visible label.
+    </p>
+    <div class="row">
+      <div class="stack">
+        <label for="select-external">External label</label>
+        <cube-select [options]="roles" inputId="select-external" />
+      </div>
+      <cube-select [options]="roles" ariaLabel="Role (screen readers only)" placeholder="aria-label" />
+      <div class="stack">
+        <span id="select-labelledby">Labelled by this text</span>
+        <cube-select [options]="roles" ariaLabelledBy="select-labelledby" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Inside clipped or transformed containers</h2>
+    <p class="hint">
+      Panels are promoted to the browser top layer (native Popover API, <code>cubeOverlayPanel</code>), so <code>overflow: hidden</code>, a
+      <code>transform</code> on an ancestor or any z-index stacking context cannot clip them. Both boxes below have all three.
+    </p>
+    <div class="row">
+      <div class="clip-box">
+        <cube-select label="overflow: hidden + transform" [options]="roles" placeholder="Opens outside the box" />
+      </div>
+      <div class="clip-box clip-box--scroll">
+        <cube-select label="Inside a scrolling box" [options]="countries" [filter]="true" placeholder="Scrolls and still escapes" />
+        <p class="hint">Scroll this box: the panel closes, as any outside scroll does, instead of drifting.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-select label="Region *" formControlName="region" [options]="regions" [compareWith]="compareRegion" [clearable]="true" [block]="true" />
+      <cube-select label="Role" formControlName="role" [options]="roles" [block]="true" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

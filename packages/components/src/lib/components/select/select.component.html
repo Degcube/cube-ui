@@ -1,0 +1,94 @@
+@if (label()) {
+  <label class="cube-select__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-select__control">
+  <button
+    #trigger
+    type="button"
+    class="cube-select__trigger"
+    role="combobox"
+    [id]="resolvedId()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabelledBy() || null"
+    [attr.aria-expanded]="overlay.open()"
+    [attr.aria-controls]="id + '-listbox'"
+    [attr.aria-activedescendant]="view.navigator.activeId()"
+    [attr.aria-invalid]="isInvalid || null"
+    aria-haspopup="listbox"
+    (click)="toggle()"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur($event)">
+    @if (selectedOption()?.icon; as icon) {
+      <cube-icon class="cube-select__value-icon" [name]="icon" />
+    }
+    <span class="cube-select__value" [class.cube-select__value--placeholder]="!selectedOption()">{{ selectedOption()?.label ?? placeholder() }}</span>
+    <cube-icon class="cube-select__chevron" name="chevron-down" />
+  </button>
+  @if (clearable() && selectedOption() && !isDisabled()) {
+    <button type="button" class="cube-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+      <cube-icon name="x" />
+    </button>
+  }
+</div>
+
+@if (overlay.open()) {
+  <div #panel class="cube-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()">
+    @if (filter()) {
+      <div class="cube-select__filter">
+        <cube-icon name="search" />
+        <input
+          #filterInput
+          type="text"
+          class="cube-select__filter-input"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded="true"
+          [attr.aria-controls]="id + '-listbox'"
+          [attr.aria-activedescendant]="view.navigator.activeId()"
+          [placeholder]="filterPlaceholder()"
+          [value]="view.filterText()"
+          autocomplete="off"
+          (input)="view.onFilterInput($event)"
+          (keydown)="onKeydown($event)"
+          (blur)="onBlur($event)" />
+      </div>
+    }
+    <div class="cube-select__list" role="listbox" [id]="id + '-listbox'">
+      @for (group of view.visibleGroups(); track $index; let groupIndex = $index) {
+        @if (group.label !== null) {
+          <div class="cube-select__group" role="presentation" [id]="view.groupId(groupIndex)">{{ group.label }}</div>
+        }
+        <!-- Grouped options are wrapped in role="group" labelled by their heading; the wrapper of flat options is purely presentational. -->
+        <div [attr.role]="group.label !== null ? 'group' : 'presentation'" [attr.aria-labelledby]="group.label !== null ? view.groupId(groupIndex) : null">
+          @for (item of group.items; track item.option.value) {
+            <!-- Keyboard interaction follows the ARIA combobox pattern: focus stays on the trigger and options are reached via aria-activedescendant. -->
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+            <div
+              #optionEl
+              class="cube-select__option"
+              role="option"
+              [id]="view.navigator.optionId(item.index)"
+              [class.cube-select__option--active]="item.index === view.navigator.active()"
+              [class.cube-select__option--selected]="view.isSelected(item.option)"
+              [class.cube-select__option--disabled]="item.option.disabled"
+              [attr.aria-selected]="view.isSelected(item.option)"
+              [attr.aria-disabled]="item.option.disabled || null"
+              (pointerenter)="view.navigator.hover(item.index)"
+              (click)="select(item.option)">
+              @if (item.option.icon; as icon) {
+                <cube-icon class="cube-select__option-icon" [name]="icon" />
+              }
+              <span class="cube-select__option-label">{{ item.option.label }}</span>
+              @if (view.isSelected(item.option)) {
+                <cube-icon class="cube-select__option-check" name="check" />
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="cube-select__empty">{{ view.hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+      }
+    </div>
+  </div>
+}

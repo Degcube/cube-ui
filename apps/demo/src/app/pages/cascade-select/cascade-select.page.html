@@ -1,0 +1,97 @@
+<div class="page">
+  <header class="page__header">
+    <h1>CascadeSelect</h1>
+    <p>
+      Single-select over nested options. Each level opens beside its parent on hover, click or ArrowRight; ArrowLeft closes it again. Keyboard: arrows,
+      Home/End, Enter/Space, Escape. Only leaves can be selected.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-cascade-select
+        label="City"
+        [options]="cities"
+        [compareWith]="compareCity"
+        placeholder="Pick a city"
+        (selectionChange)="lastCity.set($event)"
+        (openedChange)="opened.set($event)" />
+      <cube-cascade-select label="Show path" [options]="cities" [compareWith]="compareCity" pathSeparator=" / " placeholder="Pick a city" />
+      <cube-cascade-select label="Disabled" [options]="cities" [disabled]="true" />
+      <cube-cascade-select label="Empty" [options]="[]" emptyMessage="Nothing to choose from" />
+      <cube-cascade-select label="Loading (options arrive after 1.5 s)" [options]="loadedCities()" [loading]="loading()" [compareWith]="compareCity" />
+    </div>
+    <p class="hint">Last city selected: {{ lastCity()?.name ?? "none" }} · panel open: {{ opened() }}</p>
+
+    <h3>Clearable, icons, group events</h3>
+    <div class="row">
+      <cube-cascade-select label="Clearable" [options]="cities" [compareWith]="compareCity" [clearable]="true" placeholder="Pick, then clear" />
+      <cube-cascade-select label="Files (icons)" [options]="files" pathSeparator=" › " placeholder="Pick a file" (groupChange)="lastGroup.set($event.label)" />
+    </div>
+    <p class="hint">Last group opened: {{ lastGroup() }}</p>
+
+    <h3>Custom option template</h3>
+    <p class="hint">
+      <code>&lt;ng-template cubeCascadeSelectOption&gt;</code> replaces icon + label; the context carries <code>option</code>, <code>level</code>,
+      <code>group</code> and <code>selected</code>.
+    </p>
+    <div class="row">
+      <cube-cascade-select label="Files with sizes" [options]="files" placeholder="Pick a file">
+        <ng-template cubeCascadeSelectOption [cubeCascadeSelectOptionOf]="files" let-option let-group="group">
+          <cube-icon [name]="group ? 'folder' : 'file'" />
+          <span>{{ option.label }}</span>
+          @if (!group) {
+            <small class="hint">{{ option.label.length * 12 }} KB</small>
+          }
+        </ng-template>
+      </cube-cascade-select>
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-cascade-select label="Small" [options]="cities" [compareWith]="compareCity" size="sm" />
+      <cube-cascade-select label="Medium (default)" [options]="cities" [compareWith]="compareCity" />
+      <cube-cascade-select label="Large" [options]="cities" [compareWith]="compareCity" size="lg" />
+      <cube-cascade-select label="Filled" [options]="cities" [compareWith]="compareCity" variant="filled" [clearable]="true" />
+    </div>
+
+    <h3>Labelling</h3>
+    <p class="hint">
+      <code>inputId</code> sets the trigger's id for an external <code>&lt;label for&gt;</code>; <code>ariaLabel</code> / <code>ariaLabelledBy</code> name the
+      trigger without a visible label.
+    </p>
+    <div class="row">
+      <div class="stack">
+        <label for="cascade-external">External label</label>
+        <cube-cascade-select [options]="cities" [compareWith]="compareCity" inputId="cascade-external" />
+      </div>
+      <cube-cascade-select [options]="cities" [compareWith]="compareCity" ariaLabel="City (screen readers only)" placeholder="aria-label" />
+      <div class="stack">
+        <span id="cascade-labelledby">Labelled by this text</span>
+        <cube-cascade-select [options]="cities" [compareWith]="compareCity" ariaLabelledBy="cascade-labelledby" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-cascade-select
+        label="City *"
+        formControlName="city"
+        [options]="cities"
+        [compareWith]="compareCity"
+        pathSeparator=" / "
+        [clearable]="true"
+        [block]="true" />
+      <cube-cascade-select label="File" formControlName="file" [options]="files" [block]="true" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

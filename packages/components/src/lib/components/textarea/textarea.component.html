@@ -1,0 +1,32 @@
+@if (label()) {
+  <label class="cube-textarea__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<textarea
+  #field
+  class="cube-textarea__field"
+  [id]="resolvedId()"
+  [name]="name()"
+  [placeholder]="placeholder()"
+  [rows]="rows()"
+  [attr.maxlength]="maxlength()"
+  [readonly]="readonly()"
+  [disabled]="isDisabled()"
+  [value]="value()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="isInvalid || null"
+  [attr.aria-describedby]="showCount() ? resolvedId() + '-count' : null"
+  (input)="updateValue(field.value)"
+  (blur)="markTouched()"></textarea>
+@if (showCount()) {
+  <!-- The visible counter is only a description (no aria-live): announcing every keystroke would be noise. -->
+  <span class="cube-textarea__count" [id]="resolvedId() + '-count'">
+    {{ count() }}
+    @if (maxlength() !== null) {
+      / {{ maxlength() }}
+    }
+  </span>
+  @if (maxlength() !== null) {
+    <!-- Visually hidden live region: only speaks once the field is nearly full. -->
+    <span class="cube-textarea__limit-status" role="status" aria-live="polite">{{ limitStatus() }}</span>
+  }
+}

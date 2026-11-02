@@ -1,0 +1,63 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Select Button</h1>
+    <p>
+      Segmented control with typed option values, single or <code>multiple</code>. Keyboard: Tab reaches the selected option, arrows/Home/End move focus,
+      Enter/Space toggle. Follows every <code>--cube-button-*</code> token.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-select-button [options]="alignments" [formControl]="alignment" ariaLabel="Alignment" (selectionChange)="lastAlignment.set($event)" />
+      <cube-select-button [options]="formats" [formControl]="format" [multiple]="true" ariaLabel="Formatting" />
+      <cube-select-button [options]="periods" [formControl]="period" [allowEmpty]="false" ariaLabel="Period" />
+    </div>
+    <p class="hint">
+      Last alignment selected: {{ lastAlignment() ?? "none" }}. The period cannot be cleared (<code>allowEmpty</code> false); "Year" is a disabled option.
+    </p>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-select-button [options]="periods" [invalid]="true" ariaLabel="Invalid" />
+      <cube-select-button [options]="periods" [disabled]="true" ariaLabel="Disabled" />
+      <cube-select-button [options]="periods" [formControl]="lockedControl" ariaLabel="Disabled via control" />
+    </div>
+
+    <h3>Sizes and block</h3>
+    <div class="row">
+      <cube-select-button [options]="periods" size="sm" ariaLabel="Small" />
+      <cube-select-button [options]="periods" size="md" ariaLabel="Medium" />
+      <cube-select-button [options]="periods" size="lg" ariaLabel="Large" />
+    </div>
+    <div class="stack">
+      <cube-select-button [options]="alignments" [block]="true" ariaLabel="Block" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Object values are matched with <code>compareWith</code>. Submit marks everything touched to surface validation.</p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="stack">
+        <span class="hint" id="region-label">Region *</span>
+        <cube-select-button formControlName="region" [options]="regions" [compareWith]="compareRegion" ariaLabelledBy="region-label" [block]="true" />
+      </div>
+      <div class="stack">
+        <span class="hint" id="period-label">Period</span>
+        <cube-select-button formControlName="period" [options]="periods" ariaLabelledBy="period-label" [block]="true" />
+      </div>
+      <div class="stack">
+        <span class="hint" id="format-label">Formatting (multiple)</span>
+        <cube-select-button formControlName="format" [options]="formats" [multiple]="true" ariaLabelledBy="format-label" />
+      </div>
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

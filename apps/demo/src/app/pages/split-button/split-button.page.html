@@ -1,0 +1,79 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Split Button</h1>
+    <p>A default action plus a menu of related actions. Menu entries are <code>MenuItem</code>s with commands, links or nested items.</p>
+  </header>
+
+  <section class="card">
+    <h2>Variants</h2>
+    <div class="row">
+      <cube-split-button label="Save" [model]="items" (action)="record('Save (default)')" />
+      <cube-split-button label="Save" variant="primary" [model]="items" (action)="record('Save (primary)')" />
+      <cube-split-button label="Delete" variant="danger" [model]="items" (action)="record('Delete (danger)')" />
+      <cube-split-button label="Save" variant="success" [model]="items" (action)="record('Save (success)')" />
+      <cube-split-button label="Save" variant="ghost" [model]="items" (action)="record('Save (ghost)')" />
+    </div>
+
+    <h3>Outlined, rounded, loading</h3>
+    <div class="row">
+      <cube-split-button label="Outlined" variant="primary" [outlined]="true" [model]="items" (action)="record('Outlined')" />
+      <cube-split-button label="Rounded" variant="info" [rounded]="true" [model]="items" (action)="record('Rounded')" />
+      <cube-split-button label="Both" variant="warning" [outlined]="true" [rounded]="true" [model]="items" (action)="record('Both')" />
+      <cube-split-button label="Save" icon="upload" variant="primary" [loading]="saving()" [model]="items" (action)="save()" />
+    </div>
+    <p class="hint">
+      Every button input (<code>variant</code>, <code>size</code>, <code>outlined</code>, <code>rounded</code>, <code>loading</code>) is forwarded to both
+      halves.
+    </p>
+
+    <h3>Sizes</h3>
+    <div class="row">
+      <cube-split-button label="Small" size="sm" [model]="items" (action)="record('Small')" />
+      <cube-split-button label="Medium" size="md" [model]="items" (action)="record('Medium')" />
+      <cube-split-button label="Large" size="lg" [model]="items" (action)="record('Large')" />
+    </div>
+
+    <h3>With icons</h3>
+    <div class="row">
+      <cube-split-button label="Create" icon="plus" variant="primary" [model]="items" (action)="record('Create')" />
+      <cube-split-button label="Search" icon="search" [model]="items" (action)="record('Search')" />
+      <cube-split-button
+        icon="settings"
+        ariaLabel="Settings"
+        menuIcon="more-vertical"
+        menuAriaLabel="More actions"
+        [model]="items"
+        (action)="record('Settings')" />
+    </div>
+
+    <h3>Nested items, disabled entries, links</h3>
+    <div class="row">
+      <cube-split-button label="Save" icon="check" variant="primary" [model]="nestedItems" (action)="record('Save')" />
+      <cube-split-button
+        label="End-aligned menu"
+        menuAlign="end"
+        [model]="nestedItems"
+        (action)="record('Save')"
+        (openedChange)="record($event ? 'Menu opened' : 'Menu closed')" />
+      <span class="hint">Hover or press ArrowRight on “Export” to expand its entries inline.</span>
+    </div>
+
+    <h3>Menu only</h3>
+    <div class="row">
+      <cube-split-button label="Actions" icon="menu" [menuOnly]="true" [model]="nestedItems" />
+      <cube-split-button label="Options" variant="primary" [menuOnly]="true" [model]="items" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-split-button label="Disabled" [disabled]="true" [model]="items" />
+      <cube-split-button label="Disabled primary" variant="primary" [disabled]="true" [model]="items" />
+      <cube-split-button label="Readonly" [readonly]="true" [model]="items" />
+    </div>
+
+    <h3>Block</h3>
+    <cube-split-button label="Full width" variant="primary" [block]="true" [model]="items" (action)="record('Full width')" />
+
+    <pre class="output">{{ log().length ? log().join("\n") : "Click a button or a menu entry…" }}</pre>
+  </section>
+</div>

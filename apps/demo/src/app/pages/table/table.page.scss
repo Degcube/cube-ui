@@ -1,0 +1,11 @@
+// Row classes applied through `rowClass`. The rows are rendered by cube-table, so the page is not view-encapsulated
+// and the rules are scoped to the page element instead. The table reads `--cube-table-row-bg` for every cell.
+cube-table-page {
+  .demo-row--strong {
+    --cube-table-row-bg: var(--cube-success-soft);
+  }
+
+  .demo-row--weak {
+    --cube-table-row-bg: var(--cube-danger-soft);
+  }
+}

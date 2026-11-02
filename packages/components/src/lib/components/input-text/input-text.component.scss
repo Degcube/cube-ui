@@ -1,0 +1,53 @@
+// InputText. Layout (label + field column, block) plus the shared `text-field` look on `.cube-input-text__field`:
+// reads `--cube-input-text-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-input-text {
+  @include cube.control-root(input-text);
+
+  &__control {
+    position: relative;
+    display: flex;
+    width: 100%;
+  }
+
+  // The host owns the width; the field fills it.
+  &__field {
+    @include cube.text-field(input-text);
+
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @include cube.text-field-modifiers(input-text);
+
+  // After the size modifiers: same specificity, and their padding shorthand would reset the inset.
+  &--icon-left &__field {
+    padding-inline-start: cube.token(input-text, icon-inset, 2.5em);
+  }
+
+  &--icon-right &__field {
+    padding-inline-end: cube.token(input-text, icon-inset, 2.5em);
+  }
+
+  // Two classes: `.cube-icon` sets its own colour and its stylesheet may load later.
+  &__control > &__icon {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: cube.token(input-text, icon-offset, 0.75em);
+    transform: translateY(-50%);
+    color: cube.token(input-text, icon-color, var(--cube-text-50));
+    font-size: cube.token(input-text, icon-size, 1em);
+    pointer-events: none;
+    transition: color var(--cube-transition);
+  }
+
+  &--icon-right &__icon {
+    inset-inline: auto cube.token(input-text, icon-offset, 0.75em);
+  }
+
+  &__field:focus + &__icon {
+    color: cube.token(input-text, icon-focus-color, var(--cube-text-75));
+  }
+}

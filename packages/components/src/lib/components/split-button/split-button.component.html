@@ -1,0 +1,123 @@
+@if (!menuOnly()) {
+  <button
+    cubeButton
+    class="cube-split-button__button cube-split-button__action"
+    [variant]="variant()"
+    [size]="size()"
+    [outlined]="outlined()"
+    [rounded]="rounded()"
+    [loading]="loading()"
+    [disabled]="disabled()"
+    [readonly]="readonly()"
+    [icon]="icon()"
+    [attr.aria-label]="ariaLabel() || null"
+    (click)="onActionClick($event)">
+    @if (label()) {
+      <span class="cube-split-button__label">{{ label() }}</span>
+    }
+  </button>
+}
+<button
+  #menuButton
+  cubeButton
+  class="cube-split-button__button cube-split-button__menu-button"
+  [class.cube-split-button__menu-button--active]="overlay.open()"
+  [variant]="variant()"
+  [size]="size()"
+  [outlined]="outlined()"
+  [rounded]="rounded()"
+  [active]="overlay.open()"
+  [disabled]="disabled()"
+  [readonly]="readonly()"
+  [icon]="menuOnly() ? icon() : null"
+  [attr.aria-label]="menuOnly() && label() ? null : menuAriaLabel()"
+  [attr.aria-expanded]="overlay.open()"
+  [attr.aria-controls]="id + '-menu'"
+  [attr.aria-activedescendant]="activeId()"
+  aria-haspopup="menu"
+  (click)="onMenuClick()"
+  (keydown)="onMenuKeydown($event)">
+  @if (menuOnly() && label()) {
+    <span class="cube-split-button__label">{{ label() }}</span>
+  }
+  <cube-icon class="cube-split-button__chevron" [name]="menuIcon()" />
+</button>
+
+@if (overlay.open()) {
+  <div #panel class="cube-split-button__panel" cubeOverlayPanel role="menu" [id]="id + '-menu'" [style]="overlay.panelStyle()">
+    @for (row of rows(); track row.id) {
+      @if (row.item.separator) {
+        <div class="cube-split-button__separator" role="separator"></div>
+      } @else if (row.item.url) {
+        <!-- Keyboard interaction follows the ARIA menu-button pattern: focus stays on the toggle and items are reached via aria-activedescendant. -->
+        <a
+          #itemEl
+          class="cube-split-button__item"
+          role="menuitem"
+          tabindex="-1"
+          [id]="row.id"
+          [href]="row.item.url"
+          [attr.target]="row.item.target || null"
+          [class.cube-split-button__item--active]="row.id === activeId()"
+          [class.cube-split-button__item--disabled]="row.item.disabled"
+          [class.cube-split-button__item--nested]="row.parent !== null"
+          [attr.aria-disabled]="row.item.disabled || null"
+          (pointerenter)="onItemEnter(row)"
+          (click)="onItemClick($event, row)">
+          @if (row.item.icon; as icon) {
+            <cube-icon class="cube-split-button__item-icon" [name]="icon" />
+          }
+          <span class="cube-split-button__item-label">{{ row.item.label }}</span>
+        </a>
+      } @else if (row.item.routerLink) {
+        <a
+          #itemEl
+          class="cube-split-button__item"
+          role="menuitem"
+          tabindex="-1"
+          [id]="row.id"
+          [routerLink]="row.item.routerLink"
+          [attr.target]="row.item.target || null"
+          [class.cube-split-button__item--active]="row.id === activeId()"
+          [class.cube-split-button__item--disabled]="row.item.disabled"
+          [class.cube-split-button__item--nested]="row.parent !== null"
+          [attr.aria-disabled]="row.item.disabled || null"
+          (pointerenter)="onItemEnter(row)"
+          (click)="onItemClick($event, row)">
+          @if (row.item.icon; as icon) {
+            <cube-icon class="cube-split-button__item-icon" [name]="icon" />
+          }
+          <span class="cube-split-button__item-label">{{ row.item.label }}</span>
+        </a>
+      } @else {
+        <button
+          #itemEl
+          type="button"
+          class="cube-split-button__item"
+          role="menuitem"
+          tabindex="-1"
+          [id]="row.id"
+          [class.cube-split-button__item--active]="row.id === activeId()"
+          [class.cube-split-button__item--disabled]="row.item.disabled"
+          [class.cube-split-button__item--nested]="row.parent !== null"
+          [class.cube-split-button__item--parent]="hasChildren(row.item)"
+          [class.cube-split-button__item--expanded]="isExpanded(row)"
+          [attr.aria-disabled]="row.item.disabled || null"
+          [attr.aria-haspopup]="hasChildren(row.item) ? 'true' : null"
+          [attr.aria-expanded]="hasChildren(row.item) ? isExpanded(row) : null"
+          (pointerenter)="onItemEnter(row)"
+          (click)="onItemClick($event, row)">
+          @if (row.item.icon; as icon) {
+            <cube-icon class="cube-split-button__item-icon" [name]="icon" />
+          }
+          <span class="cube-split-button__item-label">{{ row.item.label }}</span>
+          @if (hasChildren(row.item)) {
+            <cube-icon class="cube-split-button__item-arrow" name="chevron-right" />
+          }
+        </button>
+      }
+    } @empty {
+      <div class="cube-split-button__empty">No actions</div>
+    }
+  </div>
+}

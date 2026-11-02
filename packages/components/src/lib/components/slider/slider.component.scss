@@ -1,0 +1,119 @@
+// Slider. Reads `--cube-slider-*` tokens first, then the base palette (track = text-10, range/handle = primary).
+@use "../../../../styles/mixins" as cube;
+
+.cube-slider {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: cube.token(slider, width, var(--cube-control-width));
+  max-width: 100%;
+  padding: cube.token(slider, padding, calc(cube.token(slider, handle-size, 1.1em) / 2) 0);
+  font-family: cube.token(slider, font-family, var(--cube-font-family));
+  font-size: cube.token(slider, font-size, var(--cube-font-size));
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &--vertical {
+    width: auto;
+    height: cube.token(slider, height, 12em);
+    padding: 0 calc(cube.token(slider, handle-size, 1.1em) / 2);
+  }
+
+  &__track {
+    position: relative;
+    flex: 1;
+    height: cube.token(slider, track-size, 4px);
+    border-radius: cube.token(slider, track-radius, 999px);
+    background: cube.token(slider, track-bg, var(--cube-text-10));
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+
+  &--vertical &__track {
+    flex: none;
+    width: cube.token(slider, track-size, 4px);
+    height: 100%;
+  }
+
+  &__range {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: inherit;
+    background: cube.token(slider, range-bg, var(--cube-primary));
+    pointer-events: none;
+  }
+
+  &--vertical &__range {
+    top: auto;
+    right: 0;
+    left: 0;
+  }
+
+  &__handle {
+    position: absolute;
+    top: 50%;
+    box-sizing: border-box;
+    width: cube.token(slider, handle-size, 1.1em);
+    height: cube.token(slider, handle-size, 1.1em);
+    border: cube.token(slider, handle-border-width, 2px) solid cube.token(slider, handle-border, var(--cube-primary));
+    border-radius: cube.token(slider, handle-radius, 50%);
+    background: cube.token(slider, handle-bg, var(--cube-surface));
+    transform: translate(-50%, -50%);
+    outline: 0;
+    cursor: grab;
+    transition:
+      border-color var(--cube-transition),
+      box-shadow var(--cube-transition),
+      transform var(--cube-transition);
+
+    &:hover {
+      border-color: cube.token(slider, handle-hover-border, var(--cube-primary-hover));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(slider, focus-ring, var(--cube-focus-ring));
+    }
+
+    &--active {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.15);
+      box-shadow: cube.token(slider, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &--vertical &__handle {
+    top: auto;
+    left: 50%;
+    transform: translate(-50%, 50%);
+
+    &.cube-slider__handle--active {
+      transform: translate(-50%, 50%) scale(1.15);
+    }
+  }
+
+  &--dragging &__handle {
+    transition: none;
+  }
+
+  &--invalid &__handle {
+    border-color: cube.token(slider, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--invalid &__range {
+    background: cube.token(slider, invalid-range-bg, var(--cube-danger));
+  }
+
+  &--disabled {
+    opacity: cube.token(slider, disabled-opacity, 0.5);
+
+    .cube-slider__track,
+    .cube-slider__handle {
+      cursor: not-allowed;
+    }
+  }
+}

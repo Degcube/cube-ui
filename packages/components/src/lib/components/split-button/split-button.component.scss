@@ -1,0 +1,152 @@
+// Split button. Both halves are `cubeButton`s, so their visuals come from button.component.scss (and the `--cube-button-*`
+// tokens); this file only joins them and styles the menu panel, which reads `--cube-split-button-panel-*` /
+// `--cube-split-button-item-*` before falling back to the `--cube-overlay-*` layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-split-button {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &__button {
+    // Lift the hovered/focused half above its neighbour so the whole highlighted border is visible.
+    &:hover,
+    &:focus-visible,
+    &.cube-button--active {
+      z-index: 1;
+    }
+
+    // The halves share one edge; only the outer side reacts to a press.
+    &:active:not(:disabled, .cube-button--readonly, .cube-button--loading) {
+      transform: none;
+    }
+  }
+
+  // Joined halves: the action keeps the left corners, the toggle the right ones, and the borders overlap in the middle.
+  &__action {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  &--block &__action {
+    flex: 1;
+  }
+
+  &__action + &__menu-button {
+    margin-inline-start: calc(-1 * cube.token(button, border-width, 1px));
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    padding-inline: cube.token(split-button, menu-padding-x, 0.55em);
+  }
+
+  &--menu-only.cube-split-button--block &__menu-button {
+    width: 100%;
+  }
+
+  &__chevron {
+    flex: none;
+    font-size: cube.token(split-button, chevron-size, 1.1em);
+    transition: transform var(--cube-transition);
+  }
+
+  &--open &__chevron {
+    transform: rotate(180deg);
+  }
+
+  &__panel {
+    @include cube.overlay-panel;
+
+    // The overlay caps the height to the viewport; keep the entries reachable instead of clipping them.
+    overflow-y: auto;
+    z-index: cube.token(split-button, panel-z-index, var(--cube-z-overlay));
+    box-sizing: border-box;
+    min-width: cube.token(split-button, panel-min-width, 10em);
+    // Keep in sync with PANEL_MAX_HEIGHT in split-button.component.ts.
+    max-height: cube.overlay-max-height(split-button, 320px);
+    padding: cube.token(split-button, panel-padding, var(--cube-overlay-padding));
+    border: 1px solid cube.token(split-button, panel-border, var(--cube-overlay-border));
+    border-radius: cube.token(split-button, panel-radius, var(--cube-overlay-radius));
+    background: cube.token(split-button, panel-bg, var(--cube-overlay-bg));
+    box-shadow: cube.token(split-button, panel-shadow, var(--cube-overlay-shadow));
+    font-family: cube.token(split-button, panel-font-family, var(--cube-font-family));
+    font-size: cube.token(split-button, panel-font-size, var(--cube-font-size));
+    font-weight: cube.token(split-button, panel-font-weight, var(--cube-font-weight));
+  }
+
+  &__item {
+    // Items are <button>s or <a>s: neutralise the user-agent styles so both render alike.
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    width: 100%;
+    margin: 0;
+    padding: cube.token(split-button, item-padding, 0.55em 0.75em);
+    border: 0;
+    border-radius: cube.token(split-button, item-radius, calc(var(--cube-radius) - 1px));
+    background: transparent;
+    color: cube.token(split-button, item-color, var(--cube-text-75));
+    font: inherit;
+    text-align: start;
+    white-space: nowrap;
+    text-decoration: none;
+    user-select: none;
+    outline: none;
+    cursor: pointer;
+
+    &--active {
+      background: cube.token(split-button, item-active-bg, var(--cube-surface-hover));
+      color: cube.token(split-button, item-active-color, var(--cube-text));
+    }
+
+    &--nested {
+      padding-inline-start: cube.token(split-button, item-nested-indent, 2.25em);
+    }
+
+    &--disabled {
+      color: cube.token(split-button, item-disabled-color, var(--cube-text-disabled));
+      cursor: not-allowed;
+      // Disabled links must not navigate.
+      pointer-events: none;
+    }
+  }
+
+  &__item-icon {
+    flex: none;
+    font-size: 1.1em;
+    color: cube.token(split-button, item-icon-color, currentcolor);
+  }
+
+  &__item-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__item-arrow {
+    flex: none;
+    color: cube.token(split-button, item-arrow-color, var(--cube-text-50));
+    transition: transform var(--cube-transition);
+  }
+
+  &__item--expanded &__item-arrow {
+    transform: rotate(90deg);
+  }
+
+  &__separator {
+    margin: cube.token(split-button, separator-margin, 0.35em 0);
+    border-top: 1px solid cube.token(split-button, separator-color, var(--cube-border));
+  }
+
+  &__empty {
+    padding: cube.token(split-button, item-padding, 0.55em 0.75em);
+    color: cube.token(split-button, empty-color, var(--cube-text-50));
+  }
+}

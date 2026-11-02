@@ -1,0 +1,409 @@
+// Date picker. Input reads `--cube-date-picker-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-date-picker-panel-*`/`--cube-date-picker-cell-*`, then the `--cube-overlay-*` layer and palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-date-picker {
+  @include cube.control-root(date-picker);
+
+  &--inline {
+    width: auto;
+  }
+
+  &__control {
+    position: relative;
+    display: flex;
+  }
+
+  &__input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: cube.token(date-picker, padding, var(--cube-control-padding));
+    border: cube.token(date-picker, border-width, 1px) solid cube.token(date-picker, border, var(--cube-control-border));
+    border-radius: cube.token(date-picker, radius, var(--cube-control-radius));
+    background: cube.token(date-picker, bg, var(--cube-control-bg));
+    color: cube.token(date-picker, color, var(--cube-control-color));
+    font: inherit;
+    font-weight: cube.token(date-picker, font-weight, var(--cube-font-weight));
+    outline: 0;
+    transition:
+      border-color var(--cube-transition),
+      color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &::placeholder {
+      color: cube.token(date-picker, placeholder, var(--cube-control-placeholder));
+    }
+
+    &:hover:not(:disabled) {
+      border-color: cube.token(date-picker, hover-border, var(--cube-control-hover-border));
+    }
+
+    &:focus {
+      border-color: cube.token(date-picker, focus-border, var(--cube-control-focus-border));
+      color: cube.token(date-picker, focus-color, var(--cube-control-focus-color));
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      color: cube.token(date-picker, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  &--with-icon &__input {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right: 0;
+  }
+
+  &--has-value.cube-date-picker--clearable &__input {
+    padding-right: cube.token(date-picker, input-clear-padding, 2.4em);
+  }
+
+  &__clear {
+    @include cube.clear-button(date-picker, 0.6em);
+  }
+
+  &--with-icon &__clear {
+    right: cube.token(date-picker, clear-offset-with-icon, 3.2em);
+  }
+
+  &__icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: cube.token(date-picker, icon-button-width, 2.6em);
+    border: cube.token(date-picker, border-width, 1px) solid cube.token(date-picker, border, var(--cube-control-border));
+    border-radius: 0 cube.token(date-picker, radius, var(--cube-control-radius)) cube.token(date-picker, radius, var(--cube-control-radius)) 0;
+    background: cube.token(date-picker, icon-bg, var(--cube-control-bg));
+    color: cube.token(date-picker, icon-color, var(--cube-text-50));
+    font-size: inherit;
+    cursor: pointer;
+    outline: 0;
+    transition:
+      border-color var(--cube-transition),
+      color var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      border-color: cube.token(date-picker, hover-border, var(--cube-control-hover-border));
+      color: cube.token(date-picker, icon-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      border-color: cube.token(date-picker, focus-border, var(--cube-control-focus-border));
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      color: cube.token(date-picker, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  &--open &__input,
+  &--open &__icon-button {
+    border-color: cube.token(date-picker, focus-border, var(--cube-control-focus-border));
+  }
+
+  &--invalid &__input,
+  &--invalid &__icon-button {
+    border-color: cube.token(date-picker, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--invalid &__input:focus {
+    box-shadow: cube.token(date-picker, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+  }
+
+  &__panel {
+    // :where() keeps the resets at the specificity of the panel, so the rules below still win.
+    &:where(.cube-overlay-panel) {
+      @include cube.overlay-panel;
+    }
+
+    position: fixed;
+    // The overlay caps the height to the viewport; keep the content reachable instead of clipping it.
+    overflow-y: auto;
+    z-index: cube.token(date-picker, panel-z-index, var(--cube-z-overlay));
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    padding: cube.token(date-picker, panel-padding, 0.75em);
+    border: 1px solid cube.token(date-picker, panel-border, var(--cube-overlay-border));
+    border-radius: cube.token(date-picker, panel-radius, var(--cube-overlay-radius));
+    background: cube.token(date-picker, panel-bg, var(--cube-overlay-bg));
+    color: cube.token(date-picker, panel-color, var(--cube-text));
+    box-shadow: cube.token(date-picker, panel-shadow, var(--cube-overlay-shadow));
+    user-select: none;
+
+    &--inline {
+      position: static;
+      z-index: auto;
+      box-shadow: none;
+    }
+  }
+
+  &__months {
+    display: flex;
+    gap: 1em;
+  }
+
+  &__month {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25em;
+  }
+
+  &__nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2em;
+    height: 2em;
+    border: 0;
+    border-radius: cube.token(date-picker, cell-radius, var(--cube-radius));
+    background: transparent;
+    color: cube.token(date-picker, header-color, var(--cube-text-75));
+    font-size: inherit;
+    cursor: pointer;
+    outline: 0;
+
+    &:hover {
+      background: cube.token(date-picker, cell-hover-bg, var(--cube-surface-hover));
+      color: cube.token(date-picker, cell-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+
+    &--hidden {
+      visibility: hidden;
+    }
+  }
+
+  &__title {
+    display: flex;
+    gap: 0.35em;
+    font-weight: cube.token(date-picker, header-font-weight, 600);
+  }
+
+  &__title-button {
+    padding: 0.25em 0.5em;
+    border: 0;
+    border-radius: cube.token(date-picker, cell-radius, var(--cube-radius));
+    background: transparent;
+    color: cube.token(date-picker, header-color, var(--cube-text));
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+    outline: 0;
+
+    &:hover {
+      background: cube.token(date-picker, cell-hover-bg, var(--cube-surface-hover));
+      color: cube.token(date-picker, cell-hover-color, var(--cube-primary));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &__title-text {
+    padding: 0.25em 0.5em;
+    color: cube.token(date-picker, header-color, var(--cube-text));
+  }
+
+  &__grid {
+    border-collapse: collapse;
+    table-layout: fixed;
+
+    &--months,
+    &--years {
+      width: 100%;
+    }
+  }
+
+  &__weekday {
+    padding: 0.25em 0;
+    color: cube.token(date-picker, weekday-color, var(--cube-text-50));
+    font-size: cube.token(date-picker, weekday-font-size, 0.85em);
+    font-weight: cube.token(date-picker, weekday-font-weight, 500);
+    text-align: center;
+  }
+
+  &__cell {
+    padding: 1px;
+    text-align: center;
+
+    &--in-range {
+      background: cube.token(date-picker, range-bg, var(--cube-primary-soft));
+    }
+  }
+
+  &__cell-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: cube.token(date-picker, cell-size, 2.25em);
+    height: cube.token(date-picker, cell-size, 2.25em);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: cube.token(date-picker, cell-radius, var(--cube-radius));
+    background: transparent;
+    color: cube.token(date-picker, cell-color, var(--cube-text-75));
+    font: inherit;
+    cursor: pointer;
+    outline: 0;
+    transition:
+      background-color var(--cube-transition),
+      color var(--cube-transition);
+
+    &:hover {
+      background: cube.token(date-picker, cell-hover-bg, var(--cube-surface-hover));
+      color: cube.token(date-picker, cell-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      border-color: cube.token(date-picker, focus-border, var(--cube-control-focus-border));
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &__grid--months &__cell-button,
+  &__grid--years &__cell-button {
+    width: 100%;
+    height: auto;
+    padding: 0.6em 0.5em;
+  }
+
+  &__cell--other-month &__cell-button {
+    color: cube.token(date-picker, cell-other-color, var(--cube-text-25));
+  }
+
+  &__cell--today &__cell-button {
+    color: cube.token(date-picker, cell-today-color, var(--cube-primary));
+    font-weight: cube.token(date-picker, cell-today-font-weight, 600);
+  }
+
+  &__week-header,
+  &__week-number {
+    color: cube.token(date-picker, week-color, var(--cube-text-50));
+    font-size: cube.token(date-picker, week-font-size, var(--cube-label-font-size));
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  &__custom-header,
+  &__custom-footer {
+    padding: cube.token(date-picker, custom-padding, 0.25em 0);
+  }
+
+  &__cell--selected &__cell-button {
+    background: cube.token(date-picker, cell-selected-bg, var(--cube-primary));
+    color: cube.token(date-picker, cell-selected-color, var(--cube-primary-contrast));
+  }
+
+  &__cell--disabled &__cell-button {
+    color: cube.token(date-picker, cell-disabled-color, var(--cube-text-disabled));
+    cursor: not-allowed;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+
+  &__time {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25em;
+    padding-top: 0.5em;
+    border-top: 1px solid cube.token(date-picker, divider, var(--cube-border));
+
+    &--only {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
+
+  &__time-segment {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__time-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2em;
+    height: 1.6em;
+    border: 0;
+    border-radius: cube.token(date-picker, cell-radius, var(--cube-radius));
+    background: transparent;
+    color: cube.token(date-picker, time-button-color, var(--cube-text-50));
+    font-size: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: cube.token(date-picker, cell-hover-bg, var(--cube-surface-hover));
+      color: cube.token(date-picker, cell-hover-color, var(--cube-text));
+    }
+  }
+
+  &__time-unit {
+    min-width: 2em;
+    padding: 0.2em 0.35em;
+    border-radius: cube.token(date-picker, cell-radius, var(--cube-radius));
+    color: cube.token(date-picker, time-color, var(--cube-text));
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: 0;
+
+    &:focus-visible {
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &__time-separator {
+    color: cube.token(date-picker, time-color, var(--cube-text-50));
+  }
+
+  &__button-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5em;
+    padding-top: 0.5em;
+    border-top: 1px solid cube.token(date-picker, divider, var(--cube-border));
+  }
+
+  &__bar-button {
+    padding: 0.4em 0.75em;
+    border: 0;
+    border-radius: cube.token(date-picker, cell-radius, var(--cube-radius));
+    background: transparent;
+    color: cube.token(date-picker, bar-button-color, var(--cube-primary));
+    font: inherit;
+    font-weight: cube.token(date-picker, font-weight, var(--cube-font-weight));
+    cursor: pointer;
+    outline: 0;
+
+    &:hover {
+      background: cube.token(date-picker, cell-hover-bg, var(--cube-surface-hover));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(date-picker, focus-ring, var(--cube-focus-ring));
+    }
+  }
+}

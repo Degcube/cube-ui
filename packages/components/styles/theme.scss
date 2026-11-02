@@ -1,0 +1,14 @@
+//   SCSS: @use "@cube-ui/components/styles/theme";
+//   CSS:  @import "@cube-ui/components/styles/theme.css";   (prebuilt during `nx build components`)
+//
+// Declares the dark theme on :root and makes both themes switchable/scopable through a data attribute:
+//
+//   <html data-cube-theme="light">           whole page
+//   <section data-cube-theme="dark">          nested island
+//
+// Need something else (only light, custom selector, brand overrides)? Use the `theme()` mixin from `@cube-ui/components/styles` instead.
+@use "index" as cube;
+
+@include cube.theme(cube.$dark);
+@include cube.theme(cube.$dark, $selector: "[data-cube-theme='dark']");
+@include cube.theme(cube.$light, $selector: "[data-cube-theme='light']");

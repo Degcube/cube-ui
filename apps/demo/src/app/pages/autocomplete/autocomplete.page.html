@@ -1,0 +1,230 @@
+<div class="page">
+  <header class="page__header">
+    <h1>AutoComplete</h1>
+    <p>
+      Text input with suggestions. The parent answers <code>queryChange</code> by setting <code>suggestions</code>; here a 600 ms timeout simulates a server.
+      Keyboard: arrows, Home/End, Enter, Escape, Tab closes, Backspace removes the last chip.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <p class="hint">
+      The model only changes through selections. Free text stays in the input without touching the form; with <code>forceSelection</code> it is discarded on
+      blur.
+    </p>
+    <div class="row">
+      <cube-autocomplete
+        label="Country"
+        placeholder="Type to search…"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)"
+        (selectionChange)="lastSelection.set($event)"
+        (openedChange)="opened.set($event)" />
+      <cube-autocomplete
+        label="Dropdown button, clearable"
+        placeholder="Type or open"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [dropdown]="true"
+        [clearable]="true"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="forceSelection, minLength 2, delay 500"
+        placeholder="At least two characters"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [forceSelection]="true"
+        [minLength]="2"
+        [delay]="500"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete label="Disabled" placeholder="Can't touch this" [disabled]="true" />
+      <cube-autocomplete label="Read-only" placeholder="Read-only" [readonly]="true" [suggestions]="suggestions()" />
+    </div>
+    <p class="hint">Last query: "{{ lastQuery() }}" · last selection: {{ lastSelection() | json }} · panel open: {{ opened() }}</p>
+
+    <h3>completeOnFocus, autoHighlight, maxlength</h3>
+    <div class="row">
+      <cube-autocomplete
+        label="completeOnFocus (searches when focused)"
+        placeholder="Focus me"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [completeOnFocus]="true"
+        [minLength]="0"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="autoHighlight = false (nothing preselected)"
+        placeholder="Type to search…"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [autoHighlight]="false"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="maxlength = 5"
+        placeholder="Five characters max"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [maxlength]="5"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)" />
+    </div>
+
+    <h3>Custom suggestion template</h3>
+    <p class="hint">
+      <code>&lt;ng-template cubeAutoCompleteOption&gt;</code> replaces icon + label; the context carries <code>option</code>, <code>index</code> and
+      <code>selected</code>.
+    </p>
+    <div class="row">
+      <cube-autocomplete
+        label="Countries with codes"
+        placeholder="Type to search…"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [dropdown]="true"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        (queryChange)="searchCountries($event)">
+        <ng-template cubeAutoCompleteOption [cubeAutoCompleteOptionOf]="suggestions()" let-option let-index="index">
+          <span>{{ option.label }}</span>
+          <small class="hint">{{ option.value.code }} · #{{ index + 1 }}</small>
+        </ng-template>
+      </cube-autocomplete>
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-autocomplete
+        label="Small"
+        placeholder="size sm"
+        size="sm"
+        [suggestions]="suggestions()"
+        [displayWith]="displayCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="Medium (default)"
+        placeholder="size md"
+        [suggestions]="suggestions()"
+        [displayWith]="displayCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="Large"
+        placeholder="size lg"
+        size="lg"
+        [suggestions]="suggestions()"
+        [displayWith]="displayCountry"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="Filled, dropdown"
+        placeholder="variant filled"
+        variant="filled"
+        [dropdown]="true"
+        [clearable]="true"
+        [suggestions]="suggestions()"
+        [displayWith]="displayCountry"
+        (queryChange)="searchCountries($event)" />
+    </div>
+
+    <h3>Labelling</h3>
+    <p class="hint">
+      <code>inputId</code> sets the input's id for an external <code>&lt;label for&gt;</code>; <code>ariaLabel</code> / <code>ariaLabelledBy</code> name the
+      input without a visible label.
+    </p>
+    <div class="row">
+      <div class="stack">
+        <label for="autocomplete-external">External label</label>
+        <cube-autocomplete
+          inputId="autocomplete-external"
+          [suggestions]="suggestions()"
+          [displayWith]="displayCountry"
+          (queryChange)="searchCountries($event)" />
+      </div>
+      <cube-autocomplete
+        ariaLabel="Country (screen readers only)"
+        placeholder="aria-label"
+        [suggestions]="suggestions()"
+        [displayWith]="displayCountry"
+        (queryChange)="searchCountries($event)" />
+      <div class="stack">
+        <span id="autocomplete-labelledby">Labelled by this text</span>
+        <cube-autocomplete
+          ariaLabelledBy="autocomplete-labelledby"
+          [suggestions]="suggestions()"
+          [displayWith]="displayCountry"
+          (queryChange)="searchCountries($event)" />
+      </div>
+    </div>
+
+    <h3>Multiple</h3>
+    <div class="row">
+      <cube-autocomplete
+        label="Countries visited"
+        placeholder="Add a country"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [multiple]="true"
+        [dropdown]="true"
+        [clearable]="true"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        emptyMessage="No country matches"
+        (queryChange)="searchCountries($event)" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-autocomplete
+        label="Country * (object values, initial value shown through displayWith)"
+        formControlName="country"
+        placeholder="Search a country"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [dropdown]="true"
+        [clearable]="true"
+        [forceSelection]="true"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        [block]="true"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="Visited (multiple)"
+        formControlName="visited"
+        placeholder="Add countries"
+        [suggestions]="suggestions()"
+        [loading]="loading()"
+        [multiple]="true"
+        [displayWith]="displayCountry"
+        [compareWith]="compareCountry"
+        [block]="true"
+        (queryChange)="searchCountries($event)" />
+      <cube-autocomplete
+        label="Nickname (string values, free text via suggestions)"
+        formControlName="nickname"
+        placeholder="Type a name"
+        [suggestions]="nameSuggestions()"
+        [delay]="0"
+        [block]="true"
+        (queryChange)="searchNicknames($event)" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

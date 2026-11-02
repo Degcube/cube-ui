@@ -1,0 +1,65 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Rating</h1>
+    <p>
+      Star rating ControlValueAccessor for <code>number | null</code>. Behaves like a radio group: one tab stop, arrows move and select, Home/End jump,
+      Backspace/Delete clear when <code>clearable</code> is set.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <div class="stack">
+        <cube-rating ariaLabel="Basic" [formControl]="basic" />
+        <span class="hint">Value: {{ basic.value ?? "null" }}</span>
+      </div>
+      <cube-rating ariaLabel="Clearable" [clearable]="true" />
+      <cube-rating ariaLabel="Ten stars" [stars]="10" />
+    </div>
+
+    <h3>Icons and size</h3>
+    <div class="row">
+      <cube-rating ariaLabel="Hearts" onIcon="check-circle" offIcon="circle" />
+      <cube-rating ariaLabel="Small" style="--cube-rating-font-size: 0.8rem" />
+      <cube-rating ariaLabel="Large" style="--cube-rating-font-size: 1.6rem" />
+      <cube-rating ariaLabel="Component tokens" style="--cube-rating-on-color: #f59e0b; --cube-rating-off-color: rgba(245, 158, 11, 0.3)" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-rating ariaLabel="Readonly" [readonly]="true" [formControl]="readonlyControl" />
+      <cube-rating ariaLabel="Invalid" [invalid]="true" />
+      <cube-rating ariaLabel="Disabled" [disabled]="true" />
+      <cube-rating ariaLabel="Disabled via control" [formControl]="lockedControl" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>required</code>, <code>Validators.min(2)</code> on the service).</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="stack">
+        <span class="hint">Quality *</span>
+        <cube-rating ariaLabel="Quality" formControlName="quality" [clearable]="true" />
+      </div>
+      <div class="stack">
+        <span class="hint">Service * (at least 2)</span>
+        <cube-rating ariaLabel="Service" formControlName="service" [clearable]="true" />
+      </div>
+      <div class="stack">
+        <span class="hint">Value for money</span>
+        <cube-rating ariaLabel="Value for money" formControlName="value" />
+      </div>
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

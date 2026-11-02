@@ -1,0 +1,112 @@
+// Tree. Reads `--cube-tree-*` tokens, then the global palette. Depth is passed as `--cube-tree-depth` by the template.
+@use "../../../../styles/mixins" as cube;
+
+.cube-tree {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: cube.token(tree, gap, 0.5em);
+  box-sizing: border-box;
+  width: cube.token(tree, width, auto);
+  padding: cube.token(tree, padding, var(--cube-overlay-padding));
+  border: cube.token(tree, border-width, 1px) solid cube.token(tree, border, var(--cube-border));
+  border-radius: cube.token(tree, radius, var(--cube-radius));
+  background: cube.token(tree, bg, var(--cube-surface));
+  color: cube.token(tree, color, var(--cube-text-75));
+  font-family: cube.token(tree, font-family, var(--cube-font-family));
+  font-size: cube.token(tree, font-size, var(--cube-font-size));
+
+  &--disabled {
+    color: cube.token(tree, disabled-color, var(--cube-text-disabled));
+    cursor: not-allowed;
+  }
+
+  &__filter {
+    @include cube.filter-box(tree);
+  }
+
+  &__body {
+    position: relative;
+    min-height: cube.token(tree, min-height, 2.5em);
+  }
+
+  &__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    background: cube.token(tree, loading-bg, color-mix(in srgb, var(--cube-surface) 60%, transparent));
+    color: cube.token(tree, loading-color, var(--cube-primary));
+    font-size: cube.token(tree, loading-size, 1.5em);
+  }
+
+  &--loading &__nodes {
+    opacity: cube.token(tree, loading-opacity, 0.5);
+    pointer-events: none;
+  }
+
+  &__nodes {
+    overflow: auto;
+    max-height: cube.token(tree, max-height, none);
+  }
+
+  &__item {
+    @include cube.tree-item-row(tree, inherit);
+    outline: 0;
+    user-select: none;
+    cursor: default;
+    transition:
+      background var(--cube-transition),
+      color var(--cube-transition);
+
+    &:hover {
+      background: cube.token(tree, item-hover-bg, var(--cube-surface-hover));
+      color: cube.token(tree, item-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(tree, focus-ring, var(--cube-focus-ring));
+      color: cube.token(tree, item-hover-color, var(--cube-text));
+    }
+
+    &--selected {
+      background: cube.token(tree, item-selected-bg, var(--cube-primary-soft));
+      color: cube.token(tree, item-selected-color, var(--cube-primary));
+
+      &:hover {
+        background: cube.token(tree, item-selected-hover-bg, var(--cube-primary-soft));
+        color: cube.token(tree, item-selected-color, var(--cube-primary));
+      }
+    }
+  }
+
+  // Selectable rows (and groups, which toggle on click) show a pointer; a plain tree does not.
+  &--selectable &__item,
+  &__item:not(.cube-tree__item--leaf) {
+    cursor: pointer;
+  }
+
+  &--disabled &__item {
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  @include cube.tree-item-parts(tree) {
+    &__item-label,
+    &__content {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &__content {
+      display: flex;
+      align-items: center;
+      gap: 0.4em;
+    }
+  }
+}

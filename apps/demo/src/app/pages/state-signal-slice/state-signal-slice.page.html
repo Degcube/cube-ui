@@ -1,0 +1,102 @@
+<div class="page">
+  <header class="page__header">
+    <h1>signalSlice</h1>
+    <p>The same store with <code>signalSlice</code> from <code>ngxtension</code>. Streams change the state, and components read signals.</p>
+  </header>
+
+  <cube-toast key="orders" />
+
+  <section class="card">
+    <h2>Orders</h2>
+    <div class="row">
+      <cube-select-button ariaLabel="Filter by status" [options]="statusOptions" [ngModel]="state.query().status" (ngModelChange)="store.setStatus($event)" />
+      <button cubeButton variant="ghost" (click)="state.reload()">Reload</button>
+      <cube-orders-server-switch />
+    </div>
+
+    @if (state.loadFailed()) {
+      <div class="row" style="align-items: center" role="alert">
+        <p class="hint">Orders could not be loaded (reference {{ state.loadErrorReference() }}). The rows below are the last ones that loaded.</p>
+        <button cubeButton size="sm" (click)="state.reload()">Try again</button>
+      </div>
+    }
+
+    <cube-table
+      [value]="state.orders()"
+      [columns]="columns"
+      dataKey="id"
+      emptyMessage="No orders found."
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [totalRecords]="state.total()"
+      [loading]="state.loading()"
+      [paginator]="true"
+      [rows]="pageSize"
+      [first]="state.query().first"
+      [sortField]="state.query().sortField"
+      [sortOrder]="state.query().sortOrder"
+      [showCurrentPageReport]="true"
+      (lazyLoad)="store.onTableChange($event)">
+      <ng-template cubeTableCell="status" [cubeTableCellOf]="state.orders()" let-row="row">
+        <div class="row" style="align-items: center">
+          <span>{{ row.status }}</span>
+          @if (row.status === "open") {
+            <button
+              cubeButton
+              size="sm"
+              variant="primary"
+              [disabled]="state.savingIds().includes(row.id)"
+              (click)="state.updateStatus({ order: row, status: 'shipped' })">
+              Ship
+            </button>
+            <button
+              cubeButton
+              size="sm"
+              variant="danger"
+              [disabled]="state.savingIds().includes(row.id)"
+              (click)="state.updateStatus({ order: row, status: 'cancelled' })">
+              Cancel
+            </button>
+          } @else {
+            <button
+              cubeButton
+              size="sm"
+              variant="ghost"
+              [disabled]="state.savingIds().includes(row.id)"
+              (click)="state.updateStatus({ order: row, status: 'open' })">
+              Reopen
+            </button>
+          }
+        </div>
+      </ng-template>
+    </cube-table>
+
+    <p class="hint">
+      Filter, sort or page, then reload the browser or press back: the list follows the URL. A status changes at once and is saved in the background. Turn on
+      <code>Server down</code> and change one to see it roll back, or reload to see the error state.
+    </p>
+  </section>
+
+  <cube-orders-log />
+
+  <section class="card">
+    <h2>Live state</h2>
+    <pre class="output">{{ liveState() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>How this store works</h2>
+    <ul>
+      <li><strong>Sources:</strong> streams such as the URL and the requests. Each one returns the part of the state it replaces.</li>
+      <li>
+        <strong>Actions:</strong> <code>actionSources</code> become methods on <code>state</code>. <code>updateStatus</code> is a stream that emits the
+        optimistic state first and the result later.
+      </li>
+      <li>
+        <strong>Server:</strong> <code>switchMap</code> cancels the outdated request, and <code>startWith</code> and <code>catchError</code> describe the
+        loading and error states.
+      </li>
+      <li><strong>Good fit:</strong> teams that think in RxJS but want signals in their templates.</li>
+    </ul>
+  </section>
+</div>

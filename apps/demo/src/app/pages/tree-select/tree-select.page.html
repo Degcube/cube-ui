@@ -1,0 +1,107 @@
+<div class="page">
+  <header class="page__header">
+    <h1>TreeSelect</h1>
+    <p>
+      Dropdown that selects nodes of a tree. Keyboard: Up/Down move, Right expands or moves into the children, Left collapses or moves to the parent, Home/End
+      jump, Enter/Space select, Escape closes, Backspace/Delete clear (when clearable). Expansion state is tracked per key; the input nodes are never mutated.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Selection modes</h2>
+    <div class="row">
+      <cube-tree-select
+        label="Single"
+        [options]="files"
+        placeholder="Pick a file"
+        (nodeExpand)="log('expand', $event)"
+        (nodeCollapse)="log('collapse', $event)" />
+      <cube-tree-select label="Multiple" [options]="files" selectionMode="multiple" placeholder="Pick files" />
+      <cube-tree-select label="Checkbox" [options]="files" selectionMode="checkbox" placeholder="Pick folders and files" />
+    </div>
+    <p class="hint">
+      Last expand/collapse event: {{ lastEvent() }}. Multiple mode keeps the order in which nodes were selected, checkbox mode reports them in tree order.
+    </p>
+
+    <h3>Selectable groups</h3>
+    <div class="row">
+      <cube-tree-select label="Groups selectable (default)" [options]="files" selectionMode="multiple" placeholder="Click a folder" />
+      <cube-tree-select label="Groups expand only" [options]="files" selectionMode="multiple" [selectableGroups]="false" placeholder="Click a folder" />
+    </div>
+    <p class="hint">
+      With <code>selectableGroups</code> (default) clicking a folder selects it and only the toggler expands it; when off, clicking a folder expands or
+      collapses it. <code>selectable: false</code> on a node always wins.
+    </p>
+
+    <h3>Chips, filter, clearable</h3>
+    <div class="row">
+      <cube-tree-select label="Chips" [options]="files" selectionMode="checkbox" display="chip" placeholder="Pick some" />
+      <cube-tree-select label="Max 2 labels" [options]="files" selectionMode="multiple" [maxSelectedLabels]="2" placeholder="Pick more than two" />
+      <cube-tree-select
+        label="Count label"
+        [options]="files"
+        selectionMode="checkbox"
+        [maxSelectedLabels]="0"
+        selectedItemsLabel="{0} files chosen"
+        placeholder="Always shows a count" />
+      <cube-tree-select label="Filter" [options]="files" [filter]="true" placeholder="Search a file" />
+      <cube-tree-select label="Strict filter" [options]="files" [filter]="true" filterMode="strict" placeholder="Matches and ancestors only" />
+      <cube-tree-select label="Clearable" [options]="files" [clearable]="true" placeholder="Pick, then clear" />
+    </div>
+
+    <h3>Lazy loading</h3>
+    <div class="row">
+      <cube-tree-select label="Lazy" [options]="lazyFiles()" selectionMode="checkbox" placeholder="Expand a folder" (nodeExpand)="loadChildren($event)" />
+    </div>
+    <p class="hint">
+      Nodes with <code>leaf: false</code> get a toggler; expanding emits <code>nodeExpand</code>. Load the children and replace <code>options</code>, the node
+      stays expanded.
+    </p>
+
+    <h3>Checkbox propagation</h3>
+    <div class="row">
+      <cube-tree-select label="No propagation" [options]="files" selectionMode="checkbox" [propagateSelectionDown]="false" [propagateSelectionUp]="false" />
+      <cube-tree-select label="Down only" [options]="files" selectionMode="checkbox" [propagateSelectionUp]="false" />
+      <cube-tree-select label="Up only" [options]="files" selectionMode="checkbox" [propagateSelectionDown]="false" />
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-tree-select label="Small" [options]="files" size="sm" />
+      <cube-tree-select label="Medium" [options]="files" />
+      <cube-tree-select label="Large" [options]="files" size="lg" />
+    </div>
+    <div class="row">
+      <cube-tree-select label="Filled" [options]="files" variant="filled" />
+      <cube-tree-select label="Filled, chips" [options]="files" variant="filled" selectionMode="checkbox" display="chip" />
+    </div>
+
+    <h3>External label</h3>
+    <div class="stack">
+      <label for="project-file">Project file (external label via <code>inputId</code>)</label>
+      <cube-tree-select inputId="project-file" [options]="files" placeholder="Pick a file" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-tree-select label="Disabled" [options]="files" [disabled]="true" />
+      <cube-tree-select label="Invalid" [options]="files" [invalid]="true" />
+      <cube-tree-select label="Empty" [options]="[]" emptyMessage="Nothing to choose from" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-tree-select label="File *" formControlName="file" [options]="files" [filter]="true" [clearable]="true" [block]="true" />
+      <cube-tree-select label="Folders" formControlName="folders" [options]="files" selectionMode="multiple" display="chip" [block]="true" />
+      <cube-tree-select label="Permissions" formControlName="permissions" [options]="files" selectionMode="checkbox" [maxSelectedLabels]="3" [block]="true" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

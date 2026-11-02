@@ -1,0 +1,53 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Theming</h1>
+    <p>
+      Three layers, no <code>::ng-deep</code> needed: global <code>--cube-*</code> tokens, per-component <code>--cube-button-*</code> /
+      <code>--cube-input-text-*</code> / <code>--cube-select-*</code> tokens, and plain CSS on the stable <code>.cube-*</code> classes. Use the theme switch in
+      the sidebar to see the light and dark token sets.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Scoped brand</h2>
+    <p class="hint">A wrapper overrides a few global tokens. Everything inside follows, including focus rings and panels.</p>
+    <div class="row brand-coral">
+      <button cubeButton variant="primary">Coral primary</button>
+      <button cubeButton>Default</button>
+      <cube-input-text placeholder="Rounded, coral focus" />
+      <cube-select [options]="roles" placeholder="Same tokens, same look" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Per-component tokens</h2>
+    <p class="hint">Only buttons change, inputs keep the theme.</p>
+    <div class="row pill-buttons">
+      <button cubeButton variant="primary">Pill primary</button>
+      <button cubeButton variant="danger">Pill danger</button>
+      <button cubeButton>Pill default</button>
+      <cube-input-text placeholder="Inputs untouched" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Per-instance</h2>
+    <p class="hint">Inline style on one element.</p>
+    <div class="row">
+      <button cubeButton variant="primary" style="--cube-button-primary-bg: #7c3aed; --cube-button-primary-border: #7c3aed; --cube-button-primary-color: #fff">
+        Violet instance
+      </button>
+      <button cubeButton variant="primary">Unchanged neighbour</button>
+      <cube-input-text placeholder="Wide input" style="--cube-input-text-width: 24em; --cube-input-text-radius: 0" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Plain CSS on stable classes</h2>
+    <p class="hint">Rules live in the global <code>styles.scss</code>; see the README for why component-scoped styles can't reach these elements.</p>
+    <div class="row underline-inputs">
+      <cube-input-text label="Underline style" placeholder="Restyled via .cube-input-text__field" />
+      <cube-select label="Flat dropdown" [options]="roles" placeholder="Restyled via .cube-select__trigger" />
+    </div>
+  </section>
+</div>

@@ -1,0 +1,81 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Slider</h1>
+    <p>
+      ControlValueAccessor for a <code>number</code>, or a <code>[start, end]</code> tuple with <code>range</code>. Click the track to jump, drag the handles,
+      or use the ARIA slider keys: arrows, PageUp/PageDown, Home/End.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <div class="stack">
+        <cube-slider ariaLabel="Basic" [formControl]="basic" (slideEnd)="lastSlideEnd.set($event)" />
+        <span class="hint">Value: {{ basic.value }} - last slideEnd (any slider): {{ lastSlideEnd() | json }}</span>
+      </div>
+      <div class="stack">
+        <cube-slider ariaLabel="Stepped" [min]="0" [max]="1" [step]="0.05" [formControl]="stepped" (slideEnd)="lastSlideEnd.set($event)" />
+        <span class="hint">0-1, step 0.05: {{ stepped.value }}</span>
+      </div>
+      <div class="stack">
+        <cube-slider ariaLabel="Range" [range]="true" [formControl]="range" (slideEnd)="lastSlideEnd.set($event)" />
+        <span class="hint">Range: {{ range.value | json }}</span>
+      </div>
+    </div>
+
+    <h3>Vertical</h3>
+    <div class="row">
+      <cube-slider ariaLabel="Vertical" orientation="vertical" [formControl]="vertical" (slideEnd)="lastSlideEnd.set($event)" />
+      <cube-slider ariaLabel="Vertical range" orientation="vertical" [range]="true" [min]="-50" [max]="50" [step]="10" />
+      <span class="hint">Vertical value: {{ vertical.value }}</span>
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-slider ariaLabel="Invalid" [invalid]="true" />
+      <cube-slider ariaLabel="Disabled" [disabled]="true" />
+      <cube-slider ariaLabel="Disabled via control" [formControl]="lockedControl" />
+    </div>
+
+    <h3>Block</h3>
+    <cube-slider ariaLabel="Full width" [block]="true" [range]="true" />
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>Validators.max(90)</code> on the volume).</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <span class="hint" id="volume-label">Volume (max 90)</span>
+      <cube-slider ariaLabelledBy="volume-label" formControlName="volume" [block]="true" (slideEnd)="lastSlideEnd.set($event)" />
+      <span class="hint" id="price-label">Price range (0-1000, step 50)</span>
+      <cube-slider
+        ariaLabelledBy="price-label"
+        formControlName="priceRange"
+        [range]="true"
+        [min]="0"
+        [max]="1000"
+        [step]="50"
+        [block]="true"
+        (slideEnd)="lastSlideEnd.set($event)" />
+      <span class="hint" id="brightness-label">Brightness (0-1, step 0.1)</span>
+      <cube-slider
+        ariaLabelledBy="brightness-label"
+        formControlName="brightness"
+        [min]="0"
+        [max]="1"
+        [step]="0.1"
+        [block]="true"
+        (slideEnd)="lastSlideEnd.set($event)" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

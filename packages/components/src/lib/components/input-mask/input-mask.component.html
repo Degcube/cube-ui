@@ -1,0 +1,27 @@
+@if (label()) {
+  <label class="cube-input-mask__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-input-mask__control">
+  <input
+    #field
+    class="cube-input-mask__field"
+    type="text"
+    [id]="resolvedId()"
+    [name]="name()"
+    [placeholder]="placeholder()"
+    [autocomplete]="autocomplete()"
+    [readonly]="readonly()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-invalid]="isInvalid || null"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+    (paste)="onPaste($event)"
+    (input)="onInput()" />
+  @if (clearable() && value() && !isDisabled() && !readonly()) {
+    <button type="button" class="cube-input-mask__clear" aria-label="Clear" tabindex="-1" (pointerdown)="onClearPointerDown($event)" (click)="clear()">
+      <cube-icon name="x" />
+    </button>
+  }
+</div>

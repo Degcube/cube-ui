@@ -1,0 +1,84 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Paginator</h1>
+    <p>Page navigation. <code>first</code> and <code>rows</code> are two-way bindable; <code>pageChange</code> reports every move.</p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <cube-paginator [totalRecords]="120" [rows]="10" />
+
+    <h3>Rows per page, current page report</h3>
+    <cube-paginator [totalRecords]="120" [rows]="10" [rowsPerPageOptions]="[10, 20, 50]" [showCurrentPageReport]="true" />
+
+    <h3>Custom report template, jump to page input, no first/last buttons</h3>
+    <cube-paginator
+      [totalRecords]="120"
+      [rows]="10"
+      [showFirstLastIcon]="false"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Page {currentPage} of {totalPages} ({totalRecords} records)"
+      jumpToPage="input" />
+
+    <h3>Jump to page dropdown, no page links</h3>
+    <cube-paginator [totalRecords]="120" [rows]="10" [showPageLinks]="false" jumpToPage="dropdown" [showCurrentPageReport]="true" />
+
+    <h3>Fewer page links, report only</h3>
+    <cube-paginator [totalRecords]="1000" [rows]="10" [pageLinkSize]="3" [showPageLinks]="false" [showCurrentPageReport]="true" />
+
+    <h3>Hidden with a single page (alwaysShow = false)</h3>
+    <cube-paginator [totalRecords]="8" [rows]="10" [alwaysShow]="false" />
+    <p class="hint">Nothing is rendered above: 8 records fit on one page.</p>
+  </section>
+
+  <section class="card">
+    <h2>Locale and accessible labels</h2>
+    <p class="hint">Report numbers are formatted with <code>locale</code>; <code>ariaLabels</code> translates the button names (inspect the buttons).</p>
+    <cube-paginator
+      [totalRecords]="1234567"
+      [rows]="25"
+      locale="de-DE"
+      [ariaLabels]="germanLabels"
+      [rowsPerPageOptions]="[25, 50, 100]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first} - {last} von {totalRecords}" />
+  </section>
+
+  <section class="card">
+    <h2>Left and right templates</h2>
+    <p class="hint"><code>cubePaginatorLeft</code> / <code>cubePaginatorRight</code> receive the current <code>PaginatorState</code>.</p>
+    <cube-paginator [totalRecords]="120" [rows]="10" jumpToPage="dropdown">
+      <ng-template cubePaginatorLeft let-state="state">
+        <span class="hint">Page {{ state.page + 1 }} / {{ state.pageCount }}</span>
+      </ng-template>
+      <ng-template cubePaginatorRight let-state>
+        <span class="hint">Rows {{ state.first + 1 }} - {{ state.first + state.rows }}</span>
+      </ng-template>
+    </cube-paginator>
+  </section>
+
+  <section class="card">
+    <h2>Two-way binding</h2>
+    <p class="hint">Page {{ page() }} - showing {{ visibleItems().length }} of {{ items.length }} items.</p>
+    <pre class="output">{{ visibleItems().join(", ") }}</pre>
+    <cube-paginator
+      [totalRecords]="items.length"
+      [(first)]="first"
+      [(rows)]="rows"
+      [rowsPerPageOptions]="[5, 10, 20]"
+      [showCurrentPageReport]="true"
+      (pageChange)="lastEvent.set($event)" />
+    <pre class="output">{{ lastEvent() | json }}</pre>
+
+    <h3>Clamping when the data shrinks</h3>
+    <p class="hint">
+      Start on the last page, then remove records: <code>first</code> follows the last valid page ({{ shrinkingFirst() }} of {{ shrinkingTotal() }}) without
+      emitting <code>pageChange</code>.
+    </p>
+    <div class="row">
+      <button cubeButton size="sm" variant="ghost" (click)="shrink()">− 30 records</button>
+      <button cubeButton size="sm" variant="ghost" (click)="grow()">+ 30 records</button>
+    </div>
+    <cube-paginator [totalRecords]="shrinkingTotal()" [rows]="10" [(first)]="shrinkingFirst" [showCurrentPageReport]="true" />
+  </section>
+</div>

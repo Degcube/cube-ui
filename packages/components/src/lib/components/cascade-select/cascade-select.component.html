@@ -1,0 +1,85 @@
+@if (label()) {
+  <label class="cube-cascade-select__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-cascade-select__control">
+  <button
+    #trigger
+    type="button"
+    class="cube-cascade-select__trigger"
+    role="combobox"
+    [id]="resolvedId()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabelledBy() || null"
+    [attr.aria-busy]="loading() || null"
+    [attr.aria-expanded]="overlay.open()"
+    [attr.aria-controls]="id + '-panel'"
+    [attr.aria-activedescendant]="activeOptionId()"
+    [attr.aria-invalid]="isInvalid || null"
+    aria-haspopup="listbox"
+    (click)="toggle()"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur($event)">
+    @if (selectedOption()?.icon; as icon) {
+      <cube-icon class="cube-cascade-select__value-icon" [name]="icon" />
+    }
+    <span class="cube-cascade-select__value" [class.cube-cascade-select__value--placeholder]="!selectedOption()">{{ displayLabel() || placeholder() }}</span>
+    @if (loading()) {
+      <cube-icon class="cube-cascade-select__loader" name="loader" [spin]="true" label="Loading" />
+    } @else {
+      <cube-icon class="cube-cascade-select__chevron" name="chevron-down" />
+    }
+  </button>
+  @if (clearable() && selectedOption() && !isDisabled()) {
+    <button type="button" class="cube-cascade-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+      <cube-icon name="x" />
+    </button>
+  }
+</div>
+
+@if (overlay.open()) {
+  <div #panel class="cube-cascade-select__panel" cubeOverlayPanel [id]="id + '-panel'" [style]="overlay.panelStyle()">
+    @for (level of levels(); track level.level) {
+      <div class="cube-cascade-select__list" role="listbox" [id]="id + '-listbox-' + level.level" [attr.aria-label]="'Level ' + (level.level + 1)">
+        @for (option of level.options; track option; let i = $index) {
+          <!-- Keyboard interaction follows the ARIA combobox pattern: focus stays on the trigger and options are reached via aria-activedescendant. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div
+            #optionEl
+            class="cube-cascade-select__option"
+            role="option"
+            [id]="optionId(level.level, i)"
+            [class.cube-cascade-select__option--active]="isActive(level.level, i)"
+            [class.cube-cascade-select__option--selected]="isSelected(option)"
+            [class.cube-cascade-select__option--disabled]="option.disabled"
+            [class.cube-cascade-select__option--group]="isGroup(option)"
+            [attr.aria-selected]="isSelected(option)"
+            [attr.aria-disabled]="option.disabled || null"
+            [attr.aria-expanded]="isGroup(option) ? isActive(level.level, i) : null"
+            (pointerenter)="activate(level.level, i)"
+            (click)="onOptionClick(level.level, i)">
+            @if (optionTemplate(); as optionTemplate) {
+              <span class="cube-cascade-select__option-content">
+                <ng-container
+                  [ngTemplateOutlet]="optionTemplate.template"
+                  [ngTemplateOutletContext]="{ $implicit: option, option, level: level.level, group: isGroup(option), selected: isSelected(option) }" />
+              </span>
+            } @else {
+              @if (option.icon; as icon) {
+                <cube-icon class="cube-cascade-select__option-icon" [name]="icon" />
+              }
+              <span class="cube-cascade-select__option-label">{{ option.label }}</span>
+            }
+            @if (isGroup(option)) {
+              <cube-icon class="cube-cascade-select__option-arrow" name="chevron-right" />
+            } @else if (isSelected(option)) {
+              <cube-icon class="cube-cascade-select__option-check" name="check" />
+            }
+          </div>
+        } @empty {
+          <div class="cube-cascade-select__empty">{{ emptyMessage() }}</div>
+        }
+      </div>
+    }
+  </div>
+}

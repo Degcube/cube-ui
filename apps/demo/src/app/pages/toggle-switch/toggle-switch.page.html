@@ -1,0 +1,59 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Toggle Switch</h1>
+    <p>Boolean ControlValueAccessor with <code>role="switch"</code> and <code>aria-checked</code>. Keyboard: Space and Enter toggle.</p>
+  </header>
+
+  <section class="card">
+    <h2>States</h2>
+    <div class="row">
+      <cube-toggle-switch label="Label input" />
+      <cube-toggle-switch>Projected content</cube-toggle-switch>
+      <cube-toggle-switch label="Checked" [formControl]="checkedControl" />
+      <cube-toggle-switch label="Readonly" [readonly]="true" />
+      <cube-toggle-switch label="Invalid" [invalid]="true" />
+      <cube-toggle-switch label="Disabled" [disabled]="true" />
+      <cube-toggle-switch label="Disabled via control" [formControl]="lockedControl" />
+      <cube-toggle-switch ariaLabel="Without visible label" />
+    </div>
+
+    <h3>Custom values and external labels</h3>
+    <div class="row">
+      <div class="stack">
+        <cube-toggle-switch label="Status" trueValue="active" falseValue="inactive" [formControl]="status" />
+        <span class="hint">trueValue / falseValue: {{ status.value }}</span>
+      </div>
+      <div class="stack">
+        <label class="hint" for="toggle-switch-marketing">Marketing e-mails (label linked via inputId)</label>
+        <cube-toggle-switch inputId="toggle-switch-marketing" />
+      </div>
+      <div class="stack">
+        <span class="hint" id="toggle-switch-sync-label">Background sync (ariaLabelledBy)</span>
+        <cube-toggle-switch ariaLabelledBy="toggle-switch-sync-label" />
+      </div>
+    </div>
+
+    <h3>Sizes</h3>
+    <div class="row">
+      <cube-toggle-switch label="Small" size="sm" />
+      <cube-toggle-switch label="Medium" size="md" />
+      <cube-toggle-switch label="Large" size="lg" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>Validators.requiredTrue</code> on two-factor).</p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-toggle-switch label="Two-factor authentication *" formControlName="twoFactor" />
+      <cube-toggle-switch label="Email notifications" formControlName="notifications" />
+      <cube-toggle-switch label="Dark mode" formControlName="darkMode" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

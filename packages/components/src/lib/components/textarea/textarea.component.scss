@@ -1,0 +1,35 @@
+// Textarea. The field shares the `text-field` look: reads `--cube-textarea-*` tokens first, then the semantic `--cube-control-*`
+// layer, then the base palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-textarea {
+  @include cube.control-root(textarea);
+
+  &__field {
+    @include cube.text-field(textarea, $line-height: 1.5);
+
+    width: 100%;
+    resize: cube.token(textarea, resize, vertical);
+  }
+
+  &--auto-resize &__field {
+    resize: none;
+  }
+
+  @include cube.text-field-modifiers(textarea);
+
+  &__limit-status {
+    @include cube.visually-hidden;
+  }
+
+  &__count {
+    align-self: flex-end;
+    color: cube.token(textarea, count-color, var(--cube-text-50));
+    font-size: cube.token(textarea, count-font-size, var(--cube-label-font-size));
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--invalid &__count {
+    color: cube.token(textarea, count-invalid-color, var(--cube-danger));
+  }
+}

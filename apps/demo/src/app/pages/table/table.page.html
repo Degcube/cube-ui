@@ -1,0 +1,331 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Table</h1>
+    <p>
+      Data table with typed columns (<code>TableColumn&lt;T&gt;</code>), sorting, filtering, pagination, selection, expansion, frozen columns and rows,
+      resize/reorder, cell editing, lazy loading, CSV export and state persistence.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-select-button [options]="sizeOptions" [formControl]="sizeControl" ariaLabel="Size" />
+      <cube-checkbox label="Striped" [formControl]="stripedControl" />
+      <cube-checkbox label="Gridlines" [formControl]="gridlinesControl" />
+      <cube-checkbox label="Hoverable" [formControl]="hoverableControl" />
+    </div>
+    <cube-table
+      [value]="six"
+      [columns]="basicColumns"
+      dataKey="id"
+      caption="Champions"
+      [size]="size()"
+      [striped]="striped()"
+      [gridlines]="gridlines()"
+      [hoverable]="hoverable()" />
+
+    <h3>Row class and style</h3>
+    <p class="hint"><code>rowClass</code> marks strong (≥ 52 %) and weak (&lt; 48 %) champions, <code>rowStyle</code> dims the ones that are not free.</p>
+    <cube-table [value]="ten" [columns]="basicColumns" dataKey="id" [rowClass]="highlightRow" [rowStyle]="rowOpacity" />
+  </section>
+
+  <section class="card">
+    <h2>Sorting</h2>
+    <h3>Single column (two-way sortField / sortOrder, removable)</h3>
+    <cube-table [value]="eight" [columns]="sortableColumns" dataKey="id" [(sortField)]="sortField" [(sortOrder)]="sortOrder" [removableSort]="true" />
+    <p class="hint">sortField: {{ sortField() ?? "none" }}, sortOrder: {{ sortOrder() }}</p>
+
+    <h3>Multiple columns (Ctrl / ⌘ + click adds a column)</h3>
+    <cube-table [value]="ten" [columns]="sortableColumns" dataKey="id" sortMode="multiple" [(multiSortMeta)]="multiSortMeta" />
+    <pre class="output">{{ multiSortMeta() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Filtering</h2>
+    <p class="hint">
+      Global search (stored as <code>filters.global</code>) over name and role, plus a filter row: text, numeric (≥), date (after) and boolean filters.
+      {{ filteredCount() }} rows match.
+    </p>
+    <cube-table
+      #filterTable
+      [value]="champions"
+      [columns]="filterColumns"
+      dataKey="id"
+      [globalFilterFields]="['name', 'role']"
+      [showGlobalFilter]="true"
+      globalFilterPlaceholder="Search champions"
+      [(filters)]="filters"
+      [paginator]="true"
+      [rows]="8"
+      emptyFilterMessage="No champion matches the filters."
+      (filtered)="filteredCount.set($event.length)">
+      <ng-template cubeTableCaption>
+        <button cubeButton size="sm" variant="ghost" (click)="filterTable.reset()"><cube-icon name="x" /> Reset</button>
+      </ng-template>
+    </cube-table>
+    <pre class="output">{{ filters() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Pagination</h2>
+    <cube-table
+      [value]="champions"
+      [columns]="basicColumns"
+      dataKey="id"
+      [paginator]="true"
+      [(first)]="first"
+      [(rows)]="rows"
+      [rowsPerPageOptions]="[5, 10, 20]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first} - {last} of {totalRecords} champions"
+      paginatorPosition="both" />
+    <p class="hint">first: {{ first() }}, rows: {{ rows() }}</p>
+  </section>
+
+  <section class="card">
+    <h2>Selection</h2>
+    <h3>Single (click a row again to unselect; arrows + Enter / Space on the keyboard)</h3>
+    <cube-table
+      [value]="five"
+      [columns]="basicColumns"
+      dataKey="id"
+      selectionMode="single"
+      [(selection)]="singleSelection"
+      [hoverable]="true"
+      (rowSelect)="log('selection', 'rowSelect: ' + $event.row.name + ' (' + $event.type + ')')"
+      (rowUnselect)="log('selection', 'rowUnselect: ' + $event.row.name)" />
+    <pre class="output">{{ singleSelection() | json }}</pre>
+
+    <h3>Multiple with meta key (plain click selects one, Ctrl / ⌘ toggles, Shift selects a range)</h3>
+    <cube-table
+      [value]="six"
+      [columns]="basicColumns"
+      dataKey="id"
+      selectionMode="multiple"
+      [metaKeySelection]="true"
+      [(selection)]="multipleSelection"
+      [hoverable]="true"
+      (rowSelect)="log('selection', 'rowSelect: ' + $event.row.name + ' (' + $event.type + ')')"
+      (rowUnselect)="log('selection', 'rowUnselect: ' + $event.row.name)" />
+    <p class="hint">Selected: {{ namesOf(multipleSelection()) || "nothing" }}</p>
+
+    <h3>Checkbox column with select-all (only free champions are selectable)</h3>
+    <cube-table
+      [value]="twelve"
+      [columns]="basicColumns"
+      dataKey="id"
+      selectionMode="multiple"
+      [showCheckboxColumn]="true"
+      selectAllMode="all"
+      [rowSelectable]="onlyFreeSelectable"
+      [(selection)]="checkboxSelection"
+      [paginator]="true"
+      [rows]="6"
+      (rowSelect)="log('selection', 'rowSelect: ' + $event.row.name + ' (' + $event.type + ')')"
+      (rowUnselect)="log('selection', 'rowUnselect: ' + $event.row.name)"
+      (headerCheckboxToggle)="log('selection', 'headerCheckboxToggle: ' + $event.checked)" />
+    <p class="hint">Selected: {{ selectionNames() || "nothing" }}</p>
+
+    <h3>selectAllMode: current page vs. every filtered row</h3>
+    <div class="row">
+      <cube-select-button [options]="selectAllModeOptions" [formControl]="selectAllModeControl" ariaLabel="Select-all mode" />
+      <span class="hint">{{ selectAllCount() }} of {{ champions.length }} selected</span>
+    </div>
+    <cube-table
+      [value]="champions"
+      [columns]="basicColumns"
+      dataKey="id"
+      selectionMode="multiple"
+      [showCheckboxColumn]="true"
+      [selectAllMode]="selectAllMode()"
+      [(selection)]="selectAllSelection"
+      [paginator]="true"
+      [rows]="5"
+      [showCurrentPageReport]="true"
+      (headerCheckboxToggle)="log('selection', 'headerCheckboxToggle (' + selectAllMode() + '): ' + $event.checked)" />
+    <pre class="output">{{ selectionLog().join("\n") || "Selection events appear here." }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Row expansion</h2>
+    <p class="hint">The toggler is replaced through <code>cubeTableRowToggler</code>; <code>rowExpand</code> / <code>rowCollapse</code> are logged below.</p>
+    <cube-table
+      [value]="six"
+      [columns]="basicColumns"
+      dataKey="id"
+      [showRowToggler]="true"
+      [(expandedRowKeys)]="expandedRowKeys"
+      (rowExpand)="log('expansion', 'rowExpand: ' + $event.row.name + ' (row ' + $event.rowIndex + ')')"
+      (rowCollapse)="log('expansion', 'rowCollapse: ' + $event.row.name)">
+      <ng-template cubeTableRowToggler [cubeTableRowTogglerOf]="champions" let-expanded="expanded">
+        <cube-icon [name]="expanded ? 'minus' : 'plus'" />
+      </ng-template>
+      <ng-template cubeTableExpansion [cubeTableExpansionOf]="champions" let-row>
+        <div class="row">
+          <cube-icon [name]="roleIcons[row.role]" />
+          <strong>{{ row.name }}</strong>
+          <span class="hint">{{ row.stats.games | number }} games, {{ row.stats.bans | number }} bans, pick rate {{ row.pickRate }} %</span>
+        </div>
+      </ng-template>
+    </cube-table>
+    <pre class="output">{{ expandedRowKeys() | json }}</pre>
+    <pre class="output">{{ expansionLog().join("\n") || "Expansion events appear here." }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Templates</h2>
+    <p class="hint">
+      Cell templates per field (<code>cubeTableCell</code>), a header template, a footer row (<code>cubeTableFooter</code>), a summary and formatted numbers.
+      The rotation toggle replaces the row with an updated copy.
+    </p>
+    <cube-table [value]="templateRows()" [columns]="templateColumns" dataKey="id" [hoverable]="true">
+      <ng-template cubeTableHeader="winRate" [cubeTableHeaderOf]="templateRows()" let-column>
+        <cube-icon name="star" />
+        {{ column.header }}
+      </ng-template>
+      <ng-template cubeTableCell="name" [cubeTableCellOf]="templateRows()" let-name let-row="row">
+        <span class="row" style="gap: 0.5em">
+          <cube-icon [name]="roleIcons[row.role]" />
+          <strong>{{ name }}</strong>
+        </span>
+      </ng-template>
+      <ng-template cubeTableCell="difficulty" [cubeTableCellOf]="templateRows()" let-difficulty>
+        <cube-rating [ngModel]="difficulty" [readonly]="true" [stars]="5" ariaLabel="Difficulty" />
+      </ng-template>
+      <ng-template cubeTableCell="winRate" [cubeTableCellOf]="templateRows()" let-row="row">
+        <span [style.color]="row.winRate >= 50 ? 'var(--cube-primary)' : 'var(--cube-danger)'">{{ row.winRate | number: "1.1-1" }} %</span>
+      </ng-template>
+      <ng-template cubeTableCell="stats.games" [cubeTableCellOf]="templateRows()" let-row="row">{{ row.stats.games | number }}</ng-template>
+      <ng-template cubeTableCell="free" [cubeTableCellOf]="templateRows()" let-free let-row="row">
+        <cube-toggle-button onLabel="Free" offLabel="Paid" onIcon="check" offIcon="x" size="sm" [ngModel]="free" (ngModelChange)="setFree(row, $event)" />
+      </ng-template>
+      <ng-template cubeTableFooter [cubeTableFooterOf]="templateRows()" let-columns>
+        <td class="cube-table__td" [attr.colspan]="columns.length - 2">Total</td>
+        <td class="cube-table__td cube-table__td--align-right">{{ templateGames() | number }}</td>
+        <td class="cube-table__td cube-table__td--align-center">{{ freeCount() }} free</td>
+      </ng-template>
+      <ng-template cubeTableSummary>{{ templateRows().length }} champions shown.</ng-template>
+    </cube-table>
+  </section>
+
+  <section class="card">
+    <h2>Frozen columns and rows, scrollable</h2>
+    <p class="hint">
+      Name is frozen left, Free is frozen right; the header sticks while scrolling 300px of rows. Two <code>frozenValue</code> rows stay on top of every page,
+      untouched by sorting.
+    </p>
+    <cube-table
+      [value]="scrollableRows"
+      [frozenValue]="frozenRows"
+      [columns]="wideColumns"
+      dataKey="id"
+      scrollHeight="300px"
+      [striped]="true"
+      [paginator]="true"
+      [rows]="15" />
+  </section>
+
+  <section class="card">
+    <h2>Responsive stack layout</h2>
+    <p class="hint">
+      <code>responsiveLayout="stack"</code> turns rows into label/value pairs below <code>breakpoint</code>. Pick a breakpoint (9999px stacks at any width).
+    </p>
+    <cube-select-button [options]="breakpointOptions" [formControl]="breakpointControl" ariaLabel="Breakpoint" />
+    <cube-table [value]="four" [columns]="basicColumns" dataKey="id" responsiveLayout="stack" [breakpoint]="breakpoint()" />
+  </section>
+
+  <section class="card">
+    <h2>Resizable and reorderable columns</h2>
+    <p class="hint">
+      Drag the right edge of a header to resize it (or focus the handle and use ← / →, Shift for 50px steps), drag a header to reorder. Minimum widths use any
+      CSS unit (8rem, 100px, 10%). Widths and order are persisted in localStorage (<code>stateStorage="local"</code>) and reported through
+      <code>stateSave</code>.
+    </p>
+    <cube-table
+      [value]="six"
+      [columns]="resizableColumns"
+      dataKey="id"
+      [resizableColumns]="true"
+      [reorderableColumns]="true"
+      stateKey="demo-table-columns"
+      stateStorage="local"
+      (columnResize)="describeColumnEvent('resize', $event.column.header + ' → ' + $event.width + 'px')"
+      (columnReorder)="describeColumnEvent('reorder', $event.dragIndex + ' → ' + $event.dropIndex)"
+      (stateSave)="lastSavedState.set($event)" />
+    <p class="hint">Last column event: {{ lastColumnEvent() }}</p>
+    <pre class="output">{{ lastSavedState() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Lazy loading</h2>
+    <p class="hint">
+      The table only renders what it is given; sorting, filtering and paging raise <code>lazyLoad</code> and a simulated server answers after 600 ms. With
+      <code>lazyLoadOnInit="false"</code> nothing loads until you interact (or click the button).
+    </p>
+    <div class="row">
+      <button cubeButton size="sm" [disabled]="lazyStarted()" (click)="lazyTable.reset()">Load now</button>
+    </div>
+    <cube-table
+      #lazyTable
+      [value]="lazyRows()"
+      [columns]="lazyColumns"
+      dataKey="id"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [totalRecords]="lazyTotal()"
+      [loading]="lazyLoading()"
+      [paginator]="true"
+      [rows]="5"
+      [rowsPerPageOptions]="[5, 10]"
+      [showCurrentPageReport]="true"
+      [globalFilterFields]="['name', 'role']"
+      [showGlobalFilter]="true"
+      emptyMessage="Nothing loaded yet."
+      (lazyLoad)="loadLazy($event)" />
+    <pre class="output">{{ lastLazyEvent() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Cell editing</h2>
+    <p class="hint">
+      Click a cell to edit it (Role is not editable). Enter or blur commits, Escape restores the value. The table edits its own copy of the rows.
+    </p>
+    <cube-table [value]="editRows" [columns]="editColumns" dataKey="id" editMode="cell" [gridlines]="true" (cellEditComplete)="lastEdit.set($event)">
+      <ng-template cubeTableEditor="name" [cubeTableEditorOf]="editRows" let-row="row">
+        <cube-input-text size="sm" [(ngModel)]="row.name" ariaLabel="Name" />
+      </ng-template>
+      <ng-template cubeTableEditor="winRate" [cubeTableEditorOf]="editRows" let-row="row">
+        <cube-input-number size="sm" [step]="0.1" [maxFractionDigits]="1" [(ngModel)]="row.winRate" ariaLabel="Win rate" />
+      </ng-template>
+      <ng-template cubeTableEditor="stats.games" [cubeTableEditorOf]="editRows" let-row="row">
+        <cube-input-number size="sm" [(ngModel)]="row.stats.games" ariaLabel="Games" />
+      </ng-template>
+    </cube-table>
+    <pre class="output">{{ lastEdit() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>CSV export</h2>
+    <p class="hint">Cells export as displayed unless a column sets <code>exportFormatter</code> (raw win rate, ISO dates here).</p>
+    <cube-table #exportTable [value]="eight" [columns]="exportColumns" dataKey="id" selectionMode="multiple" [showCheckboxColumn]="true">
+      <ng-template cubeTableCaption>
+        <div class="row">
+          <button cubeButton size="sm" (click)="exportCSV(exportTable, false)"><cube-icon name="upload" /> Export all</button>
+          <button cubeButton size="sm" variant="ghost" (click)="exportCSV(exportTable, true)">Export selection</button>
+        </div>
+      </ng-template>
+    </cube-table>
+  </section>
+
+  <section class="card">
+    <h2>Loading and empty states</h2>
+    <div class="row">
+      <button cubeButton size="sm" (click)="toggleLoading()">{{ loading() ? "Stop loading" : "Start loading" }}</button>
+      <cube-select-button [options]="loadingIconOptions" [formControl]="loadingIconControl" ariaLabel="Loading icon" />
+    </div>
+    <cube-table [value]="four" [columns]="basicColumns" dataKey="id" [loading]="loading()" [loadingIcon]="loadingIcon()" />
+    <h3>Empty</h3>
+    <cube-table [value]="[]" [columns]="basicColumns" dataKey="id" emptyMessage="No champions match your criteria." />
+  </section>
+</div>

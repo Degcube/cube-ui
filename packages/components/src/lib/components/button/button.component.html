@@ -1,0 +1,14 @@
+@if (loading()) {
+  <cube-icon class="cube-button__icon cube-button__loader" name="loader" [spin]="true" />
+} @else if (icon(); as icon) {
+  @if (iconPos() === "left") {
+    <cube-icon class="cube-button__icon" [name]="icon" />
+  }
+}
+<span #label class="cube-button__label"><ng-content /></span>
+@if (!loading() && iconPos() === "right" && icon(); as icon) {
+  <cube-icon class="cube-button__icon" [name]="icon" />
+}
+@if (badge(); as badge) {
+  <span class="cube-button__badge">{{ badge }}</span>
+}

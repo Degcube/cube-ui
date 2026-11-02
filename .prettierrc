@@ -1,0 +1,13 @@
+{
+  "printWidth": 160,
+  "plugins": ["./tools/prettier-body-newline.mjs"],
+  "bracketSameLine": true,
+  "overrides": [
+    {
+      "files": ["*.html"],
+      "options": {
+        "parser": "angular"
+      }
+    }
+  ]
+}

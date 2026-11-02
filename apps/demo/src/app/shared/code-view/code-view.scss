@@ -1,0 +1,136 @@
+.code-view {
+  // Grid items default to min-width: auto, which would let the code block widen the page instead of scrolling.
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    h2 {
+      margin: 0;
+      flex: 1;
+    }
+  }
+
+  &__code {
+    flex: 1;
+    min-height: 0;
+    margin: 1rem 0 0;
+    padding: 1rem;
+    overflow: auto;
+    border-radius: var(--cube-radius);
+    background: var(--cube-bg);
+    color: var(--cube-text-75);
+    font-family: ui-monospace, "Cascadia Code", "Fira Code", "JetBrains Mono", "Consolas", monospace;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    tab-size: 2;
+
+    // Prism-free text must look like plain code; reset whatever the inline-code rule in styles.scss could apply.
+    code {
+      padding: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+    }
+  }
+}
+
+.code-view__code .token {
+  &.comment,
+  &.prolog,
+  &.doctype,
+  &.cdata {
+    color: var(--cube-text-50);
+    font-style: italic;
+  }
+
+  &.punctuation {
+    color: var(--cube-text-50);
+  }
+
+  &.tag,
+  &.selector,
+  &.keyword,
+  &.atrule,
+  &.important {
+    color: var(--cube-code-keyword, #c792ea);
+  }
+
+  &.attr-name,
+  &.property,
+  &.variable,
+  &.builtin,
+  &.class-name {
+    color: var(--cube-code-attr, #82aaff);
+  }
+
+  &.attr-value,
+  &.string,
+  &.char,
+  &.url {
+    color: var(--cube-code-string, var(--cube-primary));
+  }
+
+  &.number,
+  &.boolean,
+  &.constant,
+  &.symbol,
+  &.unit,
+  &.hexcode {
+    color: var(--cube-code-number, #f78c6c);
+  }
+
+  &.function,
+  &.decorator {
+    color: var(--cube-code-function, #ffcb6b);
+  }
+
+  &.operator,
+  &.entity {
+    color: var(--cube-text-75);
+  }
+
+  // Angular template bindings: [prop], (event), {{ }} are attr-names/punctuation; keep them readable.
+  &.attr-value .punctuation {
+    color: var(--cube-text-50);
+  }
+}
+
+[data-cube-theme="light"] .code-view__code .token {
+  &.tag,
+  &.selector,
+  &.keyword,
+  &.atrule,
+  &.important {
+    color: var(--cube-code-keyword, #7c3aed);
+  }
+
+  &.attr-name,
+  &.property,
+  &.variable,
+  &.builtin,
+  &.class-name {
+    color: var(--cube-code-attr, #1d4ed8);
+  }
+
+  &.number,
+  &.boolean,
+  &.constant,
+  &.symbol,
+  &.unit,
+  &.hexcode {
+    color: var(--cube-code-number, #c2410c);
+  }
+
+  &.function,
+  &.decorator {
+    color: var(--cube-code-function, #b45309);
+  }
+}

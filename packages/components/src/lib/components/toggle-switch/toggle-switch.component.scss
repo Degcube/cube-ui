@@ -1,0 +1,60 @@
+// Toggle switch. Reads `--cube-toggle-switch-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
+// The native input is visually hidden but keeps focus/keyboard/screen reader behaviour; the track and knob mirror its state.
+@use "../../../../styles/mixins" as cube;
+
+// Geometry shared by the track and the knob travel distance.
+$track-width: cube.token(toggle-switch, width, 2.5em);
+$border-width: cube.token(toggle-switch, border-width, 1px);
+$knob-size: cube.token(toggle-switch, knob-size, 1em);
+$knob-gap: cube.token(toggle-switch, knob-gap, 0.2em);
+
+.cube-toggle-switch {
+  @include cube.check-control-root(toggle-switch);
+
+  &__track {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    width: $track-width;
+    height: cube.token(toggle-switch, height, 1.4em);
+    padding: $knob-gap;
+    border: $border-width solid cube.token(toggle-switch, border, var(--cube-control-border));
+    border-radius: cube.token(toggle-switch, radius, 999px);
+    background: cube.token(toggle-switch, bg, var(--cube-text-10));
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      background-color var(--cube-transition),
+      box-shadow var(--cube-transition);
+  }
+
+  &__knob {
+    display: block;
+    width: $knob-size;
+    height: $knob-size;
+    border-radius: 50%;
+    background: cube.token(toggle-switch, knob-bg, var(--cube-text-75));
+    box-shadow: cube.token(toggle-switch, knob-shadow, 0 1px 2px var(--cube-shadow));
+    transform: translateX(0);
+    transition:
+      transform var(--cube-transition),
+      background-color var(--cube-transition);
+  }
+
+  @include cube.check-control(toggle-switch, track, $hover-bg: var(--cube-text-25)) using ($slot) {
+    @if $slot == checked {
+      &--checked &__knob {
+        background: cube.token(toggle-switch, checked-knob-bg, var(--cube-primary-contrast));
+        // Travel = inner width - knob size; the inner width is the track width minus borders and padding.
+        transform: translateX(calc(#{$track-width} - 2 * #{$border-width} - 2 * #{$knob-gap} - #{$knob-size}));
+      }
+    } @else if $slot == disabled {
+      .cube-toggle-switch__knob {
+        background: cube.token(toggle-switch, disabled-color, var(--cube-control-disabled-color));
+        box-shadow: none;
+      }
+    }
+  }
+}

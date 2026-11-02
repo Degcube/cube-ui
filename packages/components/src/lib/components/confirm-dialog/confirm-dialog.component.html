@@ -1,0 +1,34 @@
+@if (request().icon; as icon) {
+  <cube-icon class="cube-confirm-dialog__icon" [name]="icon" />
+}
+<div class="cube-confirm-dialog__content">
+  @if (request().header; as header) {
+    <h2 class="cube-confirm-dialog__header" [id]="request().headerId">{{ header }}</h2>
+  }
+  @if (request().content; as content) {
+    <div class="cube-confirm-dialog__message" [id]="request().messageId">
+      <ng-container *ngTemplateOutlet="content" />
+    </div>
+  } @else if (request().message; as message) {
+    <p class="cube-confirm-dialog__message" [id]="request().messageId">{{ message }}</p>
+  }
+</div>
+<ng-template cubeDialogFooter>
+  @for (button of request().buttons; track $index) {
+    <!-- Initial focus of a modal dialog is what the WAI-ARIA dialog pattern asks for, and it keeps danger dialogs on the safe answer. -->
+    <!-- eslint-disable @angular-eslint/template/no-autofocus -->
+    <button
+      cubeButton
+      type="button"
+      [attr.autofocus]="button.autofocus ? '' : null"
+      [variant]="button.variant"
+      [outlined]="button.outlined"
+      [icon]="button.icon"
+      [loading]="pending() === button"
+      [disabled]="pending() !== null && pending() !== button"
+      (click)="onButton(button)">
+      {{ button.label }}
+    </button>
+    <!-- eslint-enable @angular-eslint/template/no-autofocus -->
+  }
+</ng-template>

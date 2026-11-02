@@ -1,0 +1,36 @@
+// Dropdown. Trigger reads `--cube-select-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-select-panel-*`/`--cube-select-option-*`, then the `--cube-overlay-*` layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-select {
+  @include cube.dropdown-control(select);
+
+  &__value-icon,
+  &__option-icon {
+    font-size: 1.1em;
+    color: cube.token(select, icon-color, currentcolor);
+  }
+
+  &__panel {
+    @include cube.overlay-surface(select);
+  }
+
+  &__filter {
+    @include cube.filter-box(select);
+    margin-bottom: 0.35em;
+  }
+
+  @include cube.option-list-parts(select);
+
+  &__group {
+    @include cube.option-group(select);
+  }
+
+  &__option {
+    @include cube.option-row(select);
+  }
+
+  &__empty {
+    @include cube.option-empty(select);
+  }
+}

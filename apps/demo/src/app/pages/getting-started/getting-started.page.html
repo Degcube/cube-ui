@@ -1,0 +1,67 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Installation</h1>
+    <p>
+      <code>&#64;cube-ui/components</code> is a standalone, zoneless-ready Angular component library: signal inputs, <code>OnPush</code> everywhere,
+      reactive-forms integration and a token-based theme. Install it, load a theme, import the components you use.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>1. Install</h2>
+    <pre class="output"><code>{{ install }}</code></pre>
+    <h3>Peer dependencies</h3>
+    <p class="hint">Already present in any Angular 22 workspace; npm only warns if they are missing.</p>
+    <ul class="getting-started__list">
+      @for (dep of peerDeps; track dep) {
+        <li>
+          <code>{{ dep }}</code>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>2. Load a theme</h2>
+    <p class="hint">Components are unstyled without it: every visual property reads a <code>--cube-*</code> custom property.</p>
+    <h3>Default theme (SCSS)</h3>
+    <pre class="output"><code>{{ themeDefault }}</code></pre>
+    <h3>Prebuilt CSS</h3>
+    <pre class="output"><code>{{ themePrebuilt }}</code></pre>
+    <h3>Theme mixin</h3>
+    <pre class="output"><code>{{ themeMixin }}</code></pre>
+    <p class="hint">
+      Switch or nest themes with <code>data-cube-theme="light|dark"</code> on any element. See <a routerLink="/theming">Theming</a> for overrides per component
+      and per instance.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>3. Use a component</h2>
+    <p class="hint">Everything is standalone: import the component classes directly, no module.</p>
+    <pre class="output"><code>{{ usageTs }}</code></pre>
+  </section>
+
+  <section class="card">
+    <h2>Browser support</h2>
+    <p class="hint">
+      Evergreen browsers supported by Angular 22. Popups (select, date picker, menus, …) use the native Popover API to render in the top layer, so they are
+      never clipped by <code>overflow</code> or <code>transform</code> ancestors: Chrome/Edge 114+, Safari 17+, Firefox 125+. Older engines fall back to plain
+      <code>position: fixed</code> positioning.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Components</h2>
+    @for (group of groups; track group.title) {
+      <h3>{{ group.title }}</h3>
+      <ul class="getting-started__links">
+        @for (page of group.children; track page.path) {
+          <li>
+            <a [routerLink]="'/' + page.path">{{ page.title }}</a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

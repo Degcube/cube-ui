@@ -1,0 +1,21 @@
+<input
+  type="checkbox"
+  role="switch"
+  class="cube-toggle-switch__input"
+  [id]="id()"
+  [name]="name()"
+  [checked]="checked()"
+  [disabled]="isDisabled()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-labelledby]="ariaLabelledBy() || null"
+  [attr.aria-invalid]="isInvalid || null"
+  [attr.aria-disabled]="readonly() || null"
+  (click)="onClick($event)"
+  (change)="toggle()"
+  (keydown)="onKeydown($event)"
+  (focus)="onFocus()"
+  (blur)="onBlur()" />
+<label class="cube-toggle-switch__track" [for]="id()" aria-hidden="true">
+  <span class="cube-toggle-switch__knob"></span>
+</label>
+<label class="cube-toggle-switch__label" [for]="id()">{{ label() }}<ng-content /></label>

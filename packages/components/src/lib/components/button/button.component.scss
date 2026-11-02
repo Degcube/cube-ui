@@ -1,0 +1,252 @@
+// Button. Every visual property reads a `--cube-button-*` token first and falls back to the global theme,
+// so it can be restyled globally (:root), per area (any wrapper) or per instance (inline style / host class).
+// Severity variants read `--cube-button-<severity>-{border,bg,color,hover-border,hover-bg,hover-color}` and
+// `--cube-button-<severity>-outlined-{color,hover-bg}`, falling back to the matching `--cube-<severity>` palette tokens.
+@use "../../../../styles/mixins" as cube;
+
+// Each severity reads the global palette tokens of the same name (`--cube-<severity>`, `--cube-<severity>-soft`).
+$severities: primary, success, warning, info, danger;
+
+// Selectors that receive hover/focus feedback (disabled, readonly and loading buttons stay as they are).
+$interactive: ":not(:disabled, .cube-button--readonly, .cube-button--loading)";
+
+@mixin engaged {
+  &:hover#{$interactive},
+  &:focus-visible#{$interactive},
+  &.cube-button--active {
+    @content;
+  }
+}
+
+.cube-button {
+  position: relative;
+  width: fit-content;
+  box-sizing: border-box;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: cube.token(button, gap, 0.5em);
+  padding: cube.token(button, padding, 0.6em 0.8em);
+  border: cube.token(button, border-width, 1px) solid cube.token(button, border, var(--cube-border));
+  border-radius: cube.token(button, radius, var(--cube-radius));
+  background: cube.token(button, bg, transparent);
+  color: cube.token(button, color, var(--cube-text));
+  font-family: cube.token(button, font-family, var(--cube-font-family));
+  font-size: cube.token(button, font-size, var(--cube-font-size));
+  font-weight: cube.token(button, font-weight, var(--cube-font-weight));
+  line-height: cube.token(button, line-height, 1.45em);
+  white-space: nowrap;
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  transition:
+    border-color var(--cube-transition),
+    background-color var(--cube-transition),
+    color var(--cube-transition),
+    box-shadow var(--cube-transition);
+
+  &--sm {
+    padding: cube.token(button, padding-sm, 0.35em 0.6em);
+    font-size: cube.token(button, font-size-sm, calc(var(--cube-font-size) - 1px));
+  }
+
+  &--lg {
+    padding: cube.token(button, padding-lg, 0.8em 1.2em);
+    font-size: cube.token(button, font-size-lg, calc(var(--cube-font-size) + 2px));
+  }
+
+  &--block {
+    width: 100%;
+  }
+
+  &--rounded {
+    border-radius: cube.token(button, rounded-radius, 999px);
+  }
+
+  &__icon {
+    flex: none;
+    font-size: cube.token(button, icon-size, 1.15em);
+  }
+
+  &__label {
+    display: contents;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: cube.token(button, badge-size, 1.5em);
+    height: cube.token(button, badge-size, 1.5em);
+    padding: cube.token(button, badge-padding, 0 0.4em);
+    border-radius: cube.token(button, badge-radius, 999px);
+    background: cube.token(button, badge-bg, var(--cube-primary));
+    color: cube.token(button, badge-color, var(--cube-primary-contrast));
+    font-size: cube.token(button, badge-font-size, 0.75em);
+    font-weight: cube.token(button, badge-font-weight, 600);
+    line-height: 1;
+  }
+
+  &--icon-only {
+    padding: cube.token(button, icon-only-padding, 0.6em);
+
+    &.cube-button--sm {
+      padding: cube.token(button, icon-only-padding-sm, 0.35em);
+    }
+
+    &.cube-button--lg {
+      padding: cube.token(button, icon-only-padding-lg, 0.8em);
+    }
+  }
+
+  &--loading {
+    cursor: progress;
+  }
+
+  &:hover#{$interactive},
+  &:focus-visible#{$interactive} {
+    border-color: cube.token(button, hover-border, var(--cube-border-hover));
+    background: cube.token(button, hover-bg, var(--cube-surface-hover));
+    color: cube.token(button, hover-color, var(--cube-text));
+  }
+
+  &:focus-visible#{$interactive} {
+    box-shadow: cube.token(button, focus-ring, var(--cube-focus-ring));
+  }
+
+  &:active#{$interactive} {
+    transform: cube.token(button, pressed-transform, translateY(1px));
+    filter: cube.token(button, pressed-filter, brightness(0.9));
+  }
+
+  &--active {
+    border-color: cube.token(button, active-border, var(--cube-primary));
+    background: cube.token(button, active-bg, var(--cube-surface-hover));
+    color: cube.token(button, active-color, var(--cube-text));
+  }
+
+  &--readonly {
+    cursor: default;
+
+    &:focus-visible {
+      box-shadow: cube.token(button, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  // <a> hosts keep firing click events while "disabled", so take them out of the pointer flow entirely.
+  &[aria-disabled="true"]:not(button, .cube-button--readonly) {
+    pointer-events: none;
+  }
+
+  // Severity variants: soft fill that turns solid on hover; `outlined` drops the fill and keeps the coloured border.
+  @each $name in $severities {
+    &--#{$name} {
+      border-color: cube.token(button, #{$name}-border, var(--cube-#{$name}));
+      background: cube.token(button, #{$name}-bg, var(--cube-#{$name}-soft));
+      color: cube.token(button, #{$name}-color, var(--cube-#{$name}));
+
+      @include engaged {
+        border-color: cube.token(button, #{$name}-hover-border, var(--cube-#{$name}));
+        background: cube.token(button, #{$name}-hover-bg, var(--cube-#{$name}));
+        color: cube.token(button, #{$name}-hover-color, var(--cube-primary-contrast));
+      }
+
+      &.cube-button--outlined {
+        background: cube.token(button, outlined-bg, transparent);
+        color: cube.token(button, #{$name}-outlined-color, var(--cube-#{$name}));
+
+        @include engaged {
+          background: cube.token(button, #{$name}-outlined-hover-bg, var(--cube-#{$name}-soft));
+          color: cube.token(button, #{$name}-outlined-color, var(--cube-#{$name}));
+        }
+      }
+
+      .cube-button__badge {
+        background: cube.token(button, #{$name}-badge-bg, currentcolor);
+        color: cube.token(button, #{$name}-badge-color, var(--cube-#{$name}-soft));
+      }
+    }
+  }
+
+  &--secondary {
+    border-color: cube.token(button, secondary-border, var(--cube-border));
+    background: cube.token(button, secondary-bg, var(--cube-surface-hover));
+    color: cube.token(button, secondary-color, var(--cube-text-75));
+
+    @include engaged {
+      border-color: cube.token(button, secondary-hover-border, var(--cube-border-hover));
+      background: cube.token(button, secondary-hover-bg, var(--cube-border));
+      color: cube.token(button, secondary-hover-color, var(--cube-text));
+    }
+
+    &.cube-button--outlined {
+      border-color: cube.token(button, secondary-outlined-border, var(--cube-border-hover));
+      background: cube.token(button, outlined-bg, transparent);
+
+      @include engaged {
+        background: cube.token(button, secondary-outlined-hover-bg, var(--cube-surface-hover));
+      }
+    }
+  }
+
+  // The default variant is already an outline; `outlined` only strengthens its border.
+  &--default.cube-button--outlined {
+    border-color: cube.token(button, default-outlined-border, var(--cube-border-hover));
+    background: cube.token(button, outlined-bg, transparent);
+  }
+
+  &--ghost,
+  &--text {
+    border-color: cube.token(button, ghost-border, transparent);
+    background: cube.token(button, ghost-bg, transparent);
+    color: cube.token(button, ghost-color, var(--cube-text-75));
+
+    @include engaged {
+      border-color: cube.token(button, ghost-hover-border, transparent);
+      background: cube.token(button, ghost-hover-bg, var(--cube-surface-hover));
+      color: cube.token(button, ghost-hover-color, var(--cube-text));
+    }
+  }
+
+  &--text {
+    color: cube.token(button, text-color, var(--cube-primary));
+
+    @include engaged {
+      background: cube.token(button, text-hover-bg, var(--cube-primary-soft));
+      color: cube.token(button, text-hover-color, var(--cube-primary));
+    }
+  }
+
+  &--link {
+    border-color: transparent;
+    background: transparent;
+    color: cube.token(button, link-color, var(--cube-primary));
+
+    &:hover#{$interactive},
+    &:focus-visible#{$interactive} {
+      border-color: transparent;
+      background: transparent;
+      color: cube.token(button, link-hover-color, var(--cube-primary-hover));
+      text-decoration: underline;
+    }
+
+    &:active#{$interactive} {
+      transform: none;
+    }
+  }
+
+  // Disabled: every variant falls back to the neutral disabled look. Readonly also sets aria-disabled but keeps its normal look.
+  &:disabled,
+  &[aria-disabled="true"]:not(button, .cube-button--readonly) {
+    border-color: cube.token(button, disabled-border, var(--cube-border));
+    background: cube.token(button, disabled-bg, transparent);
+    color: cube.token(button, disabled-color, var(--cube-text-disabled));
+    cursor: not-allowed;
+
+    &.cube-button--ghost,
+    &.cube-button--text,
+    &.cube-button--link {
+      border-color: transparent;
+    }
+  }
+}

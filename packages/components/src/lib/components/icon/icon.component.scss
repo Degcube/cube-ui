@@ -1,0 +1,29 @@
+@use "../../../../styles/mixins" as cube;
+
+.cube-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: cube.token(icon, size, 1em);
+  height: cube.token(icon, size, 1em);
+  flex: none;
+  vertical-align: -0.125em;
+  color: cube.token(icon, color, currentcolor);
+
+  &__svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: cube.token(icon, stroke-width, 2);
+  }
+
+  // Animate the svg, not the host: hosts are often positioned with their own transform (e.g. translateY(-50%)).
+  &--spin &__svg {
+    animation: cube-icon-spin 1s linear infinite;
+  }
+}
+
+@keyframes cube-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

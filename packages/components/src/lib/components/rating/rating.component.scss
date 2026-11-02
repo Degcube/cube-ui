@@ -1,0 +1,92 @@
+// Rating. Reads `--cube-rating-*` tokens first, then the base palette (on = primary, off = text-25).
+@use "../../../../styles/mixins" as cube;
+
+.cube-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: cube.token(rating, gap, 0.25em);
+  font-family: cube.token(rating, font-family, var(--cube-font-family));
+  font-size: cube.token(rating, font-size, var(--cube-font-size));
+
+  &__group {
+    display: inline-flex;
+    align-items: center;
+    gap: cube.token(rating, gap, 0.25em);
+  }
+
+  &__star,
+  &__clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: cube.token(rating, star-padding, 0.1em);
+    border: 0;
+    border-radius: cube.token(rating, star-radius, var(--cube-radius));
+    background: transparent;
+    font: inherit;
+    line-height: 1;
+    outline: 0;
+    cursor: pointer;
+    transition:
+      color var(--cube-transition),
+      transform var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:focus-visible {
+      box-shadow: cube.token(rating, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &__star {
+    color: cube.token(rating, off-color, var(--cube-text-25));
+
+    &--on {
+      color: cube.token(rating, on-color, var(--cube-primary));
+    }
+
+    &--on .cube-icon__svg {
+      fill: cube.token(rating, on-fill, currentcolor);
+    }
+
+    &:hover:not(:disabled) {
+      transform: scale(cube.token(rating, hover-scale, 1.15));
+    }
+  }
+
+  &__icon {
+    font-size: cube.token(rating, icon-size, 1.35em);
+  }
+
+  &__clear {
+    color: cube.token(rating, clear-color, var(--cube-text-50));
+    font-size: cube.token(rating, clear-size, 1.1em);
+
+    &:hover:not(:disabled) {
+      color: cube.token(rating, clear-hover-color, var(--cube-danger));
+    }
+
+    &:disabled {
+      color: cube.token(rating, disabled-color, var(--cube-text-disabled));
+    }
+  }
+
+  &--invalid &__star {
+    color: cube.token(rating, invalid-color, var(--cube-danger));
+  }
+
+  &--readonly &__star {
+    cursor: default;
+  }
+
+  &--readonly &__star:hover:not(:disabled) {
+    transform: none;
+  }
+
+  &--disabled &__star {
+    color: cube.token(rating, disabled-color, var(--cube-text-disabled));
+  }
+}

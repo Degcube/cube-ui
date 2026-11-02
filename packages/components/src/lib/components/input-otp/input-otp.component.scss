@@ -1,0 +1,68 @@
+// Input OTP. Boxes read `--cube-input-otp-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-input-otp {
+  display: inline-flex;
+  flex-direction: column;
+  gap: cube.token(input-otp, gap, 0.35em);
+  max-width: 100%;
+  font-family: cube.token(input-otp, font-family, var(--cube-font-family));
+  font-size: cube.token(input-otp, font-size, var(--cube-font-size));
+
+  &--sm {
+    font-size: cube.token(input-otp, font-size-sm, calc(var(--cube-font-size) - 2px));
+  }
+
+  &--lg {
+    font-size: cube.token(input-otp, font-size-lg, calc(var(--cube-font-size) + 4px));
+  }
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &__label {
+    color: cube.token(input-otp, label-color, var(--cube-label-color));
+    font-size: cube.token(input-otp, label-font-size, var(--cube-label-font-size));
+    font-weight: cube.token(input-otp, label-font-weight, var(--cube-font-weight));
+  }
+
+  &__slots {
+    display: flex;
+    gap: cube.token(input-otp, slot-gap, 0.5em);
+  }
+
+  &--block &__slot {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  &__slot {
+    @include cube.text-field(input-otp);
+
+    width: cube.token(input-otp, slot-width, 2.5em);
+    height: cube.token(input-otp, slot-height, 2.75em);
+    padding: 0;
+    font-size: cube.token(input-otp, slot-font-size, 1.15em);
+    text-align: center;
+    caret-color: cube.token(input-otp, focus-border, var(--cube-control-focus-border));
+
+    &::selection {
+      background: cube.token(input-otp, selection-bg, var(--cube-primary-soft));
+    }
+
+    &--filled {
+      color: cube.token(input-otp, filled-color, var(--cube-control-focus-color));
+    }
+  }
+
+  &--variant-filled &__slot {
+    @include cube.text-field-filled(input-otp);
+  }
+
+  &--invalid &__slot {
+    @include cube.text-field-invalid(input-otp);
+  }
+}

@@ -1,0 +1,131 @@
+// Select button. Reads `--cube-select-button-*` tokens first, then the matching `--cube-button-*` token (so it follows
+// any button restyling), then the base palette. Options are joined into one segmented control; the selected option
+// borrows the button's primary look and is raised above its neighbours so its border stays visible.
+@use "../../../../styles/mixins" as cube;
+
+.cube-select-button {
+  display: inline-flex;
+  vertical-align: middle;
+  font-family: cube.token(select-button, font-family, var(--cube-button-font-family, var(--cube-font-family)));
+  font-size: cube.token(select-button, font-size, var(--cube-button-font-size, var(--cube-font-size)));
+
+  &--sm {
+    font-size: cube.token(select-button, font-size-sm, var(--cube-button-font-size-sm, calc(var(--cube-font-size) - 1px)));
+  }
+
+  &--lg {
+    font-size: cube.token(select-button, font-size-lg, var(--cube-button-font-size-lg, calc(var(--cube-font-size) + 2px)));
+  }
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &__option {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: cube.token(select-button, gap, var(--cube-button-gap, 0.5em));
+    padding: cube.token(select-button, padding, var(--cube-button-padding, 0.6em 0.8em));
+    border: cube.token(select-button, border-width, var(--cube-button-border-width, 1px)) solid
+      cube.token(select-button, border, var(--cube-button-border, var(--cube-border)));
+    border-radius: 0;
+    background: cube.token(select-button, bg, var(--cube-button-bg, transparent));
+    color: cube.token(select-button, color, var(--cube-button-color, var(--cube-text)));
+    font: inherit;
+    font-weight: cube.token(select-button, font-weight, var(--cube-button-font-weight, var(--cube-font-weight)));
+    line-height: cube.token(select-button, line-height, var(--cube-button-line-height, 1.45em));
+    white-space: nowrap;
+    outline: none;
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      background-color var(--cube-transition),
+      color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    // Collapse the shared borders between neighbours.
+    & + & {
+      margin-left: calc(-1 * #{cube.token(select-button, border-width, var(--cube-button-border-width, 1px))});
+    }
+
+    &:first-child {
+      border-start-start-radius: cube.token(select-button, radius, var(--cube-button-radius, var(--cube-radius)));
+      border-end-start-radius: cube.token(select-button, radius, var(--cube-button-radius, var(--cube-radius)));
+    }
+
+    &:last-child {
+      border-start-end-radius: cube.token(select-button, radius, var(--cube-button-radius, var(--cube-radius)));
+      border-end-end-radius: cube.token(select-button, radius, var(--cube-button-radius, var(--cube-radius)));
+    }
+
+    &:active:not(:disabled) {
+      transform: cube.token(select-button, pressed-transform, var(--cube-button-pressed-transform, translateY(1px)));
+      filter: cube.token(select-button, pressed-filter, var(--cube-button-pressed-filter, brightness(0.9)));
+    }
+
+    &:hover:not(:disabled) {
+      z-index: 1;
+      border-color: cube.token(select-button, hover-border, var(--cube-button-hover-border, var(--cube-border-hover)));
+      background: cube.token(select-button, hover-bg, var(--cube-button-hover-bg, var(--cube-surface-hover)));
+      color: cube.token(select-button, hover-color, var(--cube-button-hover-color, var(--cube-text)));
+    }
+
+    &:focus-visible {
+      z-index: 2;
+      box-shadow: cube.token(select-button, focus-ring, var(--cube-button-focus-ring, var(--cube-focus-ring)));
+    }
+
+    &--selected:not(:disabled) {
+      z-index: 1;
+      border-color: cube.token(select-button, selected-border, var(--cube-button-primary-border, var(--cube-primary)));
+      background: cube.token(select-button, selected-bg, var(--cube-button-primary-bg, var(--cube-primary-soft)));
+      color: cube.token(select-button, selected-color, var(--cube-button-primary-color, var(--cube-primary)));
+
+      &:hover {
+        border-color: cube.token(select-button, selected-hover-border, var(--cube-button-primary-hover-border, var(--cube-primary)));
+        background: cube.token(select-button, selected-hover-bg, var(--cube-button-primary-hover-bg, var(--cube-primary)));
+        color: cube.token(select-button, selected-hover-color, var(--cube-button-primary-hover-color, var(--cube-primary-contrast)));
+      }
+    }
+
+    &:disabled {
+      border-color: cube.token(select-button, disabled-border, var(--cube-button-disabled-border, var(--cube-border)));
+      background: cube.token(select-button, disabled-bg, var(--cube-button-disabled-bg, transparent));
+      color: cube.token(select-button, disabled-color, var(--cube-button-disabled-color, var(--cube-text-disabled)));
+      cursor: not-allowed;
+    }
+  }
+
+  &--sm &__option {
+    padding: cube.token(select-button, padding-sm, var(--cube-button-padding-sm, 0.35em 0.6em));
+  }
+
+  &--lg &__option {
+    padding: cube.token(select-button, padding-lg, var(--cube-button-padding-lg, 0.8em 1.2em));
+  }
+
+  &--block &__option {
+    flex: 1 1 0;
+  }
+
+  &__icon {
+    font-size: cube.token(select-button, icon-size, 1.1em);
+  }
+
+  &__label:empty {
+    display: none;
+  }
+
+  // Disabled options keep the invalid border too, so the group outline stays continuous.
+  &--invalid &__option {
+    border-color: cube.token(select-button, invalid-border, var(--cube-control-invalid-border));
+
+    &:focus-visible {
+      box-shadow: cube.token(select-button, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+    }
+  }
+}

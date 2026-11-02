@@ -1,0 +1,39 @@
+{
+  "name": "@cube-ui/components",
+  "version": "0.0.1",
+  "description": "Cube UI - a standalone, signal-based Angular component library with a token-driven theme.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Degcube/CubeUi.git",
+    "directory": "packages/components"
+  },
+  "homepage": "https://github.com/Degcube/CubeUi#readme",
+  "bugs": {
+    "url": "https://github.com/Degcube/CubeUi/issues"
+  },
+  "keywords": [
+    "angular",
+    "components",
+    "ui",
+    "component-library",
+    "signals",
+    "standalone",
+    "theme",
+    "design-tokens"
+  ],
+  "peerDependencies": {
+    "@angular/common": "^22.1.0",
+    "@angular/core": "^22.1.0",
+    "@angular/forms": "^22.1.0",
+    "@angular/router": "^22.1.0",
+    "rxjs": "^7.8.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    "./styles": {
+      "sass": "./styles/_index.scss"
+    },
+    "./styles/*": "./styles/*"
+  }
+}

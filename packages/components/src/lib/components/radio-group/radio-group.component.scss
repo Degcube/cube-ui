@@ -1,0 +1,28 @@
+@use "../../../../styles/mixins" as cube;
+
+.cube-radio-group {
+  display: inline-flex;
+  flex-direction: column;
+  // Groups differ in height (vertical vs. horizontal); keep them top-aligned inside flex rows.
+  align-self: flex-start;
+  gap: cube.token(radio-group, gap, 0.5em);
+  font-family: cube.token(radio-group, font-family, var(--cube-font-family));
+  font-size: cube.token(radio-group, font-size, var(--cube-font-size));
+
+  &__label {
+    color: cube.token(radio-group, label-color, var(--cube-label-color));
+    font-size: cube.token(radio-group, label-font-size, var(--cube-label-font-size));
+    font-weight: cube.token(radio-group, label-font-weight, var(--cube-font-weight));
+  }
+
+  &__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: cube.token(radio-group, item-gap, 0.5em 1.25em);
+  }
+
+  &--vertical &__items {
+    flex-direction: column;
+    gap: cube.token(radio-group, item-gap-vertical, 0.5em);
+  }
+}

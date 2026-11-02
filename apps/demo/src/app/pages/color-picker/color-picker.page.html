@@ -1,0 +1,81 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Color Picker</h1>
+    <p>
+      ControlValueAccessor holding a colour string in the selected <code>format</code>: <code>#1a2b3c</code>, <code>rgb(26, 43, 60)</code> or
+      <code>hsl(210, 40%, 17%)</code>. Any of the three notations is accepted as input. Both the saturation/brightness square and the hue bar are draggable ARIA
+      sliders: arrows (Shift for ×10), PageUp/PageDown, Home/End.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Overlay and inline</h2>
+    <div class="row">
+      <div class="stack">
+        <cube-color-picker label="Overlay" [formControl]="basic" (openedChange)="opened.set($event)" />
+        <span class="hint">Value: {{ basic.value }} - panel {{ opened() ? "open" : "closed" }}</span>
+      </div>
+      <div class="stack">
+        <cube-color-picker label="Inline" [inline]="true" [formControl]="inline" />
+        <span class="hint">Value: {{ inline.value }}</span>
+      </div>
+    </div>
+
+    <h3>Formats</h3>
+    <div class="row">
+      <cube-color-picker label="Switchable" [format]="format()" [formControl]="switchable" />
+      <div class="row">
+        @for (option of formats; track option) {
+          <button cubeButton size="sm" [variant]="format() === option ? 'primary' : 'default'" (click)="format.set(option)">{{ option }}</button>
+        }
+      </div>
+      <span class="hint">Value: {{ switchable.value }} (the form receives the new format on the next interaction)</span>
+    </div>
+    <div class="row">
+      <cube-color-picker label="hex" format="hex" />
+      <cube-color-picker label="rgb" format="rgb" />
+      <cube-color-picker label="hsl" format="hsl" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-color-picker label="Default colour" defaultColor="#a855f7" />
+      <cube-color-picker label="Invalid" [invalid]="true" />
+      <cube-color-picker label="Disabled" [disabled]="true" />
+      <cube-color-picker label="Disabled via control" [formControl]="lockedControl" />
+      <cube-color-picker label="Disabled inline" [inline]="true" [disabled]="true" />
+    </div>
+
+    <h3>Focus and labelling</h3>
+    <div class="row">
+      <cube-color-picker ariaLabel="Highlight colour (no visible label)" />
+      <cube-color-picker label="Reached last with Tab" [tabindex]="1" />
+      <cube-color-picker label="Autofocus" [autofocus]="true" />
+    </div>
+
+    <h3>Tokens and block</h3>
+    <div class="row">
+      <cube-color-picker label="Bigger swatch" style="--cube-color-picker-swatch-size: 2.5em; --cube-color-picker-panel-width: 20em" />
+    </div>
+    <cube-color-picker label="Block inline" [inline]="true" [block]="true" />
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>required</code> on the primary colour, which starts empty).</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-color-picker label="Primary *" formControlName="primary" [block]="true" />
+      <cube-color-picker label="Accent (rgb)" formControlName="accent" format="rgb" [block]="true" />
+      <cube-color-picker label="Background (hsl, inline)" formControlName="background" format="hsl" [inline]="true" [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

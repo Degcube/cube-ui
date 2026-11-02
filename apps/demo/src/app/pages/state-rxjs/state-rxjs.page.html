@@ -1,0 +1,90 @@
+<div class="page">
+  <header class="page__header">
+    <h1>RxJS</h1>
+    <p>The same store with RxJS only: <code>Subject</code>s for input, <code>scan</code> with a reducer for state, <code>switchMap</code> for requests.</p>
+  </header>
+
+  @if (store.vm$ | async; as vm) {
+    <cube-toast key="orders" />
+
+    <section class="card">
+      <h2>Orders</h2>
+      <div class="row">
+        <cube-select-button ariaLabel="Filter by status" [options]="statusOptions" [ngModel]="vm.query.status" (ngModelChange)="store.setStatus($event)" />
+        <button cubeButton variant="ghost" (click)="store.reload()">Reload</button>
+        <cube-orders-server-switch />
+      </div>
+
+      @if (vm.loadFailed) {
+        <div class="row" style="align-items: center" role="alert">
+          <p class="hint">Orders could not be loaded (reference {{ vm.loadErrorReference }}). The rows below are the last ones that loaded.</p>
+          <button cubeButton size="sm" (click)="store.reload()">Try again</button>
+        </div>
+      }
+
+      <cube-table
+        [value]="vm.orders"
+        [columns]="columns"
+        dataKey="id"
+        emptyMessage="No orders found."
+        [lazy]="true"
+        [lazyLoadOnInit]="false"
+        [totalRecords]="vm.total"
+        [loading]="vm.loading"
+        [paginator]="true"
+        [rows]="pageSize"
+        [first]="vm.query.first"
+        [sortField]="vm.query.sortField"
+        [sortOrder]="vm.query.sortOrder"
+        [showCurrentPageReport]="true"
+        (lazyLoad)="store.onTableChange($event)">
+        <ng-template cubeTableCell="status" [cubeTableCellOf]="vm.orders" let-row="row">
+          <div class="row" style="align-items: center">
+            <span>{{ row.status }}</span>
+            @if (row.status === "open") {
+              <button cubeButton size="sm" variant="primary" [disabled]="vm.savingIds.includes(row.id)" (click)="store.updateStatus(row, 'shipped')">
+                Ship
+              </button>
+              <button cubeButton size="sm" variant="danger" [disabled]="vm.savingIds.includes(row.id)" (click)="store.updateStatus(row, 'cancelled')">
+                Cancel
+              </button>
+            } @else {
+              <button cubeButton size="sm" variant="ghost" [disabled]="vm.savingIds.includes(row.id)" (click)="store.updateStatus(row, 'open')">Reopen</button>
+            }
+          </div>
+        </ng-template>
+      </cube-table>
+
+      <p class="hint">
+        Filter, sort or page, then reload the browser or press back: the list follows the URL. A status changes at once and is saved in the background. Turn on
+        <code>Server down</code> and change one to see it roll back, or reload to see the error state.
+      </p>
+    </section>
+
+    <cube-orders-log />
+
+    <section class="card">
+      <h2>Live state</h2>
+      <pre class="output">{{ { query: vm.query, loading: vm.loading, loadFailed: vm.loadFailed, savingIds: vm.savingIds, total: vm.total } | json }}</pre>
+    </section>
+  }
+
+  <section class="card">
+    <h2>How this store works</h2>
+    <ul>
+      <li>
+        <strong>State:</strong> every change is a typed event, and one reducer folds them into a single stream. That makes the state changes easy to read and to
+        replay.
+      </li>
+      <li>
+        <strong>Server:</strong> <code>switchMap</code> cancels the outdated request, and <code>combineLatest</code> reloads when the URL or the reload trigger
+        fires.
+      </li>
+      <li>
+        <strong>Template:</strong> one <code>async</code> pipe subscribes to <code>vm$</code>, and everything below reads from <code>vm</code>. The store and
+        this page use no signals.
+      </li>
+      <li><strong>Good fit:</strong> event-heavy features such as live updates, and existing RxJS code bases.</li>
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,109 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Input Group</h1>
+    <p>
+      <code>cube-input-group</code> joins addons, buttons and fields into one horizontal control: adjacent borders overlap and only the outer corners stay
+      rounded. Fields grow to fill the group, <code>cube-input-group-addon</code> and <code>cubeButton</code> keep their natural width.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Addons</h2>
+    <div class="row">
+      <cube-input-group>
+        <cube-input-group-addon><cube-icon name="user" /></cube-input-group-addon>
+        <cube-input-text placeholder="Username" />
+      </cube-input-group>
+      <cube-input-group>
+        <cube-input-group-addon>$</cube-input-group-addon>
+        <cube-input-text placeholder="Price" inputmode="decimal" />
+        <cube-input-group-addon>.00</cube-input-group-addon>
+      </cube-input-group>
+      <cube-input-group>
+        <cube-input-group-addon>https://</cube-input-group-addon>
+        <cube-input-text placeholder="example" />
+        <cube-input-group-addon>.com</cube-input-group-addon>
+      </cube-input-group>
+    </div>
+
+    <h3>Buttons</h3>
+    <div class="row">
+      <cube-input-group>
+        <cube-input-text placeholder="Search…" />
+        <button cubeButton variant="primary">Search</button>
+      </cube-input-group>
+      <cube-input-group>
+        <button cubeButton>Copy</button>
+        <cube-input-text [formControl]="shareLink" [readonly]="true" />
+        <button cubeButton variant="ghost"><cube-icon name="external-link" /></button>
+      </cube-input-group>
+    </div>
+
+    <h3>Multiple fields and other library controls</h3>
+    <p class="hint"><code>cube-input-text</code> and <code>cube-select</code> are joined through their inner field/trigger.</p>
+    <div class="row">
+      <cube-input-group>
+        <cube-input-text placeholder="First name" />
+        <cube-input-text placeholder="Last name" />
+      </cube-input-group>
+      <cube-input-group>
+        <cube-input-group-addon><cube-icon name="link" /></cube-input-group-addon>
+        <cube-input-text placeholder="domain" />
+        <cube-select [options]="domains" placeholder=".tld" />
+      </cube-input-group>
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-input-group>
+        <cube-input-group-addon><cube-icon name="alert-circle" /></cube-input-group-addon>
+        <cube-input-text [invalid]="true" placeholder="Invalid" />
+      </cube-input-group>
+      <cube-input-group>
+        <cube-input-group-addon><cube-icon name="user" /></cube-input-group-addon>
+        <cube-input-text [disabled]="true" placeholder="Disabled" />
+        <button cubeButton [disabled]="true">Go</button>
+      </cube-input-group>
+      <cube-input-group>
+        <cube-input-group-addon>&#64;</cube-input-group-addon>
+        <cube-input-text [formControl]="lockedControl" />
+      </cube-input-group>
+    </div>
+
+    <h3>Block</h3>
+    <cube-input-group [block]="true">
+      <cube-input-group-addon><cube-icon name="search" /></cube-input-group-addon>
+      <cube-input-text type="search" placeholder="Full width search" [block]="true" />
+      <button cubeButton variant="primary">Search</button>
+    </cube-input-group>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation.</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-input-group [block]="true">
+        <cube-input-group-addon><cube-icon name="user" /></cube-input-group-addon>
+        <cube-input-text formControlName="username" placeholder="Username * (at least 3 characters)" [block]="true" />
+      </cube-input-group>
+      <cube-input-group [block]="true">
+        <cube-input-text formControlName="amount" placeholder="Amount *" inputmode="decimal" [block]="true" />
+        <cube-select [options]="currencies" formControlName="currency" placeholder="Currency" />
+      </cube-input-group>
+      <cube-input-group [block]="true">
+        <cube-input-group-addon>https://</cube-input-group-addon>
+        <cube-input-text formControlName="website" placeholder="Website" [block]="true" />
+        <button cubeButton variant="ghost"><cube-icon name="external-link" /></button>
+      </cube-input-group>
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

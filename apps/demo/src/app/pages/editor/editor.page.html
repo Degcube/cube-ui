@@ -1,0 +1,55 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Editor</h1>
+    <p>Rich text on a contenteditable area. The value is sanitized HTML. Shortcuts: Ctrl/Cmd+B, I, U. Links are added through an inline popover.</p>
+  </header>
+
+  <section class="card">
+    <h2>Default toolbar</h2>
+    <p class="hint">Headings, inline formats, lists, links, alignment and clear formatting.</p>
+    <cube-editor
+      label="Description"
+      placeholder="Start writing…"
+      height="12em"
+      (textChange)="lastChange.set($event)"
+      (selectionChange)="lastSelection.set($event)" />
+    <p class="hint">Plain text: {{ lastChange()?.textValue || "(nothing yet)" }}</p>
+    <p class="hint">
+      Selection:
+      @if (lastSelection()?.range) {
+        "{{ lastSelection()?.text || "(caret)" }}"
+      } @else {
+        outside the editor
+      }
+    </p>
+
+    <h3>Custom toolbar</h3>
+    <cube-editor label="Comment" placeholder="Inline formats, lists and links only" [toolbar]="minimalToolbar" height="8em" />
+
+    <h3>Without visible label</h3>
+    <cube-editor ariaLabel="Comment body" placeholder="Labelled through ariaLabel" [toolbar]="minimalToolbar" height="6em" />
+
+    <h3>Read-only and disabled</h3>
+    <div class="row">
+      <cube-editor label="Read-only" [formControl]="readonlyControl" [readonly]="true" style="--cube-editor-width: 24em" />
+      <cube-editor label="Disabled" [disabled]="true" placeholder="Can't touch this" style="--cube-editor-width: 24em" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation; the HTML value is shown below.</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-editor label="Bio *" formControlName="bio" placeholder="Required" [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue().bio }}</pre>
+  </section>
+</div>

@@ -1,0 +1,57 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Toggle Button</h1>
+    <p>
+      Boolean ControlValueAccessor rendered as a native button with <code>aria-pressed</code>. It follows every <code>--cube-button-*</code> token, so it always
+      matches your buttons.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Labels and icons</h2>
+    <div class="row">
+      <cube-toggle-button onLabel="On" offLabel="Off" />
+      <cube-toggle-button onLabel="Following" offLabel="Follow" onIcon="check" offIcon="plus" [formControl]="checkedControl" />
+      <cube-toggle-button onLabel="Following" offLabel="Follow" onIcon="check" offIcon="plus" [fixedWidth]="true" />
+      <cube-toggle-button onLabel="Visible" offLabel="Hidden" onIcon="eye" offIcon="eye-off" iconPos="right" />
+      <cube-toggle-button onLabel="" offLabel="" onIcon="star" offIcon="star" ariaLabel="Favourite" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-toggle-button onLabel="Locked in" offLabel="Lock in (no way back)" [allowEmpty]="false" />
+      <cube-toggle-button onLabel="Readonly" offLabel="Readonly" [readonly]="true" />
+      <cube-toggle-button onLabel="Invalid" offLabel="Invalid" [invalid]="true" />
+      <cube-toggle-button onLabel="Disabled" offLabel="Disabled" [disabled]="true" />
+      <cube-toggle-button onLabel="Disabled via control" offLabel="Disabled via control" [formControl]="lockedControl" />
+    </div>
+
+    <h3>Sizes and block</h3>
+    <div class="row">
+      <cube-toggle-button onLabel="Small" offLabel="Small" size="sm" />
+      <cube-toggle-button onLabel="Medium" offLabel="Medium" size="md" />
+      <cube-toggle-button onLabel="Large" offLabel="Large" size="lg" />
+    </div>
+    <div class="stack">
+      <cube-toggle-button onLabel="Block, on" offLabel="Block, off" onIcon="check-circle" offIcon="circle" [block]="true" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>Validators.requiredTrue</code> on published).</p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="row">
+        <cube-toggle-button onLabel="Published" offLabel="Draft" onIcon="check" offIcon="pencil" formControlName="published" />
+        <cube-toggle-button onLabel="Favourite" offLabel="Favourite" onIcon="star" offIcon="star" formControlName="favourite" />
+        <cube-toggle-button onLabel="" offLabel="" onIcon="bold" offIcon="bold" ariaLabel="Bold" formControlName="bold" />
+      </div>
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

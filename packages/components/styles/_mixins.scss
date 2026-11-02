@@ -1,0 +1,844 @@
+@use "sass:map";
+@use "tokens";
+
+@mixin emit-tokens($tokens) {
+  @each $name, $value in $tokens {
+    --cube-#{$name}: #{$value};
+  }
+}
+
+/// @param $tokens    Base token map (`tokens.$dark` or `tokens.$light`, or your own map).
+/// @param $overrides Map of token overrides merged on top, e.g. ("primary": #ff5a5f, "radius": 12px).
+/// @param $selector  Where the custom properties are declared. Use a class/attribute to scope a theme to part of the page.
+///
+/// @example
+///   @use "@cube-ui/components/styles" as cube;
+///   @include cube.theme();                                                             // dark on :root
+///   @include cube.theme(cube.$light, $selector: "[data-cube-theme='light']");          // scoped light theme
+///   @include cube.theme($overrides: ("primary": #ff5a5f, "font-family": "Manrope"));  // brand tweak
+@mixin theme($tokens: tokens.$dark, $overrides: (), $selector: ":root") {
+  #{$selector} {
+    @include emit-tokens(map.merge($tokens, $overrides));
+  }
+}
+
+/// Reads a component-level token with a fallback, e.g. `token(button, radius, var(--cube-radius))`
+/// resolves to `var(--cube-button-radius, var(--cube-radius))`. Used inside component stylesheets.
+@function token($component, $name, $fallback) {
+  @return var(--cube-#{$component}-#{$name}, #{$fallback});
+}
+
+/// Base rules for a popup panel that the `cubeOverlayPanel` directive promotes to the top layer.
+/// Resets the user-agent popover styles (margin/inset/size/colour) so the component's own tokens apply, and positions it fixed.
+/// `--cube-overlay-available-height` comes from `OverlayController.panelStyle()`: the room on the side the panel opens to.
+@mixin overlay-panel {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-height: var(--cube-overlay-available-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+/// Search box shown at the top of a filterable panel (select, multi-select, tree ...). Include it on the
+/// `.cube-<component>__filter` wrapper; it styles the wrapper, the leading `cube-icon` and the `input` inside.
+/// Tokens: `--cube-<component>-filter-{border,radius,bg,color,icon-color}`, `-placeholder`, `-focus-border`.
+@mixin filter-box($component) {
+  position: relative;
+  flex: none;
+
+  > .cube-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.6em;
+    transform: translateY(-50%);
+    color: token($component, filter-icon-color, var(--cube-text-50));
+    pointer-events: none;
+  }
+
+  > input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5em 0.6em 0.5em 2.1em;
+    border: 1px solid token($component, filter-border, var(--cube-control-border));
+    border-radius: token($component, filter-radius, var(--cube-control-radius));
+    background: token($component, filter-bg, var(--cube-control-bg));
+    color: token($component, filter-color, var(--cube-control-focus-color));
+    font: inherit;
+    outline: 0;
+
+    &::placeholder {
+      color: token($component, placeholder, var(--cube-control-placeholder));
+    }
+
+    &:focus {
+      border-color: token($component, focus-border, var(--cube-control-focus-border));
+    }
+
+    &:disabled {
+      color: token($component, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+}
+
+/// Host layout of a labelled form control: label and control stacked in a column of the semantic control width, plus the
+/// `--block` modifier and `.cube-<component>__label`. Include it first on the host selector.
+/// Tokens: `--cube-<component>-{gap,width,font-family,font-size,label-color,label-font-size,label-font-weight}`.
+@mixin control-root($component) {
+  display: inline-flex;
+  flex-direction: column;
+  gap: token($component, gap, 0.35em);
+  width: token($component, width, var(--cube-control-width));
+  max-width: 100%;
+  font-family: token($component, font-family, var(--cube-font-family));
+  font-size: token($component, font-size, var(--cube-font-size));
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &__label {
+    color: token($component, label-color, var(--cube-label-color));
+    font-size: token($component, label-font-size, var(--cube-label-font-size));
+    font-weight: token($component, label-font-weight, var(--cube-font-weight));
+  }
+}
+
+/// Round icon button that clears a field, centred on the end of its positioned parent. Include it on `.cube-<component>__clear`.
+/// Tokens: `--cube-<component>-clear-{offset,padding,color,hover-color,hover-bg}`.
+///
+/// @param $right      Fallback for `--cube-<component>-clear-offset`.
+/// @param $transition Animates the hover colours.
+@mixin clear-button($component, $right, $transition: false) {
+  position: absolute;
+  top: 50%;
+  right: token($component, clear-offset, $right);
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: token($component, clear-padding, 0.2em);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: token($component, clear-color, var(--cube-text-50));
+  font-size: inherit;
+  cursor: pointer;
+  @if $transition {
+    transition:
+      color var(--cube-transition),
+      background var(--cube-transition);
+  }
+
+  &:hover {
+    color: token($component, clear-hover-color, var(--cube-text));
+    background: token($component, clear-hover-bg, var(--cube-surface-hover));
+  }
+}
+
+/// Host, trigger, value, chevron and clear button of a dropdown (select, multi-select, cascade-select, tree-select), with the
+/// size, open, invalid and filled modifiers in the order the cascade needs. Include it first on the host selector.
+/// Tokens: everything of `control-root` and `clear-button`, plus `--cube-<component>-{padding,padding-sm,padding-lg,trigger-gap,
+/// border-width,border,radius,bg,color,font-size-sm,font-size-lg,font-weight,hover-border,focus-border,focus-color,focus-ring,
+/// disabled-color,invalid-border,placeholder,clear-space,chevron-size,chevron-color,filled-{border,bg,hover-border,hover-bg,focus-bg}}`.
+///
+/// @param $chips Adds `__chips` and the `value-chip` parts for selections shown as chips in the trigger.
+@mixin dropdown-control($component, $chips: false) {
+  @include control-root($component);
+
+  &__control {
+    position: relative;
+    display: flex;
+  }
+
+  &__trigger {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: token($component, trigger-gap, 0.5em);
+    padding: token($component, padding, var(--cube-control-padding));
+    border: token($component, border-width, 1px) solid token($component, border, var(--cube-control-border));
+    border-radius: token($component, radius, var(--cube-control-radius));
+    background: token($component, bg, var(--cube-control-bg));
+    color: token($component, color, var(--cube-control-color));
+    font: inherit;
+    font-weight: token($component, font-weight, var(--cube-font-weight));
+    text-align: left;
+    outline: 0;
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      border-color: token($component, hover-border, var(--cube-control-hover-border));
+    }
+
+    &:focus-visible {
+      border-color: token($component, focus-border, var(--cube-control-focus-border));
+      color: token($component, focus-color, var(--cube-control-focus-color));
+      box-shadow: token($component, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      color: token($component, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  // Reserve room for the clear button between the value and the chevron (the chevron stays at the trigger padding).
+  &--has-value.cube-#{$component}--clearable &__value {
+    padding-right: token($component, clear-space, 1.6em);
+  }
+
+  &__value {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &--placeholder {
+      color: token($component, placeholder, var(--cube-control-placeholder));
+    }
+  }
+
+  @if $chips {
+    &--has-value.cube-#{$component}--clearable &__chips {
+      padding-right: token($component, clear-space, 1.6em);
+    }
+
+    &__chips {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: token($component, chip-gap, 0.3em);
+      min-width: 0;
+    }
+
+    @include value-chip($component);
+
+    &__chip-icon {
+      font-size: 1em;
+    }
+  }
+
+  &__chevron {
+    flex: none;
+    font-size: token($component, chevron-size, 1.1em);
+    color: token($component, chevron-color, currentcolor);
+    transition: transform var(--cube-transition);
+  }
+
+  &__clear {
+    @include clear-button($component, calc(#{token($component, padding, var(--cube-control-padding))} + 1.5em));
+  }
+
+  &--open &__trigger {
+    border-color: token($component, focus-border, var(--cube-control-focus-border));
+    color: token($component, focus-color, var(--cube-control-focus-color));
+  }
+
+  &--open &__chevron {
+    transform: rotate(180deg);
+  }
+
+  &--invalid &__trigger {
+    border-color: token($component, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--sm {
+    font-size: token($component, font-size-sm, calc(var(--cube-font-size) - 1px));
+  }
+
+  &--sm &__trigger {
+    padding: token($component, padding-sm, 0.5em 0.6em);
+  }
+
+  &--lg {
+    font-size: token($component, font-size-lg, calc(var(--cube-font-size) + 2px));
+  }
+
+  &--lg &__trigger {
+    padding: token($component, padding-lg, 0.9em 1em);
+  }
+
+  // Variant "filled": tinted background, the border only shows while focused / open / invalid.
+  &--variant-filled &__trigger {
+    border-color: token($component, filled-border, transparent);
+    background: token($component, filled-bg, var(--cube-surface-hover));
+
+    &:hover:not(:disabled) {
+      border-color: token($component, filled-hover-border, transparent);
+      background: token($component, filled-hover-bg, var(--cube-surface-hover));
+    }
+
+    &:focus-visible {
+      border-color: token($component, focus-border, var(--cube-control-focus-border));
+      background: token($component, filled-focus-bg, var(--cube-control-bg));
+    }
+  }
+
+  &--variant-filled.cube-#{$component}--open &__trigger {
+    border-color: token($component, focus-border, var(--cube-control-focus-border));
+    background: token($component, filled-focus-bg, var(--cube-control-bg));
+  }
+
+  &--variant-filled.cube-#{$component}--invalid &__trigger {
+    border-color: token($component, invalid-border, var(--cube-control-invalid-border));
+  }
+}
+
+/// Removable chips of a multiple selection. Include it on the host selector; it styles `__chip`, `__chip-label` and `__chip-remove`.
+/// Tokens: `--cube-<component>-chip-{padding,radius,bg,color,font-size,remove-color,remove-hover-bg}`.
+///
+/// @param $button Resets the user-agent look when `__chip-remove` is a real `<button>`.
+@mixin value-chip($component, $button: false) {
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    max-width: 100%;
+    padding: token($component, chip-padding, 0.15em 0.35em 0.15em 0.55em);
+    border-radius: token($component, chip-radius, 999px);
+    background: token($component, chip-bg, var(--cube-primary-soft));
+    color: token($component, chip-color, var(--cube-primary));
+    font-size: token($component, chip-font-size, 0.9em);
+    line-height: 1.4;
+  }
+
+  &__chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__chip-remove {
+    display: inline-flex;
+    padding: 0.1em;
+    @if $button {
+      border: 0;
+      background: transparent;
+      font-size: inherit;
+    }
+    border-radius: 50%;
+    color: token($component, chip-remove-color, currentcolor);
+    opacity: 0.7;
+    cursor: pointer;
+
+    &:hover {
+      background: token($component, chip-remove-hover-bg, var(--cube-text-10));
+      opacity: 1;
+    }
+  }
+}
+
+/// `max-height` of a panel with a `panel-max-height` token: the token, but never more than the room `overlay-panel` caps to. The token must be a length.
+/// The room falls back to the viewport for a panel without `OverlayController`, where the undefined property would drop the token as well.
+///
+/// @param $max-height Fallback for `--cube-<component>-panel-max-height`.
+@function overlay-max-height($component, $max-height) {
+  @return min(#{token($component, panel-max-height, $max-height)}, var(--cube-overlay-available-height, 100vh));
+}
+
+/// `overlay-panel` plus the look of a popup list. Include it on `.cube-<component>__panel`. Anything that overrides `overflow` goes after it.
+/// Tokens: `--cube-<component>-panel-{z-index,max-height,padding,border,radius,bg,shadow}`.
+///
+/// @param $max-height Fallback for `--cube-<component>-panel-max-height`.
+/// @param $column     Stacks the content; off for a panel that lays out its children side by side.
+@mixin overlay-surface($component, $max-height: 240px, $column: true) {
+  @include overlay-panel;
+  z-index: token($component, panel-z-index, var(--cube-z-overlay));
+  box-sizing: border-box;
+  display: flex;
+  @if $column {
+    flex-direction: column;
+  }
+  max-height: overlay-max-height($component, $max-height);
+  padding: token($component, panel-padding, var(--cube-overlay-padding));
+  border: 1px solid token($component, panel-border, var(--cube-overlay-border));
+  border-radius: token($component, panel-radius, var(--cube-overlay-radius));
+  background: token($component, panel-bg, var(--cube-overlay-bg));
+  box-shadow: token($component, panel-shadow, var(--cube-overlay-shadow));
+}
+
+/// Divided area above an option list that holds the select-all toggle and the filter box. Include it on `.cube-<component>__header`.
+/// Tokens: `--cube-<component>-header-border`.
+@mixin panel-header($component) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  flex: none;
+  padding-bottom: 0.35em;
+  margin-bottom: 0.35em;
+  border-bottom: 1px solid token($component, header-border, var(--cube-border));
+}
+
+/// Select-all row of a multiple option list. Include it on `.cube-<component>__toggle-all`.
+/// Tokens: `--cube-<component>-{option-padding,option-radius,option-active-bg,header-color,focus-ring}`.
+///
+/// @param $disabled-color Text colour while disabled.
+@mixin toggle-all($component, $disabled-color: token($component, option-disabled-color, var(--cube-text-disabled))) {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: token($component, option-padding, 0.55em 0.75em);
+  border: 0;
+  border-radius: token($component, option-radius, calc(var(--cube-radius) - 1px));
+  background: transparent;
+  color: token($component, header-color, var(--cube-text-75));
+  font: inherit;
+  text-align: left;
+  outline: 0;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: token($component, option-active-bg, var(--cube-surface-hover));
+  }
+
+  &:focus-visible {
+    box-shadow: token($component, focus-ring, var(--cube-focus-ring));
+  }
+
+  &:disabled {
+    color: $disabled-color;
+    cursor: not-allowed;
+  }
+}
+
+/// Group heading of an option list. Include it on `.cube-<component>__group`.
+/// Tokens: `--cube-<component>-group-{padding,color,font-size,font-weight}`.
+@mixin option-group($component) {
+  padding: token($component, group-padding, 0.55em 0.75em 0.3em);
+  color: token($component, group-color, var(--cube-text-50));
+  font-size: token($component, group-font-size, 0.85em);
+  font-weight: token($component, group-font-weight, 600);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+/// Row of an option list with its `--active`, `--selected` and `--disabled` modifiers. Include it on `.cube-<component>__option`.
+/// Tokens: `--cube-<component>-option-{gap,padding,radius,color,active-bg,active-color,selected-color,disabled-color}`.
+@mixin option-row($component) {
+  display: flex;
+  align-items: center;
+  gap: token($component, option-gap, 0.5em);
+  padding: token($component, option-padding, 0.55em 0.75em);
+  border-radius: token($component, option-radius, calc(var(--cube-radius) - 1px));
+  color: token($component, option-color, var(--cube-text-75));
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+
+  &--active {
+    background: token($component, option-active-bg, var(--cube-surface-hover));
+    color: token($component, option-active-color, var(--cube-text));
+  }
+
+  &--selected {
+    color: token($component, option-selected-color, var(--cube-primary));
+  }
+
+  &--disabled {
+    color: token($component, option-disabled-color, var(--cube-text-disabled));
+    cursor: not-allowed;
+  }
+}
+
+/// Message of an option list without entries. Include it on `.cube-<component>__empty`.
+/// Tokens: `--cube-<component>-{option-padding,empty-color}`.
+@mixin option-empty($component) {
+  padding: token($component, option-padding, 0.55em 0.75em);
+  color: token($component, empty-color, var(--cube-text-50));
+}
+
+/// Scrolling list, option label and check mark of an option list. Include it on the host selector.
+/// Tokens: `--cube-<component>-option-{selected-color,gap}`.
+///
+/// @param $template Adds `__option-content`, which wraps a custom option template in place of the label.
+@mixin option-list-parts($component, $template: false) {
+  $text: "&__option-label";
+  @if $template {
+    $text: "#{$text}, &__option-content";
+  }
+
+  &__list {
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  #{$text} {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @if $template {
+    &__option-content {
+      display: inline-flex;
+      align-items: center;
+      gap: token($component, option-gap, 0.5em);
+    }
+  }
+
+  &__option-check {
+    color: token($component, option-selected-color, var(--cube-primary));
+  }
+}
+
+/// Round close button of a dialog or toast. Include it on `.cube-<component>__close`, after the positioning rules.
+/// Tokens: `--cube-<component>-{close-color,close-hover-color,close-hover-bg,focus-ring}`.
+///
+/// @param $padding Padding around the icon.
+/// @param $hover   Pseudo-classes of the hover state, e.g. `":hover:not(:disabled)"` for a button that can be disabled.
+@mixin dismiss-button($component, $padding, $hover: ":hover") {
+  display: inline-flex;
+  padding: $padding;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: token($component, close-color, var(--cube-text-50));
+  font-size: inherit;
+  cursor: pointer;
+  transition:
+    color var(--cube-transition),
+    background-color var(--cube-transition);
+
+  &#{$hover} {
+    color: token($component, close-hover-color, currentcolor);
+    background: token($component, close-hover-bg, var(--cube-surface-hover));
+  }
+
+  &:focus-visible {
+    outline: 0;
+    box-shadow: token($component, focus-ring, var(--cube-focus-ring));
+  }
+}
+
+/// Heading inside a dialog panel.
+/// Tokens: `--cube-<component>-<part>-{font-size,font-weight}`.
+///
+/// @param $part      Token part, e.g. `title`.
+/// @param $font-size Fallback for `--cube-<component>-<part>-font-size`.
+@mixin dialog-title($component, $part, $font-size) {
+  margin: 0;
+  font-size: token($component, #{$part}-font-size, $font-size);
+  font-weight: token($component, #{$part}-font-weight, 600);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/// Hides an element visually and keeps it available to assistive technology.
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/// Layout of a flat tree row, indented by the `--cube-<component>-depth` the template sets. Include it in `.cube-<component>__item`.
+/// Tokens: `--cube-<component>-{item-padding,item-padding-x,indent,item-radius,item-color}`.
+///
+/// @param $color Fallback for `--cube-<component>-item-color`.
+@mixin tree-item-row($component, $color) {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: token($component, item-padding, 0.45em 0.75em);
+  padding-left: calc(token($component, item-padding-x, 0.5em) + var(--cube-#{$component}-depth, 0) * token($component, indent, 1.25em));
+  border-radius: token($component, item-radius, calc(var(--cube-radius) - 1px));
+  color: token($component, item-color, $color);
+  white-space: nowrap;
+}
+
+/// Toggler, icon and empty state of a flat tree. Include it on the host selector.
+/// The content block is emitted between the icon and the empty state, so rules of the label keep their place.
+/// Tokens: `--cube-<component>-{toggler-size,toggler-color,toggler-hover-bg,toggler-hover-color,icon-color,item-padding,empty-color}`.
+@mixin tree-item-parts($component) {
+  &__toggler {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: token($component, toggler-size, 1.4em);
+    height: token($component, toggler-size, 1.4em);
+    border-radius: 50%;
+    color: token($component, toggler-color, var(--cube-text-50));
+    cursor: pointer;
+
+    &:hover {
+      background: token($component, toggler-hover-bg, var(--cube-text-10));
+      color: token($component, toggler-hover-color, var(--cube-text));
+    }
+
+    &--leaf {
+      cursor: inherit;
+      pointer-events: none;
+    }
+  }
+
+  &__item-icon {
+    flex: none;
+    font-size: 1.1em;
+    color: token($component, icon-color, currentcolor);
+  }
+
+  @content;
+
+  &__empty {
+    padding: token($component, item-padding, 0.45em 0.75em);
+    color: token($component, empty-color, var(--cube-text-50));
+  }
+}
+
+/// Host, size modifiers and hidden native input of a checkbox-like control. Include it first on the host selector; optional
+/// content lands between the size modifiers and `__input`.
+/// Tokens: `--cube-<component>-{gap,font-family,font-size,font-size-sm,font-size-lg,line-height}`.
+@mixin check-control-root($component) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: token($component, gap, 0.5em);
+  font-family: token($component, font-family, var(--cube-font-family));
+  font-size: token($component, font-size, var(--cube-font-size));
+  line-height: token($component, line-height, 1.45em);
+  vertical-align: middle;
+
+  &--sm {
+    font-size: token($component, font-size-sm, calc(var(--cube-font-size) - 1px));
+  }
+
+  &--lg {
+    font-size: token($component, font-size-lg, calc(var(--cube-font-size) + 2px));
+  }
+
+  @content;
+
+  &__input {
+    @include visually-hidden;
+
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/// Label and state rules of a checkbox-like control whose visible element is `.cube-<component>__<part>`. Include it on the
+/// host selector after the part's own rules. The content block receives a slot name (`using ($slot)`) and adds component
+/// rules where the cascade needs them: `base` before the states, `checked` after the checked look, `disabled` inside `--disabled`.
+/// Tokens: `--cube-<component>-{label-color,hover-border,checked-*,focus-*,invalid-*,disabled-*}`.
+///
+/// @param $part          Name of the visible element, e.g. `box` for `.cube-checkbox__box`.
+/// @param $hover-bg      Fallback for `--cube-<component>-hover-bg`; without it hovering only changes the border.
+/// @param $indeterminate Gives `--indeterminate` the checked look as well.
+@mixin check-control($component, $part, $hover-bg: null, $indeterminate: false) {
+  $interactive: ":not(.cube-#{$component}--disabled, .cube-#{$component}--readonly)";
+  $checked: "&--checked &__#{$part}";
+  $checked-hover: "&--checked:hover#{$interactive} &__#{$part}";
+  @if $indeterminate {
+    $checked: "#{$checked}, &--indeterminate &__#{$part}";
+    $checked-hover: "#{$checked-hover}, &--indeterminate:hover#{$interactive} &__#{$part}";
+  }
+
+  &__label {
+    color: token($component, label-color, var(--cube-text-75));
+    cursor: pointer;
+    user-select: none;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  @content (base);
+
+  &:hover#{$interactive} &__#{$part} {
+    border-color: token($component, hover-border, var(--cube-control-hover-border));
+    @if $hover-bg {
+      background: token($component, hover-bg, $hover-bg);
+    }
+  }
+
+  #{$checked} {
+    border-color: token($component, checked-border, var(--cube-primary));
+    background: token($component, checked-bg, var(--cube-primary));
+  }
+
+  @content (checked);
+
+  #{$checked-hover} {
+    border-color: token($component, checked-hover-border, var(--cube-primary-hover));
+    background: token($component, checked-hover-bg, var(--cube-primary-hover));
+  }
+
+  &--focus &__#{$part} {
+    border-color: token($component, focus-border, var(--cube-control-focus-border));
+    box-shadow: token($component, focus-ring, var(--cube-focus-ring));
+  }
+
+  &--invalid &__#{$part} {
+    border-color: token($component, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--invalid.cube-#{$component}--focus &__#{$part} {
+    box-shadow: token($component, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+  }
+
+  &--readonly &__#{$part},
+  &--readonly &__label {
+    cursor: default;
+  }
+
+  &--disabled {
+    .cube-#{$component}__#{$part} {
+      border-color: token($component, disabled-border, var(--cube-control-border));
+      background: token($component, disabled-bg, var(--cube-control-bg));
+      cursor: not-allowed;
+    }
+
+    @content (disabled);
+
+    .cube-#{$component}__label {
+      color: token($component, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+}
+
+/// Field look shared by every text-like control (`cube-input-text`, `cube-textarea`, `cube-password`, `cube-input-mask`,
+/// `cube-input-number`, the table filter and paginator jump inputs ...). Include it on the native `<input>` / `<textarea>`
+/// selector, e.g. `.cube-input-text__field`. Every property reads `--cube-<component>-<prop>` first and falls back to the
+/// semantic `--cube-control-*` layer, so each component can be themed on its own while sharing one look.
+/// Width is left to the including component (the host owns it, the field fills it). Sizes, the filled variant and the
+/// invalid state are host modifiers: see `text-field-modifiers`.
+///
+/// @param $component  Token prefix (`input-text` → `--cube-input-text-*`).
+/// @param $size       `md`, `sm` or `lg` for fields that only come in one size (e.g. a table filter).
+/// @param $line-height Fallback for `--cube-<component>-line-height`.
+@mixin text-field($component: input-text, $size: md, $line-height: normal) {
+  box-sizing: border-box;
+  margin: 0;
+  @if $size == md {
+    padding: token($component, padding, var(--cube-control-padding));
+    font-size: token($component, font-size, var(--cube-font-size));
+  } @else {
+    @include text-field-size($component, $size);
+  }
+  border: token($component, border-width, 1px) solid token($component, border, var(--cube-control-border));
+  border-radius: token($component, radius, var(--cube-control-radius));
+  background: token($component, bg, var(--cube-control-bg));
+  color: token($component, color, var(--cube-control-color));
+  font-family: token($component, font-family, var(--cube-font-family));
+  font-weight: token($component, font-weight, var(--cube-font-weight));
+  line-height: token($component, line-height, $line-height);
+  outline: 0;
+  appearance: none;
+  transition:
+    border-color var(--cube-transition),
+    background-color var(--cube-transition),
+    color var(--cube-transition),
+    box-shadow var(--cube-transition);
+
+  &::placeholder {
+    color: token($component, placeholder, var(--cube-control-placeholder));
+  }
+
+  &:hover:not(:disabled, :read-only) {
+    border-color: token($component, hover-border, var(--cube-control-hover-border));
+  }
+
+  &:focus {
+    border-color: token($component, focus-border, var(--cube-control-focus-border));
+    color: token($component, focus-color, var(--cube-control-focus-color));
+    box-shadow: token($component, focus-ring, var(--cube-focus-ring));
+  }
+
+  &:read-only:not(:disabled) {
+    color: token($component, readonly-color, var(--cube-control-color));
+    cursor: default;
+  }
+
+  &:disabled {
+    color: token($component, disabled-color, var(--cube-control-disabled-color));
+    cursor: not-allowed;
+  }
+}
+
+/// Padding and font size of a `text-field` for the `sm` / `lg` size. Include it on the field under the host's size modifier:
+/// `.cube-foo--sm .cube-foo__field { @include text-field-size(foo, sm); }`.
+@mixin text-field-size($component, $size) {
+  @if $size == sm {
+    padding: token($component, padding-sm, 0.5em 0.6em);
+    font-size: token($component, font-size-sm, calc(var(--cube-font-size) - 1px));
+  } @else if $size == lg {
+    padding: token($component, padding-lg, 0.9em 1em);
+    font-size: token($component, font-size-lg, calc(var(--cube-font-size) + 2px));
+  } @else {
+    @error "text-field-size: unknown size `#{$size}` (expected sm or lg).";
+  }
+}
+
+/// Variant "filled" of a `text-field`: tinted background, the border only shows on focus / invalid.
+/// Include it under the host's `--variant-filled` modifier.
+@mixin text-field-filled($component) {
+  border-color: token($component, filled-border, transparent);
+  background: token($component, filled-bg, var(--cube-surface-hover));
+
+  &:hover:not(:disabled, :read-only) {
+    border-color: token($component, filled-hover-border, transparent);
+    background: token($component, filled-hover-bg, var(--cube-surface-hover));
+  }
+
+  &:focus {
+    border-color: token($component, focus-border, var(--cube-control-focus-border));
+    background: token($component, filled-focus-bg, var(--cube-control-bg));
+  }
+}
+
+/// Invalid state of a `text-field`. Include it under the host's `--invalid` modifier, after `text-field-filled`
+/// (same specificity, so source order decides).
+@mixin text-field-invalid($component) {
+  border-color: token($component, invalid-border, var(--cube-control-invalid-border));
+
+  &:hover:not(:disabled, :read-only) {
+    border-color: token($component, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &:focus {
+    border-color: token($component, invalid-border, var(--cube-control-invalid-border));
+    box-shadow: token($component, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+  }
+}
+
+/// Size, filled and invalid modifiers of a `.cube-<component>__field`, in the order the cascade needs. Include it on the host
+/// selector, after the `__field` rule. Anything else that sets `padding` on the field at the same specificity goes after it.
+@mixin text-field-modifiers($component) {
+  &--sm &__field {
+    @include text-field-size($component, sm);
+  }
+
+  &--lg &__field {
+    @include text-field-size($component, lg);
+  }
+
+  &--variant-filled &__field {
+    @include text-field-filled($component);
+  }
+
+  &--invalid &__field {
+    @include text-field-invalid($component);
+  }
+}

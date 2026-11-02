@@ -1,0 +1,46 @@
+// Radio button. Reads `--cube-radio-button-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
+// The native input is visually hidden but keeps focus/keyboard/screen reader behaviour; the circle mirrors its state.
+@use "../../../../styles/mixins" as cube;
+
+.cube-radio-button {
+  @include cube.check-control-root(radio-button);
+
+  &__circle {
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex: none;
+    width: cube.token(radio-button, size, 1.25em);
+    height: cube.token(radio-button, size, 1.25em);
+    border: cube.token(radio-button, border-width, 1px) solid cube.token(radio-button, border, var(--cube-control-border));
+    border-radius: 50%;
+    background: cube.token(radio-button, bg, var(--cube-control-bg));
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      background-color var(--cube-transition),
+      box-shadow var(--cube-transition);
+  }
+
+  &__dot {
+    width: cube.token(radio-button, dot-size, 0.5em);
+    height: cube.token(radio-button, dot-size, 0.5em);
+    border-radius: 50%;
+    background: cube.token(radio-button, dot-color, var(--cube-primary-contrast));
+    transform: scale(0);
+    transition: transform var(--cube-transition);
+  }
+
+  @include cube.check-control(radio-button, circle) using ($slot) {
+    @if $slot == checked {
+      &--checked &__dot {
+        transform: scale(1);
+      }
+    } @else if $slot == disabled {
+      .cube-radio-button__dot {
+        background: cube.token(radio-button, disabled-color, var(--cube-control-disabled-color));
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+<button
+  cubeButton
+  class="cube-toggle-button__button"
+  [variant]="value() ? 'primary' : 'default'"
+  [size]="size()"
+  [block]="true"
+  [readonly]="readonly()"
+  [icon]="currentIcon()"
+  [iconPos]="iconPos()"
+  [disabled]="isDisabled()"
+  [id]="id()"
+  [attr.aria-pressed]="value()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="isInvalid || null"
+  (click)="toggle()"
+  (blur)="markTouched()">
+  <span class="cube-toggle-button__labels">
+    <span class="cube-toggle-button__label">{{ currentLabel() }}</span>
+    @if (fixedWidth()) {
+      <!-- Invisible copies of both labels keep the width stable across states. -->
+      <span class="cube-toggle-button__label cube-toggle-button__label--ghost" aria-hidden="true">{{ onLabel() }}</span>
+      <span class="cube-toggle-button__label cube-toggle-button__label--ghost" aria-hidden="true">{{ offLabel() }}</span>
+    }
+  </span>
+</button>

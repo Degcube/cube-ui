@@ -1,0 +1,38 @@
+.icon-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+
+  &__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+    border: 1px solid var(--cube-border);
+    border-radius: var(--cube-radius);
+    background: var(--cube-bg);
+    color: var(--cube-text);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      background-color var(--cube-transition);
+
+    &:hover,
+    &:focus-visible {
+      outline: 0;
+      border-color: var(--cube-primary);
+      background: var(--cube-surface-hover);
+    }
+  }
+
+  &__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--cube-text-50);
+    font-size: 0.75rem;
+  }
+}

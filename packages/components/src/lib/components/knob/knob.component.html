@@ -1,0 +1,30 @@
+<!-- The dial itself is the slider: it is focusable, handles the keyboard, and captures the pointer while dragging. -->
+<svg
+  #svg
+  class="cube-knob__dial"
+  role="slider"
+  [attr.viewBox]="viewBox"
+  [attr.width]="diameter()"
+  [attr.height]="diameter()"
+  [attr.tabindex]="isDisabled() ? -1 : 0"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-labelledby]="ariaLabelledBy() || null"
+  [attr.aria-valuemin]="min()"
+  [attr.aria-valuemax]="max()"
+  [attr.aria-valuenow]="clampedValue()"
+  [attr.aria-valuetext]="displayValue()"
+  [attr.aria-disabled]="isDisabled() || null"
+  [attr.aria-readonly]="readonly() || null"
+  [attr.aria-invalid]="isInvalid || null"
+  [cubePointerDrag]="interactive()"
+  (dragStart)="onDragStart($event)"
+  (dragMove)="updateFromPointer($event)"
+  (dragEnd)="onDragEnd()"
+  (keydown)="onKeydown($event)"
+  (blur)="markTouched()">
+  <path class="cube-knob__range" [attr.d]="rangePath" [attr.stroke-width]="strokeWidth()" />
+  <path class="cube-knob__value" [attr.d]="valuePath()" [attr.stroke-width]="strokeWidth()" />
+  @if (showValue()) {
+    <text class="cube-knob__text" x="50" y="57" text-anchor="middle">{{ displayValue() }}</text>
+  }
+</svg>

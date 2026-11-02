@@ -1,0 +1,172 @@
+// Library theme (CSS custom properties). Consumers of the published package use: @use "@cube-ui/components/styles/theme";
+@use "../../../packages/components/styles/theme";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--cube-bg);
+  color: var(--cube-text);
+  font-family: var(--cube-font-family);
+  font-size: var(--cube-font-size);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  display: grid;
+  // minmax(0, …) keeps rows wrapping instead of widening.
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.5rem;
+}
+
+.page__header {
+  h1 {
+    margin: 0 0 0.25em;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--cube-text-50);
+  }
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--cube-border);
+  border-radius: var(--cube-radius-lg);
+  background: var(--cube-surface);
+
+  h2 {
+    margin: 0 0 0.25em;
+    font-size: 1.25rem;
+  }
+
+  h3 {
+    margin: 1.5em 0 0.6em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cube-text-50);
+  }
+
+  h3:first-of-type {
+    margin-top: 1em;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: var(--cube-text-50);
+  font-size: 0.85rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+  max-width: 480px;
+}
+
+.output {
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border-radius: var(--cube-radius);
+  background: var(--cube-bg);
+  color: var(--cube-text-75);
+  font-size: 0.8rem;
+  overflow-x: auto;
+}
+
+// Vertical rhythm inside a card: every block that follows another gets a gap, except the hint right under the heading
+// (which stays a tight subtitle) and h3 sections, which keep their own margins. Declared after .hint/.row/.output so it
+// wins over their margin resets at equal specificity.
+.card > * + * {
+  margin-top: 0.85rem;
+}
+
+.card > h2 + * {
+  margin-top: 0;
+}
+
+// Inline code in prose. Not the <code> inside a <pre> block (.output snippets, the code view), which keeps the block's own styles.
+code:not(pre code) {
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  background: var(--cube-bg);
+  color: var(--cube-primary);
+  font-size: 0.9em;
+}
+
+// Clipping stress test for overlay panels (select page and other popup pages): overflow hidden, a transform and a stacking context.
+.clip-box {
+  width: 16em;
+  height: 90px;
+  padding: 0.5rem;
+  overflow: hidden;
+  transform: translateZ(0);
+  isolation: isolate;
+  border: 1px dashed var(--cube-border-hover);
+  border-radius: var(--cube-radius);
+
+  &--scroll {
+    overflow: auto;
+  }
+}
+
+// 1. Scoped brand: override global tokens on a wrapper. Everything inside follows, including focus rings and panels.
+.brand-coral {
+  --cube-primary: #ff5a5f;
+  --cube-primary-hover: #ff7b7f;
+  --cube-primary-soft: rgba(255, 90, 95, 0.14);
+  --cube-primary-contrast: #fff;
+  --cube-radius: 12px;
+}
+
+// 2. Component tokens: only buttons are affected, inputs/dropdowns keep the theme.
+.pill-buttons {
+  --cube-button-radius: 999px;
+  --cube-button-padding: 0.6em 1.2em;
+  --cube-button-font-weight: 600;
+}
+
+// 3. Plain CSS on the library's stable class names (components use ViewEncapsulation.None).
+//    Library styles are attached when a component first renders, so give overrides root + element specificity.
+.underline-inputs {
+  .cube-input-text .cube-input-text__field,
+  .cube-select .cube-select__trigger {
+    border-width: 0 0 2px;
+    border-radius: 0;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .cube-input-text .cube-input-text__field:focus,
+  .cube-select .cube-select__trigger:focus-visible {
+    box-shadow: none;
+  }
+}
+
+.tree-demo__meta {
+  margin-left: auto;
+  padding-left: 1em;
+  color: var(--cube-text-50);
+  font-size: 0.85em;
+}

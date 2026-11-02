@@ -1,0 +1,23 @@
+<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()">Skip to main content</a>
+
+<aside class="sidebar">
+  <a class="brand" routerLink="/">Cube UI</a>
+  <nav class="nav" aria-label="Components">
+    @for (group of groups; track group.title) {
+      <div class="nav__group">{{ group.title }}</div>
+      @for (page of group.children; track page.path) {
+        <a class="nav__link" [routerLink]="page.path" routerLinkActive="nav__link--active" ariaCurrentWhenActive="page">{{ page.title }}</a>
+      }
+    }
+  </nav>
+  <button cubeButton variant="ghost" size="sm" (click)="toggleTheme()">{{ theme() === "dark" ? "Light" : "Dark" }} theme</button>
+</aside>
+
+<main #main class="content" id="main" tabindex="-1">
+  <div>
+    <router-outlet #outlet="outlet" (activate)="onPageActivated(outlet)" />
+  </div>
+  @for (sources of pageSources(); track sources.html) {
+    <cube-code-view [sources]="sources" />
+  }
+</main>

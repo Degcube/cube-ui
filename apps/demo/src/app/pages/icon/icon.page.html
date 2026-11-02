@@ -1,0 +1,63 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Icon</h1>
+    <p>
+      Inline SVG icons from the built-in set (<code>CUBE_ICONS</code>), Lucide style. Sized with <code>font-size</code> (or the <code>size</code> input),
+      coloured with <code>color</code>. Type-safe names: <code>CubeIconName</code>.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Gallery</h2>
+    <div class="row">
+      <cube-input-text placeholder="Filter icons…" [ngModel]="filter()" (ngModelChange)="filter.set($event)" ariaLabel="Filter icons" />
+      <span class="hint">{{ filtered().length }} of {{ names.length }} icons. Click one to copy its markup.</span>
+    </div>
+    <div class="icon-gallery">
+      @for (name of filtered(); track name) {
+        <button type="button" class="icon-gallery__tile" (click)="copy(name)">
+          <cube-icon [name]="name" size="1.5rem" />
+          <span class="icon-gallery__name">{{ name }}</span>
+        </button>
+      } @empty {
+        <p class="hint">No icon matches “{{ filter() }}”.</p>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sizes</h2>
+    <div class="row">
+      <cube-icon name="star" size="1rem" />
+      <cube-icon name="star" size="1.5rem" />
+      <cube-icon name="star" size="2rem" />
+      <cube-icon name="star" size="3rem" />
+      <span style="font-size: 2.5rem"><cube-icon name="star" /></span>
+    </div>
+    <p class="hint">Without <code>size</code> the icon follows the surrounding <code>font-size</code> (1em).</p>
+
+    <h3>Colour</h3>
+    <div class="row">
+      <cube-icon name="check-circle" size="1.5rem" style="color: var(--cube-success)" />
+      <cube-icon name="info" size="1.5rem" style="color: var(--cube-info)" />
+      <cube-icon name="alert-circle" size="1.5rem" style="color: var(--cube-warning)" />
+      <cube-icon name="x" size="1.5rem" style="color: var(--cube-danger)" />
+      <cube-icon name="star" size="1.5rem" style="color: var(--cube-primary)" />
+    </div>
+
+    <h3>Spin</h3>
+    <div class="row">
+      <cube-icon name="loader" size="1.5rem" [spin]="true" />
+      <span class="hint">Loading…</span>
+    </div>
+
+    <h3>Accessibility</h3>
+    <div class="row">
+      <cube-icon name="check-circle" size="1.5rem" label="Saved successfully" />
+      <span class="hint">
+        Icons are decorative (<code>aria-hidden</code>) by default; a <code>label</code> turns them into <code>role="img"</code> with an
+        <code>aria-label</code>.
+      </span>
+    </div>
+  </section>
+</div>

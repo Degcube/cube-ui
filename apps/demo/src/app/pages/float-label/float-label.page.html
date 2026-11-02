@@ -1,0 +1,157 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Float Label</h1>
+    <p>
+      Wrap a field and its <code>&lt;label&gt;</code>; the label floats while the field is focused or has a value. Pure CSS (<code>:focus-within</code>,
+      <code>:has(.cube-input-text--filled)</code> and the matching hooks of the other controls), so every variant works with <code>cube-input-text</code>,
+      <code>cube-textarea</code>, <code>cube-password</code>, <code>cube-input-mask</code>, <code>cube-input-number</code> and <code>cube-select</code>. Link
+      the label through <code>inputId</code> + <code>for</code>.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Variants</h2>
+    <div class="row">
+      <cube-float-label variant="over">
+        <cube-input-text inputId="fl-over" />
+        <label for="fl-over">Over</label>
+      </cube-float-label>
+      <cube-float-label variant="in">
+        <cube-input-text inputId="fl-in" />
+        <label for="fl-in">In</label>
+      </cube-float-label>
+      <cube-float-label variant="on">
+        <cube-input-text inputId="fl-on" />
+        <label for="fl-on">On</label>
+      </cube-float-label>
+    </div>
+
+    <h3>Prefilled, filled variant and invalid</h3>
+    <div class="row">
+      <cube-float-label variant="on">
+        <cube-input-text inputId="fl-prefilled" [formControl]="prefilled" />
+        <label for="fl-prefilled">Prefilled</label>
+      </cube-float-label>
+      <cube-float-label variant="in">
+        <cube-input-text inputId="fl-filled" variant="filled" />
+        <label for="fl-filled">Filled variant</label>
+      </cube-float-label>
+      <cube-float-label variant="on">
+        <cube-input-text inputId="fl-invalid" [invalid]="true" />
+        <label for="fl-invalid">Invalid</label>
+      </cube-float-label>
+      <cube-float-label variant="on">
+        <cube-input-text inputId="fl-disabled" [disabled]="true" />
+        <label for="fl-disabled">Disabled</label>
+      </cube-float-label>
+    </div>
+
+    <h3>Other library controls</h3>
+    <p class="hint">
+      Every text-like control exposes a "has a value" class (<code>cube-textarea--filled</code>, <code>cube-input-number--has-value</code> ...); give
+      <code>cube-select</code> a placeholder (a single space works) so the label can take its place.
+    </p>
+    <div class="row">
+      <cube-float-label variant="over">
+        <cube-textarea inputId="fl-1" />
+        <label for="fl-1">cube-textarea</label>
+      </cube-float-label>
+      <cube-float-label variant="on">
+        <cube-select [options]="roles" placeholder=" " inputId="fl-2" />
+        <label for="fl-2">cube-select</label>
+      </cube-float-label>
+      <cube-float-label variant="in">
+        <cube-select [options]="roles" placeholder=" " [clearable]="true" inputId="fl-3" />
+        <label for="fl-3">cube-select (in)</label>
+      </cube-float-label>
+      <cube-float-label variant="in">
+        <cube-password inputId="fl-5" [feedback]="false" />
+        <label for="fl-5">cube-password</label>
+      </cube-float-label>
+      <cube-float-label variant="in">
+        <cube-input-mask inputId="fl-6" mask="(999) 999-9999" />
+        <label for="fl-6">cube-input-mask</label>
+      </cube-float-label>
+      <cube-float-label variant="in">
+        <cube-input-number inputId="fl-7" />
+        <label for="fl-7">cube-input-number</label>
+      </cube-float-label>
+      <cube-float-label variant="over">
+        <cube-input-text inputId="fl-8" icon="search" />
+        <label for="fl-8">With an icon</label>
+      </cube-float-label>
+    </div>
+
+    <h3>Fixed</h3>
+    <p class="hint">
+      <code>variant="fixed"</code> keeps the label small inside the top of the field, so it never moves and a placeholder stays visible. It takes the focus
+      colour while focused and the invalid or disabled colour when the field has that state.
+    </p>
+    <div class="row">
+      <cube-float-label variant="fixed">
+        <cube-input-text inputId="fl-fixed-name" placeholder="Placeholder stays" />
+        <label for="fl-fixed-name">Name</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed">
+        <cube-input-text inputId="fl-fixed-prefilled" [formControl]="prefilled" />
+        <label for="fl-fixed-prefilled">Prefilled</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed">
+        <cube-input-text inputId="fl-fixed-filled" variant="filled" />
+        <label for="fl-fixed-filled">Filled variant</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed">
+        <cube-input-text inputId="fl-fixed-invalid" [invalid]="true" />
+        <label for="fl-fixed-invalid">Invalid</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed">
+        <cube-input-text inputId="fl-fixed-locked" [formControl]="lockedControl" />
+        <label for="fl-fixed-locked">Disabled via control</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed">
+        <cube-select [options]="roles" placeholder="Pick a role" inputId="fl-fixed-role" />
+        <label for="fl-fixed-role">cube-select</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed">
+        <cube-textarea inputId="fl-fixed-notes" [rows]="3" />
+        <label for="fl-fixed-notes">Textarea</label>
+      </cube-float-label>
+    </div>
+    <cube-float-label variant="fixed" [block]="true">
+      <cube-input-text inputId="fl-fixed-block" [block]="true" />
+      <label for="fl-fixed-block">Full width</label>
+    </cube-float-label>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched; invalid fields colour their floating label.</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-float-label variant="on" [block]="true">
+        <cube-input-text inputId="form-name" formControlName="name" [block]="true" />
+        <label for="form-name">Name *</label>
+      </cube-float-label>
+      <cube-float-label variant="on" [block]="true">
+        <cube-input-text inputId="form-email" type="email" formControlName="email" [block]="true" />
+        <label for="form-email">Email *</label>
+      </cube-float-label>
+      <cube-float-label variant="on" [block]="true">
+        <cube-select [options]="roles" placeholder=" " formControlName="role" [block]="true" inputId="fl-4" />
+        <label for="fl-4">Role *</label>
+      </cube-float-label>
+      <cube-float-label variant="fixed" [block]="true">
+        <cube-textarea inputId="form-notes" formControlName="notes" [block]="true" />
+        <label for="form-notes">Notes</label>
+      </cube-float-label>
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

@@ -1,0 +1,83 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Signals</h1>
+    <p>
+      A feature store built on Angular signals only, without a state library. The URL holds filter, sort and page, the server the rows, and the store only what
+      the server does not know yet: the statuses still being saved.
+    </p>
+  </header>
+
+  <cube-toast key="orders" />
+
+  <section class="card">
+    <h2>Orders</h2>
+    <div class="row">
+      <cube-select-button ariaLabel="Filter by status" [options]="statusOptions" [ngModel]="store.query().status" (ngModelChange)="store.setStatus($event)" />
+      <button cubeButton variant="ghost" (click)="store.reload()">Reload</button>
+      <cube-orders-server-switch />
+    </div>
+
+    @if (store.loadFailed()) {
+      <div class="row" style="align-items: center" role="alert">
+        <p class="hint">Orders could not be loaded (reference {{ store.loadErrorReference() }}). The rows below are the last ones that loaded.</p>
+        <button cubeButton size="sm" (click)="store.reload()">Try again</button>
+      </div>
+    }
+
+    <cube-table
+      [value]="store.orders()"
+      [columns]="columns"
+      dataKey="id"
+      emptyMessage="No orders found."
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      [totalRecords]="store.total()"
+      [loading]="store.loading()"
+      [paginator]="true"
+      [rows]="pageSize"
+      [first]="store.query().first"
+      [sortField]="store.query().sortField"
+      [sortOrder]="store.query().sortOrder"
+      [showCurrentPageReport]="true"
+      (lazyLoad)="store.onTableChange($event)">
+      <ng-template cubeTableCell="status" [cubeTableCellOf]="store.orders()" let-row="row">
+        <div class="row" style="align-items: center">
+          <span>{{ row.status }}</span>
+          @if (row.status === "open") {
+            <button cubeButton size="sm" variant="primary" [disabled]="store.isSaving(row.id)" (click)="store.updateStatus(row, 'shipped')">Ship</button>
+            <button cubeButton size="sm" variant="danger" [disabled]="store.isSaving(row.id)" (click)="store.updateStatus(row, 'cancelled')">Cancel</button>
+          } @else {
+            <button cubeButton size="sm" variant="ghost" [disabled]="store.isSaving(row.id)" (click)="store.updateStatus(row, 'open')">Reopen</button>
+          }
+        </div>
+      </ng-template>
+    </cube-table>
+
+    <p class="hint">
+      Filter, sort or page, then reload the browser or press back: the list follows the URL. A status changes at once and is saved in the background. Turn on
+      <code>Server down</code> and change one to see it roll back, or reload to see the error state.
+    </p>
+  </section>
+
+  <cube-orders-log />
+
+  <section class="card">
+    <h2>Live state</h2>
+    <pre class="output">{{ liveState() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>How this store works</h2>
+    <ul>
+      <li><strong>URL:</strong> filter, sort and page. A reload, a shared link and the back button restore the list.</li>
+      <li>
+        <strong>Server:</strong> the rows, loaded through <code>httpResource</code>. Its request is derived from the URL, and outdated requests are cancelled.
+      </li>
+      <li>
+        <strong>Store:</strong> what the server does not know yet. Statuses being saved are kept apart and applied on top of the rows, so a response during a
+        save cannot undo them and a failed save only has to drop them.
+      </li>
+      <li><strong>Good fit:</strong> most features. No dependency, and everything used here is part of Angular.</li>
+    </ul>
+  </section>
+</div>

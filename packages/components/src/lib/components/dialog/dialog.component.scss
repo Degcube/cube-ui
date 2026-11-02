@@ -1,0 +1,163 @@
+// Dialog. A native <dialog> (top layer, focus trap, ::backdrop) reset to a transparent, borderless box so that clicks
+// on the backdrop are the only clicks targeting it; the visible panel inside reads `--cube-dialog-*` tokens and falls
+// back to the `--cube-overlay-*` layer. Header, body and footer carry their own padding so the body can scroll alone.
+@use "../../../../styles/mixins" as cube;
+
+// Keep in sync with LEAVE_DURATION in dialog.component.ts.
+$leave-duration: 150ms;
+$enter-duration: 180ms;
+
+.cube-dialog {
+  display: contents;
+
+  &__dialog {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: cube.token(dialog, width, 32rem);
+    max-width: calc(100vw - 2 * #{cube.token(dialog, viewport-margin, 1rem)});
+    max-height: calc(100vh - 2 * #{cube.token(dialog, viewport-margin, 1rem)});
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: cube.token(dialog, color, var(--cube-text));
+    font-family: cube.token(dialog, font-family, var(--cube-font-family));
+    font-size: cube.token(dialog, font-size, var(--cube-font-size));
+    overflow: visible;
+    z-index: cube.token(dialog, z-index, var(--cube-z-overlay));
+
+    &::backdrop {
+      background: cube.token(dialog, backdrop, var(--cube-overlay-backdrop));
+      animation: cube-dialog-backdrop-in $enter-duration ease-out both;
+    }
+  }
+
+  &--top &__dialog {
+    margin-top: cube.token(dialog, top-offset, 10vh);
+    margin-bottom: auto;
+  }
+
+  &--leaving &__dialog::backdrop {
+    animation: cube-dialog-backdrop-out $leave-duration ease-in both;
+  }
+
+  &__panel {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+    border: 1px solid cube.token(dialog, border, var(--cube-overlay-border));
+    border-radius: cube.token(dialog, radius, var(--cube-radius-lg));
+    background: cube.token(dialog, bg, var(--cube-overlay-bg));
+    box-shadow: cube.token(dialog, shadow, var(--cube-overlay-shadow));
+    outline: 0;
+    animation: cube-dialog-in $enter-duration ease-out both;
+  }
+
+  &--leaving &__panel {
+    animation: cube-dialog-out $leave-duration ease-in both;
+    pointer-events: none;
+  }
+
+  &__header {
+    flex: none;
+    padding: cube.token(dialog, header-padding, 1.25em 1.5em 0);
+  }
+
+  &__title {
+    @include cube.dialog-title(dialog, title, 1.15em);
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: cube.token(dialog, body-padding, 1.25em 1.5em);
+    line-height: cube.token(dialog, body-line-height, 1.5);
+    overflow: auto;
+    // A long body scrolls on its own and must not hand the wheel over to the page behind the dialog.
+    overscroll-behavior: contain;
+  }
+
+  &__footer {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: cube.token(dialog, footer-justify, flex-end);
+    gap: cube.token(dialog, footer-gap, 0.5em);
+    padding: cube.token(dialog, footer-padding, 0 1.5em 1.25em);
+  }
+
+  // Keep the first block clear of the close button.
+  &--closable &__header,
+  &--closable &__body:first-child {
+    padding-right: cube.token(dialog, close-clearance, 3.25em);
+  }
+
+  &__close {
+    position: absolute;
+    top: cube.token(dialog, close-offset, 0.85em);
+    right: cube.token(dialog, close-offset, 0.85em);
+    @include cube.dismiss-button(dialog, 0.25em, $hover: ":hover:not(:disabled)");
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+}
+
+@keyframes cube-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cube-dialog-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes cube-dialog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cube-dialog-backdrop-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+// Reduced motion: keep a near-instant fade (so the leave animation still ends), drop the movement.
+@media (prefers-reduced-motion: reduce) {
+  .cube-dialog__panel,
+  .cube-dialog__dialog::backdrop,
+  .cube-dialog--leaving .cube-dialog__panel,
+  .cube-dialog--leaving .cube-dialog__dialog::backdrop {
+    animation-duration: 1ms;
+  }
+}

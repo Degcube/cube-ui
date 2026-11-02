@@ -1,0 +1,63 @@
+// Knob. Reads `--cube-knob-*` tokens first, then the base palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-knob {
+  display: inline-flex;
+  font-family: cube.token(knob, font-family, var(--cube-font-family));
+  font-size: cube.token(knob, font-size, var(--cube-font-size));
+
+  &__dial {
+    display: block;
+    border-radius: 50%;
+    outline: 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: box-shadow var(--cube-transition);
+
+    &:focus-visible {
+      box-shadow: cube.token(knob, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &--dragging &__dial {
+    cursor: grabbing;
+  }
+
+  &__range {
+    fill: none;
+    stroke: cube.token(knob, range-color, var(--cube-text-10));
+    stroke-linecap: cube.token(knob, line-cap, round);
+  }
+
+  &__value {
+    fill: none;
+    stroke: cube.token(knob, value-color, var(--cube-primary));
+    stroke-linecap: cube.token(knob, line-cap, round);
+    transition: stroke var(--cube-transition);
+  }
+
+  &__text {
+    fill: cube.token(knob, text-color, var(--cube-text));
+    font-size: cube.token(knob, text-size, 20px);
+    font-weight: cube.token(knob, text-weight, var(--cube-font-weight));
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &--invalid &__value {
+    stroke: cube.token(knob, invalid-color, var(--cube-danger));
+  }
+
+  &--readonly &__dial {
+    cursor: default;
+  }
+
+  &--disabled {
+    opacity: cube.token(knob, disabled-opacity, 0.5);
+  }
+
+  &--disabled &__dial {
+    cursor: not-allowed;
+  }
+}

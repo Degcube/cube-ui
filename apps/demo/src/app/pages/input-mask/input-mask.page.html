@@ -1,0 +1,95 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Input Mask</h1>
+    <p>
+      Text input constrained to a fixed pattern. Mask characters: <code>9</code> digit, <code>a</code> letter, <code>*</code> letter or digit; everything else
+      is a literal, and <code>?</code> makes the rest of the mask optional. ControlValueAccessor for string values.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Masks</h2>
+    <p class="hint">Focus a field to see the mask; the model stays empty until at least one character is typed.</p>
+    <div class="row">
+      <cube-input-mask label="Phone" mask="(999) 999-9999" placeholder="(999) 999-9999" (complete)="onComplete($event)" />
+      <cube-input-mask label="Date" mask="99/99/9999" slotChar="mm/dd/yyyy" placeholder="mm/dd/yyyy" (complete)="onComplete($event)" />
+      <cube-input-mask label="Serial number" mask="a*-999-a999" placeholder="a*-999-a999" (complete)="onComplete($event)" />
+      <cube-input-mask
+        label="Phone with optional extension"
+        mask="(999) 999-9999? x99999"
+        placeholder="(999) 999-9999 x99999"
+        (complete)="onComplete($event)" />
+    </div>
+    @if (completed().length) {
+      <p class="hint">Completed: {{ completed().join(", ") }}</p>
+    }
+
+    <h3>Value handling</h3>
+    <p class="hint">
+      Initial values may be masked or raw. With <code>unmask</code> the model holds only the typed characters; <code>autoClear</code> (default on) empties an
+      incomplete field on blur.
+    </p>
+    <div class="row">
+      <cube-input-mask label="Prefilled from raw digits" mask="(999) 999-9999" [formControl]="prefilled" />
+      <cube-input-mask label="Unmasked model" mask="(999) 999-9999" [unmask]="true" [formControl]="unmasked" />
+      <cube-input-mask label="Keeps partial input" mask="(999) 999-9999" [autoClear]="false" placeholder="Type 3 digits and blur" />
+      <cube-input-mask label="Keeps the buffer" mask="(999) 999-9999" [keepBuffer]="true" placeholder="Slot characters stay on blur" />
+      <cube-input-mask label="Clear button" mask="99/99/9999" [clearable]="true" placeholder="Type, then clear" />
+      <cube-input-mask label="Custom letters (characterPattern)" mask="aaa-999" [characterPattern]="umlauts" placeholder="Umlauts allowed" />
+    </div>
+    <pre class="output">unmasked: {{ unmasked.value | json }}</pre>
+    <p class="hint">
+      Escape restores the value the field had on focus (and only swallows the key when there was something to restore); Enter commits the buffer before the form
+      submits.
+    </p>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-input-mask label="Small" mask="99/99/9999" size="sm" placeholder="size = sm" />
+      <cube-input-mask label="Medium" mask="99/99/9999" size="md" placeholder="size = md" />
+      <cube-input-mask label="Large" mask="99/99/9999" size="lg" placeholder="size = lg" />
+      <cube-input-mask label="Filled" mask="99/99/9999" variant="filled" placeholder="variant = filled" />
+    </div>
+
+    <h3>Labelling and attributes</h3>
+    <p class="hint"><code>inputId</code> links an external <code>&lt;label for&gt;</code>, <code>ariaLabel</code> names a field without a visible label.</p>
+    <div class="row">
+      <div class="stack">
+        <label for="mask-external">External label</label>
+        <cube-input-mask inputId="mask-external" name="phone" mask="(999) 999-9999" placeholder="inputId = mask-external" />
+      </div>
+      <cube-input-mask ariaLabel="Postal code" mask="99999" placeholder="ariaLabel only" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-input-mask label="Invalid" mask="99999" [invalid]="true" placeholder="Forced invalid" />
+      <cube-input-mask label="Read only" mask="(999) 999-9999" [readonly]="true" [formControl]="prefilled" />
+      <cube-input-mask label="Disabled" mask="(999) 999-9999" [disabled]="true" placeholder="Can't touch this" />
+      <cube-input-mask label="Disabled via control" mask="(999) 999-9999" [formControl]="lockedControl" />
+    </div>
+
+    <h3>Block</h3>
+    <cube-input-mask label="Full width" mask="9999 9999 9999 9999" placeholder="Card number" [block]="true" />
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation. The SSN stores the unmasked digits.</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-input-mask label="Phone *" mask="(999) 999-9999" formControlName="phone" placeholder="(555) 555-5555" [block]="true" />
+      <cube-input-mask label="Birthday" mask="99/99/9999" slotChar="mm/dd/yyyy" formControlName="birthday" placeholder="mm/dd/yyyy" [block]="true" />
+      <cube-input-mask label="SSN * (unmasked)" mask="999-99-9999" [unmask]="true" formControlName="ssn" placeholder="999-99-9999" [block]="true" />
+      <cube-input-mask label="ZIP (+4 optional)" mask="99999?-9999" formControlName="zip" placeholder="99999-9999" [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

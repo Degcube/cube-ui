@@ -1,0 +1,10 @@
+//   @use "@cube-ui/components/styles" as cube;
+//   @include cube.theme();                          // default dark theme on :root
+//   @include cube.theme(cube.$light);               // light theme on :root
+//   @include cube.theme($overrides: ("primary": #ff5a5f));
+//
+// Prefer `theme.scss` (or the prebuilt `theme.css`) when you just want the defaults.
+@forward "tokens" show $dark, $light;
+@forward "mixins" show theme, emit-tokens, token, overlay-panel, filter-box, control-root, clear-button, dismiss-button, dialog-title, visually-hidden,
+  dropdown-control, value-chip, overlay-surface, panel-header, toggle-all, option-group, option-row, option-empty, tree-item-row, tree-item-parts,
+  check-control-root, check-control, text-field, text-field-size, text-field-filled, text-field-invalid, text-field-modifiers;

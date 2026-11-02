@@ -1,0 +1,39 @@
+<dialog
+  #dialog
+  tabindex="0"
+  class="cube-dialog__dialog"
+  [attr.role]="role()"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-labelledby]="labelledBy()"
+  [attr.aria-describedby]="ariaDescribedBy()"
+  [style.--cube-dialog-width]="width()"
+  (cancel)="onCancel($event)"
+  (keydown.escape)="onEscape($event)"
+  (close)="onNativeClose()"
+  (pointerdown)="onPointerDown($event)"
+  (click)="onBackdropClick($event)">
+  <div class="cube-dialog__panel" tabindex="-1" (animationend)="onAnimationEnd($event)">
+    @if (headerTemplate(); as template) {
+      <div class="cube-dialog__header" [id]="headerId">
+        <ng-container *ngTemplateOutlet="template; context: templateContext" />
+      </div>
+    } @else if (header(); as header) {
+      <div class="cube-dialog__header">
+        <h2 class="cube-dialog__title" [id]="headerId">{{ header }}</h2>
+      </div>
+    }
+    <div class="cube-dialog__body">
+      <ng-content />
+    </div>
+    @if (footerTemplate(); as template) {
+      <div class="cube-dialog__footer">
+        <ng-container *ngTemplateOutlet="template; context: templateContext" />
+      </div>
+    }
+    @if (closable()) {
+      <button class="cube-dialog__close" type="button" [attr.aria-label]="closeLabel()" [disabled]="blocked()" (click)="close()">
+        <cube-icon name="x" />
+      </button>
+    }
+  </div>
+</dialog>

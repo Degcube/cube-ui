@@ -1,0 +1,56 @@
+// Confirm dialog: the content of a `cube-dialog` (icon beside header + message, buttons in the dialog footer).
+// Reads `--cube-confirm-dialog-*` tokens; the frame itself is styled by dialog.component.scss (`--cube-dialog-*`).
+@use "../../../../styles/mixins" as cube;
+
+.cube-confirm-dialog {
+  --cube-dialog-width: #{cube.token(confirm-dialog, width, 28rem)};
+  --cube-confirm-dialog-accent: #{cube.token(confirm-dialog, icon-color, var(--cube-text-50))};
+
+  display: contents;
+
+  &--info {
+    --cube-confirm-dialog-accent: #{cube.token(confirm-dialog, info-color, var(--cube-info))};
+  }
+
+  &--warn {
+    --cube-confirm-dialog-accent: #{cube.token(confirm-dialog, warn-color, var(--cube-warning))};
+  }
+
+  &--danger {
+    --cube-confirm-dialog-accent: #{cube.token(confirm-dialog, danger-color, var(--cube-danger))};
+  }
+
+  &__body {
+    display: flex;
+    align-items: flex-start;
+    gap: cube.token(confirm-dialog, body-gap, 1em);
+  }
+
+  &__icon {
+    flex: none;
+    margin-top: 0.05em;
+    font-size: cube.token(confirm-dialog, icon-size, 1.75em);
+    color: var(--cube-confirm-dialog-accent);
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: cube.token(confirm-dialog, content-gap, 0.4em);
+    // Aligns the header with the optical centre of the icon.
+    padding-top: 0.25em;
+  }
+
+  &__header {
+    @include cube.dialog-title(confirm-dialog, header, 1.1em);
+  }
+
+  &__message {
+    margin: 0;
+    color: cube.token(confirm-dialog, message-color, var(--cube-text-75));
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}

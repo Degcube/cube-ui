@@ -1,0 +1,127 @@
+@if (label()) {
+  <label class="cube-multi-select__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-multi-select__control">
+  <button
+    #trigger
+    type="button"
+    class="cube-multi-select__trigger"
+    role="combobox"
+    [id]="resolvedId()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabelledBy() || null"
+    [attr.aria-expanded]="overlay.open()"
+    [attr.aria-controls]="id + '-listbox'"
+    [attr.aria-activedescendant]="view.navigator.activeId()"
+    [attr.aria-invalid]="isInvalid || null"
+    aria-haspopup="listbox"
+    (click)="toggle()"
+    (keydown)="onKeydown($event)"
+    (blur)="onBlur($event)">
+    @if (display() === "chip" && selectedOptions().length > 0 && !showCountLabel()) {
+      <span class="cube-multi-select__chips">
+        @for (option of selectedOptions(); track option.value) {
+          <span class="cube-multi-select__chip">
+            @if (option.icon; as icon) {
+              <cube-icon class="cube-multi-select__chip-icon" [name]="icon" />
+            }
+            <span class="cube-multi-select__chip-label">{{ option.label }}</span>
+            @if (!isDisabled()) {
+              <!-- Not a <button>: the trigger is already a button and interactive content must not nest. Keyboard users remove values with Backspace. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+              <span class="cube-multi-select__chip-remove" role="button" [attr.aria-label]="'Remove ' + option.label" (click)="removeChip($event, option)">
+                <cube-icon name="x" />
+              </span>
+            }
+          </span>
+        }
+      </span>
+    } @else {
+      <span class="cube-multi-select__value" [class.cube-multi-select__value--placeholder]="!displayText()">{{ displayText() || placeholder() }}</span>
+    }
+    <cube-icon class="cube-multi-select__chevron" name="chevron-down" />
+  </button>
+  @if (clearable() && selectedOptions().length > 0 && !isDisabled()) {
+    <button type="button" class="cube-multi-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+      <cube-icon name="x" />
+    </button>
+  }
+</div>
+
+@if (overlay.open()) {
+  <div #panel class="cube-multi-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()">
+    @if (filter() || showToggleAll()) {
+      <div class="cube-multi-select__header">
+        @if (showToggleAll()) {
+          <!-- Pointer shortcut for Ctrl+A; kept out of the tab order because focus stays on the trigger / filter input (combobox pattern). -->
+          <button
+            type="button"
+            class="cube-multi-select__toggle-all"
+            role="checkbox"
+            tabindex="-1"
+            [attr.aria-checked]="selectAll()"
+            [attr.aria-label]="selectAllLabel()"
+            [disabled]="view.visibleOptions().length === 0"
+            (click)="toggleAll()">
+            <cube-check-indicator [checked]="selectAll() === 'true'" [partial]="selectAll() === 'mixed'" />
+            <span class="cube-multi-select__toggle-all-label">{{ selectAllLabel() }}</span>
+          </button>
+        }
+        @if (filter()) {
+          <div class="cube-multi-select__filter">
+            <cube-icon name="search" />
+            <input
+              #filterInput
+              type="text"
+              class="cube-multi-select__filter-input"
+              role="combobox"
+              aria-haspopup="listbox"
+              aria-expanded="true"
+              [attr.aria-controls]="id + '-listbox'"
+              [attr.aria-activedescendant]="view.navigator.activeId()"
+              [placeholder]="filterPlaceholder()"
+              [value]="view.filterText()"
+              autocomplete="off"
+              (input)="view.onFilterInput($event)"
+              (keydown)="onKeydown($event)"
+              (blur)="onBlur($event)" />
+          </div>
+        }
+      </div>
+    }
+    <div class="cube-multi-select__list" role="listbox" aria-multiselectable="true" [id]="id + '-listbox'">
+      @for (group of view.visibleGroups(); track $index; let groupIndex = $index) {
+        @if (group.label !== null) {
+          <div class="cube-multi-select__group" role="presentation" [id]="view.groupId(groupIndex)">{{ group.label }}</div>
+        }
+        <div [attr.role]="group.label !== null ? 'group' : 'presentation'" [attr.aria-labelledby]="group.label !== null ? view.groupId(groupIndex) : null">
+          @for (item of group.items; track item.option.value) {
+            <!-- Keyboard interaction follows the ARIA combobox pattern: focus stays on the trigger and options are reached via aria-activedescendant. -->
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+            <div
+              #optionEl
+              class="cube-multi-select__option"
+              role="option"
+              [id]="view.navigator.optionId(item.index)"
+              [class.cube-multi-select__option--active]="item.index === view.navigator.active()"
+              [class.cube-multi-select__option--selected]="view.isSelected(item.option)"
+              [class.cube-multi-select__option--disabled]="isOptionDisabled(item.option)"
+              [attr.aria-selected]="view.isSelected(item.option)"
+              [attr.aria-disabled]="isOptionDisabled(item.option) || null"
+              (pointerenter)="view.navigator.hover(item.index, isOptionDisabled(item.option))"
+              (click)="toggleOption(item.option)">
+              <cube-check-indicator [checked]="view.isSelected(item.option)" />
+              @if (item.option.icon; as icon) {
+                <cube-icon class="cube-multi-select__option-icon" [name]="icon" />
+              }
+              <span class="cube-multi-select__option-label">{{ item.option.label }}</span>
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="cube-multi-select__empty">{{ view.hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,102 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Input Number</h1>
+    <p>
+      Numeric ControlValueAccessor for <code>number | null</code>. Formats with <code>Intl.NumberFormat</code> in any locale, parses what you type and
+      re-formats on blur. Arrow keys step, spin buttons repeat while held. <code>min</code>/<code>max</code> are enforced on blur, Enter and the step buttons
+      only, so an out-of-range value stays visible (and invalid) while typing.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-input-number label="Plain" placeholder="Any number" />
+      <cube-input-number label="Range 0-100, step 5" [min]="0" [max]="100" [step]="5" />
+      <cube-input-number label="No grouping" [useGrouping]="false" />
+      <cube-input-number label="Clearable" [clearable]="true" [formControl]="clearableControl" />
+      <cube-input-number label="Not empty (allowEmpty = false)" [allowEmpty]="false" [min]="0" />
+    </div>
+    <p class="hint">Type 250 into the range field: the model holds 250 until you leave the field, then it is clamped to 100.</p>
+
+    <h3>Spin buttons</h3>
+    <div class="row">
+      <cube-input-number label="Stacked" [showButtons]="true" />
+      <cube-input-number label="Horizontal" [showButtons]="true" buttonLayout="horizontal" />
+      <cube-input-number label="Vertical" [showButtons]="true" buttonLayout="vertical" />
+      <cube-input-number label="Custom icons" [showButtons]="true" buttonLayout="horizontal" incrementButtonIcon="arrow-up" decrementButtonIcon="arrow-down" />
+    </div>
+
+    <h3>Formatting</h3>
+    <div class="row">
+      <cube-input-number label="Currency (USD)" mode="currency" currency="USD" locale="en-US" />
+      <cube-input-number label="Currency (EUR, de-DE)" mode="currency" currency="EUR" locale="de-DE" />
+      <cube-input-number label="Currency code (JPY, ja-JP)" mode="currency" currency="JPY" currencyDisplay="code" locale="ja-JP" />
+      <cube-input-number label="Fraction digits 2-2" [minFractionDigits]="2" [maxFractionDigits]="2" />
+      <cube-input-number label="Prefix" prefix="~" />
+      <cube-input-number label="Suffix" suffix=" kg" />
+      <cube-input-number label="Locale (ar-EG)" locale="ar-EG" />
+      <cube-input-number label="Plain (format = false)" [format]="false" suffix=" px" />
+      <cube-input-number label="Rounding: floor, 2 digits" [maxFractionDigits]="2" roundingMode="floor" placeholder="1.019 becomes 1.01" />
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-input-number label="Small" size="sm" [showButtons]="true" />
+      <cube-input-number label="Medium" size="md" [showButtons]="true" />
+      <cube-input-number label="Large" size="lg" [showButtons]="true" />
+      <cube-input-number label="Filled" variant="filled" [showButtons]="true" />
+    </div>
+
+    <h3>Labelling and attributes</h3>
+    <p class="hint"><code>inputId</code> links an external <code>&lt;label for&gt;</code>, <code>ariaLabel</code> names a field without a visible label.</p>
+    <div class="row">
+      <div class="stack">
+        <label for="number-external">External label</label>
+        <cube-input-number inputId="number-external" name="quantity" placeholder="inputId = number-external" />
+      </div>
+      <cube-input-number ariaLabel="Quantity" placeholder="ariaLabel only" />
+      <cube-input-number label="Max 6 characters" [maxlength]="6" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-input-number label="Readonly" [readonly]="true" [showButtons]="true" />
+      <cube-input-number label="Invalid" [invalid]="true" />
+      <cube-input-number label="Disabled" [disabled]="true" />
+      <cube-input-number label="Disabled via control" [formControl]="lockedControl" [showButtons]="true" />
+    </div>
+
+    <h3>Block</h3>
+    <cube-input-number label="Full width" [block]="true" [showButtons]="true" buttonLayout="horizontal" />
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation (<code>required</code>, <code>min</code>/<code>max</code> validators).</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-input-number label="Quantity * (1-99)" formControlName="quantity" [min]="1" [max]="99" [showButtons]="true" [block]="true" />
+      <cube-input-number label="Price *" formControlName="price" mode="currency" currency="EUR" locale="de-DE" [min]="0" [block]="true" />
+      <cube-input-number label="Discount (max 50)" formControlName="discount" suffix=" %" [min]="0" [step]="5" [clearable]="true" [block]="true" />
+      <cube-input-number
+        label="Weight"
+        formControlName="weight"
+        suffix=" kg"
+        [min]="0"
+        [step]="0.25"
+        [minFractionDigits]="2"
+        [showButtons]="true"
+        buttonLayout="horizontal"
+        [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

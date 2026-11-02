@@ -1,0 +1,29 @@
+// Check indicator: shared box used by option lists and trees. Reads `--cube-check-indicator-*` tokens, then the palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-check-indicator {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: cube.token(check-indicator, size, 1.15em);
+  height: cube.token(check-indicator, size, 1.15em);
+  border: 1px solid cube.token(check-indicator, border, var(--cube-border-hover));
+  border-radius: cube.token(check-indicator, radius, calc(var(--cube-radius) - 2px));
+  background: cube.token(check-indicator, bg, var(--cube-surface));
+  color: cube.token(check-indicator, checked-color, var(--cube-primary-contrast));
+  transition:
+    background var(--cube-transition),
+    border-color var(--cube-transition);
+
+  .cube-icon {
+    font-size: 0.85em;
+  }
+
+  &--checked,
+  &--partial {
+    border-color: cube.token(check-indicator, checked-bg, var(--cube-primary));
+    background: cube.token(check-indicator, checked-bg, var(--cube-primary));
+  }
+}

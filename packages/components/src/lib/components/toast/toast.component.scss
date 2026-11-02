@@ -1,0 +1,210 @@
+// Toast stack. The container floats in the top layer (cubeOverlayPanel) at the chosen corner; each toast reads
+// `--cube-toast-*` tokens, then the `--cube-overlay-*` layer, and `--cube-toast-<severity>-color` for the accent.
+// Toasts slide in from the edge they are anchored to (`--cube-toast-enter-from`, set per position) and fade out.
+@use "../../../../styles/mixins" as cube;
+
+// Keep in sync with LEAVE_DURATION in toast.component.ts.
+$leave-duration: 200ms;
+
+.cube-toast {
+  display: contents;
+
+  &__container {
+    @include cube.overlay-panel;
+
+    --cube-toast-enter-from: translateY(-0.5rem);
+    --cube-toast-leave-to: translateX(1rem);
+
+    z-index: cube.token(toast, z-index, var(--cube-z-overlay));
+    display: flex;
+    flex-direction: column;
+    gap: cube.token(toast, gap, 0.5rem);
+    width: cube.token(toast, width, 22rem);
+    max-width: calc(100vw - 2 * #{cube.token(toast, offset, 1.25rem)});
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: cube.token(toast, font-family, var(--cube-font-family));
+    font-size: cube.token(toast, font-size, var(--cube-font-size));
+    // The container covers a corner even when empty: let clicks fall through to the page.
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  &--top-right &__container,
+  &--top-left &__container,
+  &--top-center &__container {
+    top: cube.token(toast, offset, 1.25rem);
+  }
+
+  &--bottom-right &__container,
+  &--bottom-left &__container,
+  &--bottom-center &__container {
+    --cube-toast-enter-from: translateY(0.5rem);
+
+    bottom: cube.token(toast, offset, 1.25rem);
+    flex-direction: column-reverse;
+  }
+
+  &--top-right &__container,
+  &--bottom-right &__container {
+    --cube-toast-enter-from: translateX(1rem);
+    --cube-toast-leave-to: translateX(1rem);
+
+    right: cube.token(toast, offset, 1.25rem);
+  }
+
+  &--top-left &__container,
+  &--bottom-left &__container {
+    --cube-toast-enter-from: translateX(-1rem);
+    --cube-toast-leave-to: translateX(-1rem);
+
+    left: cube.token(toast, offset, 1.25rem);
+  }
+
+  &--top-center &__container,
+  &--bottom-center &__container {
+    --cube-toast-leave-to: scale(0.95);
+
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  &--center &__container {
+    --cube-toast-enter-from: scale(0.95);
+    --cube-toast-leave-to: scale(0.95);
+
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  &__item {
+    --cube-toast-accent: #{cube.token(toast, info-color, var(--cube-info))};
+
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: cube.token(toast, item-gap, 0.65em);
+    padding: cube.token(toast, padding, 0.85em 1em);
+    border: 1px solid cube.token(toast, border, var(--cube-overlay-border));
+    border-left: cube.token(toast, accent-width, 3px) solid var(--cube-toast-accent);
+    border-radius: cube.token(toast, radius, var(--cube-overlay-radius));
+    background: cube.token(toast, bg, var(--cube-overlay-bg));
+    color: cube.token(toast, color, var(--cube-text));
+    box-shadow: cube.token(toast, shadow, var(--cube-overlay-shadow));
+    pointer-events: auto;
+    animation: cube-toast-in cube.token(toast, enter-duration, 200ms) ease-out both;
+
+    &--leaving {
+      animation: cube-toast-out $leave-duration ease-in both;
+      pointer-events: none;
+    }
+
+    &--success {
+      --cube-toast-accent: #{cube.token(toast, success-color, var(--cube-success))};
+    }
+
+    &--warn {
+      --cube-toast-accent: #{cube.token(toast, warn-color, var(--cube-warning))};
+    }
+
+    &--error {
+      --cube-toast-accent: #{cube.token(toast, error-color, var(--cube-danger))};
+    }
+
+    &--secondary {
+      --cube-toast-accent: #{cube.token(toast, secondary-color, var(--cube-text-50))};
+    }
+
+    &--contrast {
+      --cube-toast-accent: #{cube.token(toast, contrast-accent, var(--cube-bg))};
+
+      border-color: cube.token(toast, contrast-border, var(--cube-text));
+      background: cube.token(toast, contrast-bg, var(--cube-text));
+      color: cube.token(toast, contrast-color, var(--cube-bg));
+    }
+  }
+
+  &__icon {
+    flex: none;
+    margin-top: 0.1em;
+    font-size: cube.token(toast, icon-size, 1.25em);
+    color: var(--cube-toast-accent);
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: cube.token(toast, content-gap, 0.2em);
+    overflow-wrap: anywhere;
+  }
+
+  &__summary {
+    font-weight: cube.token(toast, summary-font-weight, 600);
+  }
+
+  &__detail {
+    color: cube.token(toast, detail-color, var(--cube-text-75));
+    font-size: cube.token(toast, detail-font-size, 0.93em);
+  }
+
+  &__item--contrast &__detail {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  &__close {
+    flex: none;
+    margin: -0.2em -0.35em -0.2em 0;
+    @include cube.dismiss-button(toast, 0.2em);
+  }
+
+  &__item--contrast &__close {
+    color: inherit;
+    opacity: 0.7;
+
+    &:hover {
+      background: transparent;
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes cube-toast-in {
+  from {
+    opacity: 0;
+    transform: var(--cube-toast-enter-from);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cube-toast-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: var(--cube-toast-leave-to);
+  }
+}
+
+// Reduced motion: keep the fade (so the leave animation still ends), drop the movement.
+@media (prefers-reduced-motion: reduce) {
+  .cube-toast__container {
+    --cube-toast-enter-from: none;
+    --cube-toast-leave-to: none;
+  }
+
+  .cube-toast__item,
+  .cube-toast__item--leaving {
+    animation-duration: 1ms;
+  }
+}

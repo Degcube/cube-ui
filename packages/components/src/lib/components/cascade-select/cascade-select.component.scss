@@ -1,0 +1,64 @@
+// CascadeSelect. Trigger reads `--cube-cascade-select-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-cascade-select-panel-*`/`--cube-cascade-select-option-*`, then the `--cube-overlay-*` layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-cascade-select {
+  @include cube.dropdown-control(cascade-select);
+
+  // Here `clear-offset` is the distance from the trigger padding, not the whole `right` offset as in `clear-button`.
+  &__clear {
+    right: calc(#{cube.token(cascade-select, padding, var(--cube-control-padding))} + #{cube.token(cascade-select, clear-offset, 1.5em)});
+  }
+
+  &__value-icon,
+  &__option-icon {
+    flex: none;
+    font-size: 1.1em;
+    color: cube.token(cascade-select, icon-color, currentcolor);
+  }
+
+  &__loader {
+    flex: none;
+    font-size: cube.token(cascade-select, chevron-size, 1.1em);
+    color: cube.token(cascade-select, loader-color, var(--cube-text-50));
+  }
+
+  // Every nesting level is a column inside one panel, so the sub-levels never need their own positioning.
+  &__panel {
+    @include cube.overlay-surface(cascade-select, $column: false);
+    // The overlay caps the height to the viewport; keep the content reachable instead of clipping it.
+    overflow-y: auto;
+  }
+
+  @include cube.option-list-parts(cascade-select, $template: true);
+
+  &__list {
+    box-sizing: border-box;
+    flex: none;
+    min-width: cube.token(cascade-select, list-min-width, 10em);
+
+    & + & {
+      margin-left: cube.token(cascade-select, list-gap, 0.35em);
+      padding-left: cube.token(cascade-select, list-gap, 0.35em);
+      border-left: 1px solid cube.token(cascade-select, list-border, var(--cube-border));
+    }
+  }
+
+  &__option {
+    @include cube.option-row(cascade-select);
+  }
+
+  &__option-arrow {
+    flex: none;
+    color: cube.token(cascade-select, option-arrow-color, var(--cube-text-50));
+  }
+
+  &__option-check {
+    flex: none;
+  }
+
+  &__empty {
+    @include cube.option-empty(cascade-select);
+    white-space: nowrap;
+  }
+}

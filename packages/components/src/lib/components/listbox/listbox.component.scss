@@ -1,0 +1,123 @@
+// Listbox. The box reads `--cube-listbox-*` tokens, then the semantic `--cube-control-*` layer;
+// options read `--cube-listbox-option-*`, then the base palette.
+@use "../../../../styles/mixins" as cube;
+
+.cube-listbox {
+  @include cube.control-root(listbox);
+
+  &__box {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: cube.token(listbox, padding, var(--cube-overlay-padding));
+    border: cube.token(listbox, border-width, 1px) solid cube.token(listbox, border, var(--cube-control-border));
+    border-radius: cube.token(listbox, radius, var(--cube-control-radius));
+    background: cube.token(listbox, bg, var(--cube-control-bg));
+    color: cube.token(listbox, color, var(--cube-control-color));
+    transition:
+      border-color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:hover {
+      border-color: cube.token(listbox, hover-border, var(--cube-control-hover-border));
+    }
+
+    &:focus-within {
+      border-color: cube.token(listbox, focus-border, var(--cube-control-focus-border));
+      box-shadow: cube.token(listbox, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &--invalid &__box {
+    border-color: cube.token(listbox, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--sm {
+    font-size: cube.token(listbox, font-size-sm, calc(var(--cube-font-size) - 1px));
+  }
+
+  &--lg {
+    font-size: cube.token(listbox, font-size-lg, calc(var(--cube-font-size) + 2px));
+  }
+
+  // The border only shows on focus / invalid.
+  &--variant-filled &__box {
+    border-color: cube.token(listbox, filled-border, transparent);
+    background: cube.token(listbox, filled-bg, var(--cube-surface-hover));
+
+    &:hover {
+      border-color: cube.token(listbox, filled-hover-border, transparent);
+    }
+
+    &:focus-within {
+      border-color: cube.token(listbox, focus-border, var(--cube-control-focus-border));
+      background: cube.token(listbox, filled-focus-bg, var(--cube-control-bg));
+    }
+  }
+
+  &--variant-filled.cube-listbox--invalid &__box {
+    border-color: cube.token(listbox, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--disabled &__box {
+    color: cube.token(listbox, disabled-color, var(--cube-control-disabled-color));
+    cursor: not-allowed;
+
+    &:hover {
+      border-color: cube.token(listbox, border, var(--cube-control-border));
+    }
+  }
+
+  &__header {
+    @include cube.panel-header(listbox);
+  }
+
+  &__toggle-all {
+    @include cube.toggle-all(listbox, $disabled-color: cube.token(listbox, disabled-color, var(--cube-control-disabled-color)));
+  }
+
+  &__filter {
+    @include cube.filter-box(listbox);
+  }
+
+  @include cube.option-list-parts(listbox);
+
+  &__list {
+    outline: 0;
+  }
+
+  &__group {
+    @include cube.option-group(listbox);
+  }
+
+  &__option {
+    @include cube.option-row(listbox);
+
+    &--selected {
+      background: cube.token(listbox, option-selected-bg, var(--cube-primary-soft));
+    }
+  }
+
+  // With checkboxes the box carries the state; the row only highlights on hover/keyboard.
+  &--checkbox &__option--selected:not(.cube-listbox__option--active) {
+    background: transparent;
+  }
+
+  &--disabled &__option {
+    color: cube.token(listbox, disabled-color, var(--cube-control-disabled-color));
+    cursor: not-allowed;
+  }
+
+  &--disabled &__list &__option--active {
+    background: transparent;
+  }
+
+  &__option-icon {
+    font-size: 1.1em;
+    color: cube.token(listbox, icon-color, currentcolor);
+  }
+
+  &__empty {
+    @include cube.option-empty(listbox);
+  }
+}

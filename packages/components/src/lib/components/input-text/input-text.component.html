@@ -1,0 +1,26 @@
+@if (label()) {
+  <label class="cube-input-text__label" [for]="resolvedId()">{{ label() }}</label>
+}
+<div class="cube-input-text__control">
+  <input
+    #field
+    class="cube-input-text__field"
+    [id]="resolvedId()"
+    [type]="type()"
+    [name]="name()"
+    [placeholder]="placeholder()"
+    [autocomplete]="autocomplete()"
+    [readonly]="readonly()"
+    [disabled]="isDisabled()"
+    [value]="value()"
+    [attr.maxlength]="maxlength()"
+    [attr.inputmode]="inputmode() || null"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabelledBy() || null"
+    [attr.aria-invalid]="isInvalid || null"
+    (input)="updateValue(field.value)"
+    (blur)="markTouched()" />
+  @if (icon(); as name) {
+    <cube-icon class="cube-input-text__icon" [name]="name" />
+  }
+</div>

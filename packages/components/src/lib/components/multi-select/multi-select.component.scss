@@ -1,0 +1,42 @@
+// MultiSelect. Trigger reads `--cube-multi-select-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-multi-select-panel-*`/`--cube-multi-select-option-*`, then the `--cube-overlay-*` layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-multi-select {
+  @include cube.dropdown-control(multi-select, $chips: true);
+
+  &__option-icon {
+    font-size: 1.1em;
+    color: cube.token(multi-select, icon-color, currentcolor);
+  }
+
+  &__panel {
+    @include cube.overlay-surface(multi-select);
+  }
+
+  &__header {
+    @include cube.panel-header(multi-select);
+  }
+
+  &__toggle-all {
+    @include cube.toggle-all(multi-select);
+  }
+
+  &__filter {
+    @include cube.filter-box(multi-select);
+  }
+
+  @include cube.option-list-parts(multi-select);
+
+  &__group {
+    @include cube.option-group(multi-select);
+  }
+
+  &__option {
+    @include cube.option-row(multi-select);
+  }
+
+  &__empty {
+    @include cube.option-empty(multi-select);
+  }
+}

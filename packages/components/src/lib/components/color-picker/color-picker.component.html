@@ -1,0 +1,93 @@
+@if (label()) {
+  @if (inline()) {
+    <span class="cube-color-picker__label" [id]="id + '-label'">{{ label() }}</span>
+  } @else {
+    <label class="cube-color-picker__label" [id]="id + '-label'" [for]="id + '-trigger'">{{ label() }}</label>
+  }
+}
+
+@if (!inline()) {
+  <button
+    #trigger
+    type="button"
+    class="cube-color-picker__trigger"
+    aria-haspopup="dialog"
+    [id]="id + '-trigger'"
+    [disabled]="isDisabled()"
+    [tabindex]="isDisabled() ? -1 : tabindex()"
+    [attr.aria-expanded]="overlay.open()"
+    [attr.aria-controls]="overlay.open() ? id + '-panel' : null"
+    [attr.aria-label]="triggerLabel()"
+    [attr.aria-invalid]="isInvalid || null"
+    (click)="toggle()"
+    (keydown)="onTriggerKeydown($event)">
+    <span class="cube-color-picker__swatch" [style.background-color]="cssColor()"></span>
+  </button>
+}
+
+@if (panelVisible()) {
+  <!-- Escape is handled on the panel; the two slider areas below handle their own arrow keys. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+  <div
+    #panel
+    class="cube-color-picker__panel"
+    [cubeOverlayPanel]="!inline()"
+    [id]="id + '-panel'"
+    [attr.role]="inline() ? 'group' : 'dialog'"
+    [attr.aria-labelledby]="label() ? id + '-label' : null"
+    [attr.aria-label]="panelLabel()"
+    [style]="inline() ? null : overlay.panelStyle()"
+    (keydown)="onPanelKeydown($event)">
+    <!-- Saturation (x) / brightness (y) square. One slider role carries both: valuenow is the saturation, valuetext names both. -->
+    <div
+      #colorArea
+      class="cube-color-picker__color"
+      role="slider"
+      aria-label="Saturation and brightness"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.tabindex]="isDisabled() ? -1 : 0"
+      [attr.aria-valuenow]="saturation()"
+      [attr.aria-valuetext]="colorValueText()"
+      [attr.aria-disabled]="isDisabled() || null"
+      [style.--cube-color-picker-hue]="hueColor()"
+      [cubePointerDrag]="!isDisabled()"
+      (dragStart)="onColorDragStart($event)"
+      (dragMove)="updateColorFromPointer($event)"
+      (dragEnd)="onDragEnd()"
+      (keydown)="onColorKeydown($event)">
+      <div class="cube-color-picker__color-handle" [style.left.%]="saturation()" [style.top.%]="100 - brightness()"></div>
+    </div>
+    <div
+      #hueBar
+      class="cube-color-picker__hue"
+      role="slider"
+      aria-label="Hue"
+      aria-valuemin="0"
+      aria-valuemax="360"
+      aria-orientation="horizontal"
+      [attr.tabindex]="isDisabled() ? -1 : 0"
+      [attr.aria-valuenow]="hue()"
+      [attr.aria-valuetext]="hue() + '°'"
+      [attr.aria-disabled]="isDisabled() || null"
+      [cubePointerDrag]="!isDisabled()"
+      (dragStart)="onHueDragStart($event)"
+      (dragMove)="updateHueFromPointer($event)"
+      (dragEnd)="onDragEnd()"
+      (keydown)="onHueKeydown($event)">
+      <div class="cube-color-picker__hue-handle" [style.left.%]="(hue() / 360) * 100"></div>
+    </div>
+    <div class="cube-color-picker__preview">
+      <span class="cube-color-picker__preview-swatch" [style.background-color]="cssColor()"></span>
+      <!-- A read-only input so the value can be selected and copied without focus leaving the component (which would close the overlay). -->
+      <input
+        class="cube-color-picker__value"
+        type="text"
+        readonly
+        aria-label="Colour value"
+        [value]="formattedValue()"
+        (focus)="selectValue($event)"
+        (mouseup)="selectValue($event)" />
+    </div>
+  </div>
+}

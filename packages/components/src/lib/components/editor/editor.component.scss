@@ -1,0 +1,265 @@
+// Editor. The frame reads `--cube-editor-*` tokens first, then the semantic `--cube-control-*` layer;
+// toolbar buttons read `--cube-editor-tool-*` and the link popover `--cube-editor-link-*` before the overlay layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-editor {
+  display: inline-flex;
+  flex-direction: column;
+  gap: cube.token(editor, gap, 0.35em);
+  width: cube.token(editor, width, 100%);
+  max-width: 100%;
+  font-family: cube.token(editor, font-family, var(--cube-font-family));
+  font-size: cube.token(editor, font-size, var(--cube-font-size));
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  &__label {
+    color: cube.token(editor, label-color, var(--cube-label-color));
+    font-size: cube.token(editor, label-font-size, var(--cube-label-font-size));
+    font-weight: cube.token(editor, label-font-weight, var(--cube-font-weight));
+  }
+
+  &__frame {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    border: cube.token(editor, border-width, 1px) solid cube.token(editor, border, var(--cube-control-border));
+    border-radius: cube.token(editor, radius, var(--cube-control-radius));
+    background: cube.token(editor, bg, var(--cube-control-bg));
+    color: cube.token(editor, color, var(--cube-control-color));
+    overflow: visible;
+    transition:
+      border-color var(--cube-transition),
+      box-shadow var(--cube-transition);
+  }
+
+  &:hover:not(.cube-editor--disabled, .cube-editor--readonly) &__frame {
+    border-color: cube.token(editor, hover-border, var(--cube-control-hover-border));
+  }
+
+  &--focused &__frame {
+    border-color: cube.token(editor, focus-border, var(--cube-control-focus-border));
+    box-shadow: cube.token(editor, focus-ring, var(--cube-focus-ring));
+  }
+
+  &--invalid &__frame {
+    border-color: cube.token(editor, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &--invalid.cube-editor--focused &__frame {
+    box-shadow: cube.token(editor, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+  }
+
+  &--disabled &__frame {
+    color: cube.token(editor, disabled-color, var(--cube-control-disabled-color));
+  }
+
+  &__toolbar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: cube.token(editor, toolbar-gap, 0.15em);
+    padding: cube.token(editor, toolbar-padding, 0.35em);
+    border-bottom: 1px solid cube.token(editor, toolbar-border, var(--cube-border));
+    background: cube.token(editor, toolbar-bg, transparent);
+  }
+
+  &__tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: cube.token(editor, tool-size, 2em);
+    height: cube.token(editor, tool-size, 2em);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: cube.token(editor, tool-radius, calc(var(--cube-radius) - 1px));
+    background: cube.token(editor, tool-bg, transparent);
+    color: cube.token(editor, tool-color, var(--cube-text-75));
+    font: inherit;
+    font-size: cube.token(editor, tool-icon-size, 1.1em);
+    outline: 0;
+    cursor: pointer;
+    transition:
+      background-color var(--cube-transition),
+      color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      background: cube.token(editor, tool-hover-bg, var(--cube-surface-hover));
+      color: cube.token(editor, tool-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(editor, focus-ring, var(--cube-focus-ring));
+    }
+
+    &--active {
+      background: cube.token(editor, tool-active-bg, var(--cube-primary-soft));
+      color: cube.token(editor, tool-active-color, var(--cube-primary));
+    }
+
+    &:disabled {
+      color: cube.token(editor, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  &__separator {
+    width: 1px;
+    height: 1.4em;
+    margin: 0 0.25em;
+    background: cube.token(editor, separator-color, var(--cube-border));
+  }
+
+  &__heading {
+    height: cube.token(editor, tool-size, 2em);
+    box-sizing: border-box;
+    padding: 0 0.5em;
+    border: 1px solid cube.token(editor, heading-border, var(--cube-control-border));
+    border-radius: cube.token(editor, tool-radius, calc(var(--cube-radius) - 1px));
+    background: cube.token(editor, heading-bg, var(--cube-control-bg));
+    color: cube.token(editor, heading-color, var(--cube-control-color));
+    font: inherit;
+    font-size: cube.token(editor, heading-font-size, calc(var(--cube-font-size) - 1px));
+    outline: 0;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: cube.token(editor, hover-border, var(--cube-control-hover-border));
+    }
+
+    &:focus-visible {
+      border-color: cube.token(editor, focus-border, var(--cube-control-focus-border));
+      box-shadow: cube.token(editor, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      color: cube.token(editor, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  &__link {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: cube.token(editor, link-z-index, var(--cube-z-overlay));
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    margin-top: 4px;
+    padding: cube.token(editor, link-padding, var(--cube-overlay-padding));
+    border: 1px solid cube.token(editor, link-border, var(--cube-overlay-border));
+    border-radius: cube.token(editor, link-radius, var(--cube-overlay-radius));
+    background: cube.token(editor, link-bg, var(--cube-overlay-bg));
+    box-shadow: cube.token(editor, link-shadow, var(--cube-overlay-shadow));
+  }
+
+  &__link-input {
+    width: cube.token(editor, link-width, 18em);
+    max-width: 60vw;
+    box-sizing: border-box;
+    padding: 0.4em 0.6em;
+    border: 1px solid cube.token(editor, link-input-border, var(--cube-control-border));
+    border-radius: cube.token(editor, tool-radius, calc(var(--cube-radius) - 1px));
+    background: cube.token(editor, link-input-bg, var(--cube-control-bg));
+    color: cube.token(editor, link-input-color, var(--cube-control-focus-color));
+    font: inherit;
+    outline: 0;
+
+    &::placeholder {
+      color: cube.token(editor, placeholder, var(--cube-control-placeholder));
+    }
+
+    &:focus {
+      border-color: cube.token(editor, focus-border, var(--cube-control-focus-border));
+    }
+
+    &[aria-invalid="true"] {
+      border-color: cube.token(editor, invalid-border, var(--cube-control-invalid-border));
+    }
+  }
+
+  &__content {
+    flex: 1;
+    box-sizing: border-box;
+    min-height: cube.token(editor, min-height, 8em);
+    padding: cube.token(editor, padding, var(--cube-control-padding));
+    color: inherit;
+    // Firefox treats anything above 400 as already bold, so the Bold tool would remove the format instead of adding it.
+    font-weight: cube.token(editor, font-weight, 400);
+    line-height: cube.token(editor, line-height, 1.5);
+    outline: 0;
+    overflow-y: auto;
+    overflow-wrap: break-word;
+    cursor: text;
+
+    &:focus {
+      color: cube.token(editor, focus-color, var(--cube-control-focus-color));
+    }
+
+    // Content typography: minimal defaults so consumers see sensible headings/lists without a reset.
+    p,
+    h1,
+    h2,
+    h3,
+    ul,
+    ol,
+    blockquote {
+      margin: 0 0 0.5em;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    h1 {
+      font-size: cube.token(editor, h1-size, 1.6em);
+    }
+
+    h2 {
+      font-size: cube.token(editor, h2-size, 1.35em);
+    }
+
+    h3 {
+      font-size: cube.token(editor, h3-size, 1.15em);
+    }
+
+    ul,
+    ol {
+      padding-left: 1.5em;
+    }
+
+    blockquote {
+      padding-left: 0.75em;
+      border-left: 3px solid cube.token(editor, quote-border, var(--cube-border-hover));
+      color: cube.token(editor, quote-color, var(--cube-text-50));
+    }
+
+    a {
+      color: cube.token(editor, link-color, var(--cube-primary));
+    }
+  }
+
+  // Hidden while editing (the focused signal drives the class, so it also works when :focus is unreliable).
+  &--empty:not(.cube-editor--focused) &__content::before {
+    content: attr(data-placeholder);
+    float: left;
+    max-width: 100%;
+    color: cube.token(editor, placeholder, var(--cube-control-placeholder));
+    pointer-events: none;
+  }
+
+  &--readonly &__content,
+  &--disabled &__content {
+    cursor: default;
+  }
+
+  &--disabled &__content {
+    color: cube.token(editor, disabled-color, var(--cube-control-disabled-color));
+  }
+}

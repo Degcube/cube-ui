@@ -1,0 +1,94 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Toast</h1>
+    <p>
+      Notifications published through <code>NotificationService</code> and rendered by <code>&lt;cube-toast /&gt;</code>. Put one
+      <code>&lt;cube-toast /&gt;</code> in your root component; it floats in the browser top layer, so it is never clipped. Add keyed instances (<code
+        >&lt;cube-toast key="…" /&gt;</code
+      >) for separate stacks with their own position or template.
+    </p>
+  </header>
+
+  <!-- The default stack, normally placed once in the app root. -->
+  <cube-toast (closed)="onClosed($event)" />
+  <cube-toast key="positioned" [position]="position()" />
+  <cube-toast key="custom" position="bottom-center">
+    <ng-template cubeToastMessage let-message let-close="close">
+      @if (uploadOf(message); as upload) {
+        <div class="row">
+          <cube-icon name="file" />
+          <strong>{{ upload.file }}</strong>
+          <span class="hint">{{ upload.progress }} %</span>
+          <button cubeButton size="sm" variant="primary" (click)="close()">Open</button>
+        </div>
+      }
+    </ng-template>
+  </cube-toast>
+
+  <section class="card">
+    <h2>Severities</h2>
+    <div class="row">
+      @for (severity of severities; track severity) {
+        <button cubeButton (click)="show(severity)">{{ severity }}</button>
+      }
+    </div>
+    <p class="hint">Shortcuts: <code>success()</code>, <code>info()</code>, <code>warn()</code>, <code>error()</code>, or <code>show(message)</code>.</p>
+  </section>
+
+  <section class="card">
+    <h2>Lifetime</h2>
+    <div class="row">
+      <button cubeButton (click)="showSticky()">Sticky</button>
+      <button cubeButton variant="ghost" (click)="dismissSticky()">Dismiss sticky</button>
+      <button cubeButton (click)="showLongLife()">Life 10 s</button>
+      <button cubeButton (click)="showNotClosable()">Not closable, custom icon</button>
+      <button cubeButton variant="primary" (click)="showMultiple()">Three at once</button>
+      <button cubeButton variant="danger" (click)="notifications.clear()">Clear all</button>
+    </div>
+    <p class="hint">
+      Hovering a toast pauses its timer. <code>dismiss(id)</code> removes the toasts with that id, <code>clear(key?)</code> a whole stack (or all).
+    </p>
+    <pre class="output">Last closed: {{ lastClosed() }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Same id</h2>
+    <div class="row">
+      <button cubeButton (click)="showStep('append')">Append</button>
+      <button cubeButton (click)="showStep('replace')">Replace</button>
+    </div>
+    <p class="hint">
+      A message with the <code>id</code> of a visible toast follows <code>sameIdMode</code>: <code>append</code> adds a toast of its own right after it,
+      <code>replace</code> updates the toast and restarts its timer.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Positions</h2>
+    <p class="hint">A second, keyed <code>&lt;cube-toast key="positioned"&gt;</code> whose <code>position</code> follows the selection.</p>
+    <cube-select-button [options]="positions" [ngModel]="position()" [allowEmpty]="false" (selectionChange)="showPositioned($event)" ariaLabel="Position" />
+  </section>
+
+  <section class="card">
+    <h2>Custom template</h2>
+    <p class="hint">
+      An <code>&lt;ng-template cubeToastMessage&gt;</code> inside <code>&lt;cube-toast&gt;</code> receives the message (<code>let-message</code>) and a
+      <code>close</code> callback; <code>data</code> carries your payload.
+    </p>
+    <div class="row">
+      <button cubeButton variant="primary" icon="upload" (click)="showCustom()">Finish upload</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Defaults</h2>
+    <p class="hint">
+      <code>NotificationService.configure(&#123; life, lifeBySeverity &#125;)</code> sets application-wide auto-dismiss times for messages without their own
+      <code>life</code>.
+    </p>
+    <div class="row">
+      <button cubeButton (click)="configureDefaults()">Errors stay 8 s, others 2 s</button>
+      <button cubeButton variant="ghost" (click)="resetDefaults()">Reset defaults</button>
+    </div>
+  </section>
+</div>

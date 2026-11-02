@@ -1,0 +1,89 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Confirm Dialog</h1>
+    <p>
+      Modal questions asked through <code>ConfirmService</code>. Nothing goes into your template: every call creates a native <code>&lt;dialog&gt;</code> in the
+      top layer (focus trap, inert page, Escape, focus restore come from the browser) and returns a promise with the answer.
+    </p>
+  </header>
+
+  <cube-toast />
+
+  <section class="card">
+    <h2>confirm()</h2>
+    <p class="hint">
+      Resolves with <code>true</code> for accept, <code>false</code> for reject or dismiss. <code>severity</code> tints icon and accept button;
+      <code>danger</code> also starts with the focus on the reject button so Enter never deletes by accident.
+    </p>
+    <div class="row">
+      <button cubeButton variant="primary" (click)="basic()">Publish article</button>
+      <button cubeButton variant="danger" [outlined]="true" icon="trash" (click)="danger()">Delete project</button>
+      <button cubeButton variant="warning" [outlined]="true" (click)="warn()">Leave page</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Async button actions</h2>
+    <p class="hint">
+      A button <code>action</code> runs before the dialog closes: it shows a spinner, disables the other buttons and blocks Escape until the promise settles. A
+      rejected action closes the dialog and rejects the returned promise.
+    </p>
+    <div class="row">
+      <button cubeButton (click)="asyncAction()">Archive (1.5 s)</button>
+      <button cubeButton (click)="failingAction()">Send invoice (fails)</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>alert() and choose()</h2>
+    <p class="hint">
+      <code>alert()</code> has a single OK button. <code>choose()</code> takes any list of buttons and resolves with the pressed <code>value</code> (<code
+        >null</code
+      >
+      when dismissed).
+    </p>
+    <div class="row">
+      <button cubeButton (click)="alert()">Export finished</button>
+      <button cubeButton (click)="choose()">Unsaved changes</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Options, templates, stacking</h2>
+    <p class="hint">
+      <code>position</code>, <code>width</code>, <code>closable</code>, <code>closeOnEscape</code>, <code>closeOnBackdropClick</code> and <code>icon</code> per
+      call. <code>content</code> renders an <code>ng-template</code> instead of the message; <code>viewContainerRef</code>
+      creates the dialog inside your component (scoped themes, DI). Calls made while a dialog is open stack on top.
+    </p>
+    <div class="row">
+      <button cubeButton (click)="options()">Top, wide, dismissable</button>
+      <button cubeButton (click)="template()">Template content</button>
+      <button cubeButton (click)="nested()">Nested dialogs</button>
+    </div>
+    <ng-template #fileList>
+      <p>These files are removed permanently:</p>
+      <ul>
+        @for (file of files; track file) {
+          <li>{{ file }}</li>
+        }
+      </ul>
+    </ng-template>
+  </section>
+
+  <section class="card">
+    <h2>Defaults</h2>
+    <p class="hint">
+      <code>ConfirmService.configure(&#123; acceptLabel, rejectLabel, okLabel, closeLabel, position, closable, … &#125;)</code> sets application-wide defaults;
+      the labels are the i18n hook.
+    </p>
+    <div class="row">
+      <button cubeButton (click)="german()">German labels</button>
+      <button cubeButton variant="ghost" (click)="resetDefaults()">Reset defaults</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Result</h2>
+    <pre class="output">{{ result() }}</pre>
+  </section>
+</div>

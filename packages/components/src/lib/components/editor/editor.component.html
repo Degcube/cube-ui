@@ -1,0 +1,90 @@
+@if (label()) {
+  <span class="cube-editor__label" [id]="id + '-label'">{{ label() }}</span>
+}
+<div class="cube-editor__frame">
+  <div class="cube-editor__toolbar" role="toolbar" aria-label="Formatting" [attr.aria-controls]="id + '-content'">
+    @for (item of toolbar(); track $index) {
+      @if (item === "separator") {
+        <span class="cube-editor__separator" role="separator" aria-orientation="vertical"></span>
+      } @else if (item === "heading") {
+        <select
+          class="cube-editor__heading"
+          aria-label="Block format"
+          [value]="blockFormat()"
+          [disabled]="!isEditable()"
+          (mousedown)="$event.stopPropagation()"
+          (change)="onBlockFormatChange($event)">
+          @for (format of blockFormats; track format) {
+            <option [value]="format" [selected]="format === blockFormat()">{{ format === "p" ? "Paragraph" : "Heading " + format.slice(1) }}</option>
+          }
+        </select>
+      } @else if (isButton(item)) {
+        <!-- mousedown is cancelled so the selection inside the editing area survives the click. -->
+        <button
+          type="button"
+          class="cube-editor__tool"
+          [class.cube-editor__tool--active]="isActive(item)"
+          [attr.aria-label]="tools[item].label"
+          [attr.title]="tools[item].label"
+          [attr.aria-pressed]="item === 'clearFormat' ? null : isActive(item)"
+          [disabled]="!isEditable()"
+          (mousedown)="$event.preventDefault()"
+          (click)="runTool(item)">
+          <cube-icon [name]="tools[item].icon" />
+        </button>
+      }
+    }
+
+    @if (linkOpen()) {
+      <div #linkDialog class="cube-editor__link" role="dialog" aria-label="Insert link" (focusout)="onLinkFocusOut($event)">
+        <input
+          #linkInput
+          type="url"
+          class="cube-editor__link-input"
+          placeholder="https://example.com"
+          aria-label="Link URL"
+          autocomplete="off"
+          [value]="linkUrl()"
+          [attr.aria-invalid]="linkInvalid() || null"
+          (input)="onLinkInput($event)"
+          (keydown)="onLinkKeydown($event)" />
+        <!-- mousedown is cancelled so the URL input keeps focus (a focusout without a target inside would close the popover). -->
+        <button
+          type="button"
+          class="cube-editor__tool"
+          aria-label="Apply link"
+          title="Apply"
+          [disabled]="linkInvalid()"
+          (mousedown)="$event.preventDefault()"
+          (click)="applyLink()">
+          <cube-icon name="check" />
+        </button>
+        <button type="button" class="cube-editor__tool" aria-label="Cancel" title="Cancel" (mousedown)="$event.preventDefault()" (click)="closeLink(); focus()">
+          <cube-icon name="x" />
+        </button>
+      </div>
+    }
+  </div>
+
+  <div
+    #content
+    class="cube-editor__content"
+    role="textbox"
+    aria-multiline="true"
+    tabindex="0"
+    [id]="id + '-content'"
+    [attr.contenteditable]="isEditable()"
+    [attr.aria-labelledby]="label() ? id + '-label' : null"
+    [attr.aria-label]="!label() && ariaLabel() ? ariaLabel() : null"
+    [attr.aria-readonly]="readonly() || null"
+    [attr.aria-disabled]="isDisabled() || null"
+    [attr.aria-invalid]="isInvalid || null"
+    [attr.aria-placeholder]="placeholder() || null"
+    [attr.data-placeholder]="placeholder() || null"
+    [style.height]="height() || null"
+    (input)="onInput()"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+    (paste)="onPaste($event)"></div>
+</div>

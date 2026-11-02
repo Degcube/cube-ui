@@ -1,0 +1,78 @@
+// InputGroup. Reads `--cube-input-group-*` tokens first, then the semantic `--cube-control-*` layer.
+// Joins direct children (`.cube-input-group-addon`, `.cube-button`, `.cube-input-text` via its inner `.cube-input-text__field`,
+// `.cube-select` via `.cube-select__trigger`): adjacent borders overlap, inner corners are squared.
+@use "../../../../styles/mixins" as cube;
+
+$radius: cube.token(input-group, radius, var(--cube-control-radius));
+$border-width: cube.token(input-group, border-width, 1px);
+
+.cube-input-group {
+  display: inline-flex;
+  align-items: stretch;
+  width: cube.token(input-group, width, var(--cube-control-width));
+  max-width: 100%;
+  vertical-align: top;
+  font-family: cube.token(input-group, font-family, var(--cube-font-family));
+  font-size: cube.token(input-group, font-size, var(--cube-font-size));
+
+  &--block {
+    display: flex;
+    width: 100%;
+  }
+
+  > * {
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  > .cube-input-text,
+  > .cube-select {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  > .cube-button {
+    width: auto;
+  }
+
+  // Nested fields fill the stretched height of their host.
+  > .cube-input-text > .cube-input-text__control,
+  > .cube-select > .cube-select__control {
+    flex: 1 1 auto;
+  }
+
+  // Adjacent borders overlap; the hovered/focused child is raised so its border and focus ring stay visible.
+  > :not(:first-child) {
+    margin-inline-start: calc(-1 * #{$border-width});
+  }
+
+  > :hover {
+    z-index: 1;
+  }
+
+  > :focus-within {
+    z-index: 2;
+  }
+
+  > .cube-button,
+  > .cube-input-group-addon,
+  > .cube-input-text .cube-input-text__field,
+  > .cube-select .cube-select__trigger {
+    border-radius: 0;
+  }
+
+  > :first-child,
+  > .cube-input-text:first-child .cube-input-text__field,
+  > .cube-select:first-child .cube-select__trigger {
+    border-start-start-radius: $radius;
+    border-end-start-radius: $radius;
+  }
+
+  > :last-child,
+  > .cube-input-text:last-child .cube-input-text__field,
+  > .cube-select:last-child .cube-select__trigger {
+    border-start-end-radius: $radius;
+    border-end-end-radius: $radius;
+  }
+}

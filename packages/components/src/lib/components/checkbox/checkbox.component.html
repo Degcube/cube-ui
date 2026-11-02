@@ -1,0 +1,26 @@
+<input
+  #input
+  type="checkbox"
+  class="cube-checkbox__input"
+  [id]="id()"
+  [name]="name()"
+  [checked]="checked()"
+  [indeterminate]="isIndeterminate()"
+  [disabled]="isDisabled()"
+  [required]="required()"
+  [tabindex]="tabindex()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-invalid]="isInvalid || null"
+  [attr.aria-readonly]="readonly() || null"
+  (click)="onClick($event)"
+  (change)="onChange($event)"
+  (focus)="onFocus()"
+  (blur)="onBlur()" />
+<label class="cube-checkbox__box" [for]="id()" aria-hidden="true">
+  @if (isIndeterminate()) {
+    <cube-icon class="cube-checkbox__icon" name="minus" />
+  } @else if (checked()) {
+    <cube-icon class="cube-checkbox__icon" name="check" />
+  }
+</label>
+<label class="cube-checkbox__label" [for]="id()">{{ label() }}<ng-content /></label>

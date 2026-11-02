@@ -1,0 +1,29 @@
+@if (label()) {
+  <span class="cube-input-otp__label" [id]="resolvedId() + '-label'">{{ label() }}</span>
+}
+<div
+  class="cube-input-otp__slots"
+  role="group"
+  [attr.aria-labelledby]="label() ? resolvedId() + '-label' : null"
+  [attr.aria-label]="label() ? null : ariaLabel() || null">
+  @for (i of slots(); track i) {
+    <input
+      #slot
+      class="cube-input-otp__slot"
+      [class.cube-input-otp__slot--filled]="token(i) !== ''"
+      [id]="slotId(i)"
+      [type]="mask() ? 'password' : 'text'"
+      [tabindex]="tabindex()"
+      [attr.inputmode]="inputMode()"
+      [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
+      [attr.aria-label]="'Character ' + (i + 1) + ' of ' + slots().length"
+      [attr.aria-invalid]="isInvalid || null"
+      [readonly]="readonly()"
+      [disabled]="isDisabled()"
+      [value]="token(i)"
+      (keydown)="onKeydown($event, i)"
+      (input)="onInput($event, i)"
+      (paste)="onPaste($event, i)"
+      (focus)="onFocus($event)" />
+  }
+</div>

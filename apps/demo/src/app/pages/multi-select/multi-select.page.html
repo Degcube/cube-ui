@@ -1,0 +1,96 @@
+<div class="page">
+  <header class="page__header">
+    <h1>MultiSelect</h1>
+    <p>
+      Multiple-choice dropdown. Keyboard: arrows, Home/End, Enter/Space toggle without closing, Ctrl+A toggles all (the header checkbox is the pointer
+      equivalent), Backspace removes the last value, Escape closes.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-multi-select
+        label="Roles"
+        [options]="roles"
+        placeholder="Pick roles"
+        (selectionChange)="lastSelection.set($event)"
+        (openedChange)="opened.set($event)" />
+      <cube-multi-select label="Chips" [options]="roles" display="chip" placeholder="Pick roles" />
+      <cube-multi-select label="Option icons" [options]="actions" display="chip" placeholder="Choose actions" />
+      <cube-multi-select label="Disabled" [options]="roles" [disabled]="true" />
+      <cube-multi-select label="Empty" [options]="[]" emptyMessage="Nothing to choose from" />
+    </div>
+    <p class="hint">Last selection: {{ lastSelection() | json }} · panel open: {{ opened() }}</p>
+
+    <h3>Labels, clearable, toggle-all</h3>
+    <div class="row">
+      <cube-multi-select label="maxSelectedLabels = 2" [options]="roles" [maxSelectedLabels]="2" selectedItemsLabel="{0} roles picked" />
+      <cube-multi-select label="Chips, max 3" [options]="countries" display="chip" [maxSelectedLabels]="3" [filter]="true" />
+      <cube-multi-select label="Clearable" [options]="roles" [clearable]="true" (selectAllChange)="lastSelectAll.set($event)" />
+      <cube-multi-select label="Without toggle-all" [options]="roles" [showToggleAll]="false" />
+      <cube-multi-select label="selectionLimit = 2" [options]="roles" [selectionLimit]="2" display="chip" placeholder="At most two" />
+    </div>
+    <p class="hint">Last select-all toggle: {{ lastSelectAll() ?? "none" }}</p>
+
+    <h3>Filter and groups</h3>
+    <div class="row">
+      <cube-multi-select
+        label="Filter"
+        [options]="countries"
+        [filter]="true"
+        filterPlaceholder="Search a country"
+        emptyFilterMessage="No country matches"
+        selectAllLabel="Select all matches" />
+      <cube-multi-select label="Grouped" [options]="groupedCities" display="chip" [filter]="true" />
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-multi-select label="Small" [options]="roles" size="sm" />
+      <cube-multi-select label="Medium (default)" [options]="roles" />
+      <cube-multi-select label="Large" [options]="roles" size="lg" />
+      <cube-multi-select label="Filled" [options]="roles" variant="filled" display="chip" />
+      <cube-multi-select label="Filled, small" [options]="roles" variant="filled" size="sm" [clearable]="true" />
+    </div>
+
+    <h3>Labelling</h3>
+    <p class="hint">
+      <code>inputId</code> sets the trigger's id for an external <code>&lt;label for&gt;</code>; <code>ariaLabel</code> / <code>ariaLabelledBy</code> name the
+      trigger without a visible label.
+    </p>
+    <div class="row">
+      <div class="stack">
+        <label for="multi-select-external">External label</label>
+        <cube-multi-select [options]="roles" inputId="multi-select-external" />
+      </div>
+      <cube-multi-select [options]="roles" ariaLabel="Roles (screen readers only)" placeholder="aria-label" />
+      <div class="stack">
+        <span id="multi-select-labelledby">Labelled by this text</span>
+        <cube-multi-select [options]="roles" ariaLabelledBy="multi-select-labelledby" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-multi-select label="Roles *" formControlName="roles" [options]="roles" [clearable]="true" [block]="true" />
+      <cube-multi-select
+        label="Regions (object values)"
+        formControlName="regions"
+        [options]="regions"
+        [compareWith]="compareRegion"
+        display="chip"
+        [clearable]="true"
+        [block]="true" />
+      <cube-multi-select label="Cities (grouped)" formControlName="cities" [options]="groupedCities" [filter]="true" [maxSelectedLabels]="3" [block]="true" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

@@ -1,0 +1,41 @@
+<!-- The clear button is a sibling of the radio group: a radiogroup may only contain radios. -->
+@if (clearable()) {
+  <button
+    type="button"
+    class="cube-rating__clear"
+    [attr.aria-label]="clearAriaLabel()"
+    [title]="clearAriaLabel()"
+    [disabled]="!interactive() || value() === null"
+    (click)="clear()">
+    <cube-icon name="x" />
+  </button>
+}
+<!-- Keyboard handling follows the ARIA radio-group pattern: one tab stop, arrows move the selection between the star buttons. -->
+<!-- The group only listens to keydown events bubbling up from the focusable star buttons. -->
+<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+<div
+  class="cube-rating__group"
+  role="radiogroup"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-readonly]="readonly() || null"
+  [attr.aria-disabled]="isDisabled() || null"
+  (keydown)="onKeydown($event)"
+  (pointerleave)="onPointerLeave()">
+  @for (star of starValues(); track star) {
+    <button
+      #starButton
+      type="button"
+      class="cube-rating__star"
+      role="radio"
+      [class.cube-rating__star--on]="isOn(star)"
+      [attr.tabindex]="tabIndex(star)"
+      [attr.aria-checked]="value() === star"
+      [attr.aria-label]="starLabel(star)"
+      [attr.aria-invalid]="isInvalid || null"
+      [disabled]="isDisabled()"
+      (pointerenter)="onStarEnter(star)"
+      (click)="select(star)">
+      <cube-icon class="cube-rating__icon" [name]="isOn(star) ? onIcon() : offIcon()" />
+    </button>
+  }
+</div>

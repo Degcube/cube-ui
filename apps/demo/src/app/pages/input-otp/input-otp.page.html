@@ -1,0 +1,76 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Input OTP</h1>
+    <p>
+      One box per character for verification codes. Typing advances, Backspace clears and moves back, arrows/Home/End move, and a pasted code fills every box.
+      The model is the concatenation of the boxes; <code>complete</code> fires once when the last empty box gets filled (not again while the code stays
+      complete).
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-input-otp label="4 characters (default)" (complete)="onComplete($event)" />
+      <cube-input-otp label="6 digits" [length]="6" [integerOnly]="true" (complete)="onComplete($event)" />
+      <cube-input-otp label="Masked" [length]="4" [mask]="true" (complete)="onComplete($event)" />
+    </div>
+    @if (completed().length) {
+      <p class="hint">Completed: {{ completed().join(", ") }}</p>
+    }
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-input-otp label="Small" size="sm" />
+      <cube-input-otp label="Medium" size="md" />
+      <cube-input-otp label="Large" size="lg" />
+      <cube-input-otp label="Filled" variant="filled" />
+    </div>
+
+    <h3>Block</h3>
+    <p class="hint">With <code>block</code> the boxes share the full width.</p>
+    <cube-input-otp label="Full width" [length]="6" [block]="true" />
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-input-otp label="Prefilled" [formControl]="prefilled" />
+      <cube-input-otp label="Invalid" [invalid]="true" />
+      <cube-input-otp label="Read only" [readonly]="true" [formControl]="prefilled" />
+      <cube-input-otp label="Disabled" [disabled]="true" />
+      <cube-input-otp label="Disabled via control" [formControl]="lockedControl" />
+    </div>
+
+    <h3>Labelling and attributes</h3>
+    <p class="hint">
+      Give the group an accessible name through <code>ariaLabel</code>; every box also announces its position. <code>inputId</code> is the id of the first box
+      (the others get <code>-1</code>, <code>-2</code>, ...), so an external <code>&lt;label for&gt;</code> focuses the first box. <code>tabindex</code> applies
+      to every box.
+    </p>
+    <div class="row">
+      <cube-input-otp ariaLabel="Verification code" [length]="6" [integerOnly]="true" />
+      <div class="stack">
+        <label for="otp-external">External label</label>
+        <cube-input-otp inputId="otp-external" [length]="4" />
+      </div>
+      <cube-input-otp label="Out of the tab order" [tabindex]="-1" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation. The code needs 6 digits, the PIN 4 characters.</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-input-otp label="Verification code *" formControlName="code" [length]="6" [integerOnly]="true" (complete)="onComplete($event)" />
+      <cube-input-otp label="PIN *" formControlName="pin" [length]="4" [mask]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

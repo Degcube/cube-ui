@@ -1,0 +1,280 @@
+@if (label()) {
+  @if (inline()) {
+    <!-- No input to point at in inline mode: the panel is labelled through aria-labelledby instead. -->
+    <span class="cube-date-picker__label" [id]="id + '-label'">{{ label() }}</span>
+  } @else {
+    <label class="cube-date-picker__label" [for]="id + '-input'">{{ label() }}</label>
+  }
+}
+@if (!inline()) {
+  <div class="cube-date-picker__control">
+    <input
+      #inputEl
+      type="text"
+      class="cube-date-picker__input"
+      role="combobox"
+      aria-haspopup="dialog"
+      autocomplete="off"
+      [id]="id + '-input'"
+      [placeholder]="placeholder()"
+      [readonly]="readonlyInput()"
+      [disabled]="isDisabled()"
+      [value]="displayText()"
+      [attr.aria-expanded]="overlay.open()"
+      [attr.aria-controls]="overlay.open() ? id + '-panel' : null"
+      [attr.aria-invalid]="isInvalid || null"
+      (input)="onInput($event)"
+      (focus)="onInputFocus()"
+      (click)="onInputClick()"
+      (blur)="onInputBlur($event)"
+      (keydown)="onInputKeydown($event)" />
+    @if (clearable() && hasValue() && !isDisabled()) {
+      <!-- A press must not move focus away from the input: that would report a touch. -->
+      <button type="button" class="cube-date-picker__clear" aria-label="Clear" tabindex="-1" (pointerdown)="$event.preventDefault()" (click)="clear()">
+        <cube-icon name="x" />
+      </button>
+    }
+    @if (showIcon()) {
+      <button
+        type="button"
+        class="cube-date-picker__icon-button"
+        [disabled]="isDisabled()"
+        [attr.aria-label]="effectiveIconAriaLabel()"
+        [attr.aria-expanded]="overlay.open()"
+        [attr.aria-controls]="overlay.open() ? id + '-panel' : null"
+        (click)="toggle()">
+        <cube-icon [name]="timeOnly() ? 'clock' : 'calendar'" />
+      </button>
+    }
+  </div>
+}
+
+@if (panelOpen()) {
+  <!-- Escape anywhere in the panel closes it; the grids handle their own arrow keys. -->
+  <div
+    #panel
+    class="cube-date-picker__panel"
+    [cubeOverlayPanel]="!inline()"
+    role="dialog"
+    aria-modal="false"
+    [attr.aria-label]="inline() && label() ? null : panelAriaLabel()"
+    [attr.aria-labelledby]="inline() && label() ? id + '-label' : null"
+    [id]="id + '-panel'"
+    [class.cube-date-picker__panel--inline]="inline()"
+    [style]="inline() ? null : overlay.panelStyle()"
+    (keydown)="onPanelKeydown($event)">
+    @if (headerTemplate(); as header) {
+      <div class="cube-date-picker__custom-header">
+        <ng-container *ngTemplateOutlet="header.template; context: { $implicit: selectedDates() }" />
+      </div>
+    }
+    @if (showsCalendar()) {
+      @switch (currentView()) {
+        @case ("date") {
+          <div class="cube-date-picker__months">
+            @for (month of months(); track month.year * 12 + month.month; let first = $first; let last = $last) {
+              <div class="cube-date-picker__month">
+                <div class="cube-date-picker__header">
+                  <button
+                    type="button"
+                    class="cube-date-picker__nav"
+                    [class.cube-date-picker__nav--hidden]="!first"
+                    aria-label="Previous month"
+                    (click)="navigate(-1)">
+                    <cube-icon name="chevron-left" />
+                  </button>
+                  <div class="cube-date-picker__title">
+                    <button type="button" class="cube-date-picker__title-button" aria-label="Choose month" (click)="switchView('month')">
+                      {{ month.monthName }}
+                    </button>
+                    <button type="button" class="cube-date-picker__title-button" aria-label="Choose year" (click)="switchView('year')">{{ month.year }}</button>
+                  </div>
+                  <button
+                    type="button"
+                    class="cube-date-picker__nav"
+                    [class.cube-date-picker__nav--hidden]="!last"
+                    aria-label="Next month"
+                    (click)="navigate(1)">
+                    <cube-icon name="chevron-right" />
+                  </button>
+                </div>
+                <!-- Roving tabindex: focus lives on the cell buttons; the grid only handles their bubbled key events. -->
+                <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+                <table class="cube-date-picker__grid" role="grid" [attr.aria-label]="month.monthName + ' ' + month.year" (keydown)="onDateGridKeydown($event)">
+                  <thead>
+                    <tr role="row">
+                      @if (showWeek()) {
+                        <th class="cube-date-picker__weekday cube-date-picker__week-header" role="columnheader" scope="col" abbr="Week">Wk</th>
+                      }
+                      @for (day of weekdays(); track day.full) {
+                        <th class="cube-date-picker__weekday" role="columnheader" scope="col" [attr.abbr]="day.full" [attr.title]="day.full">{{ day.min }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (week of month.weeks; track $index) {
+                      <tr role="row">
+                        @if (showWeek()) {
+                          <td class="cube-date-picker__week-number" role="rowheader">{{ week.number }}</td>
+                        }
+                        @for (cell of week.days; track cell.date.getTime()) {
+                          <td
+                            class="cube-date-picker__cell"
+                            role="gridcell"
+                            [class.cube-date-picker__cell--other-month]="cell.otherMonth"
+                            [class.cube-date-picker__cell--today]="cell.today"
+                            [class.cube-date-picker__cell--selected]="cell.selected"
+                            [class.cube-date-picker__cell--in-range]="cell.inRange"
+                            [class.cube-date-picker__cell--disabled]="cell.disabled"
+                            [attr.aria-selected]="cell.visible ? cell.selected : null"
+                            [attr.aria-disabled]="cell.visible && cell.disabled ? true : null">
+                            @if (cell.visible) {
+                              <button
+                                type="button"
+                                class="cube-date-picker__cell-button"
+                                [tabindex]="cell.focused ? 0 : -1"
+                                [attr.aria-label]="cell.ariaLabel"
+                                [attr.aria-disabled]="cell.disabled || null"
+                                [attr.aria-current]="cell.today ? 'date' : null"
+                                (click)="selectDay(cell)">
+                                @if (dateTemplate(); as custom) {
+                                  <ng-container *ngTemplateOutlet="custom.template; context: { $implicit: cell, date: cell.date }" />
+                                } @else {
+                                  {{ cell.day }}
+                                }
+                              </button>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+        @default {
+          @let monthView = currentView() === "month";
+          <div class="cube-date-picker__header">
+            <button type="button" class="cube-date-picker__nav" [attr.aria-label]="monthView ? 'Previous year' : 'Previous decade'" (click)="navigate(-1)">
+              <cube-icon name="chevron-left" />
+            </button>
+            <div class="cube-date-picker__title">
+              @if (monthView) {
+                <button type="button" class="cube-date-picker__title-button" aria-label="Choose year" (click)="switchView('year')">
+                  {{ viewDate().getFullYear() }}
+                </button>
+              } @else {
+                <span class="cube-date-picker__title-text">{{ decadeStart() }} - {{ decadeStart() + 9 }}</span>
+              }
+            </div>
+            <button type="button" class="cube-date-picker__nav" [attr.aria-label]="monthView ? 'Next year' : 'Next decade'" (click)="navigate(1)">
+              <cube-icon name="chevron-right" />
+            </button>
+          </div>
+          <!-- Roving tabindex: focus lives on the cell buttons; the grid only handles their bubbled key events. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+          <table
+            class="cube-date-picker__grid"
+            role="grid"
+            [class.cube-date-picker__grid--months]="monthView"
+            [class.cube-date-picker__grid--years]="!monthView"
+            [attr.aria-label]="monthView ? 'Choose month' : 'Choose year'"
+            (keydown)="onPickerGridKeydown($event)">
+            <tbody>
+              @for (row of pickerRows(); track $index) {
+                <tr role="row">
+                  @for (cell of row; track cell.value) {
+                    <td
+                      class="cube-date-picker__cell"
+                      role="gridcell"
+                      [class.cube-date-picker__cell--selected]="cell.selected"
+                      [class.cube-date-picker__cell--disabled]="cell.disabled"
+                      [attr.aria-selected]="cell.selected"
+                      [attr.aria-disabled]="cell.disabled || null">
+                      <button
+                        type="button"
+                        class="cube-date-picker__cell-button"
+                        [tabindex]="cell.focused ? 0 : -1"
+                        [attr.aria-disabled]="cell.disabled || null"
+                        (click)="selectPickerCell(cell)">
+                        {{ cell.label }}
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    }
+
+    @if (showsTime()) {
+      <div class="cube-date-picker__time" [class.cube-date-picker__time--only]="timeOnly()">
+        @for (unit of timeUnits; track unit) {
+          @if (isTimeUnitVisible(unit)) {
+            @if (!$first) {
+              <span class="cube-date-picker__time-separator" aria-hidden="true">:</span>
+            }
+            <div class="cube-date-picker__time-segment">
+              <button type="button" class="cube-date-picker__time-button" tabindex="-1" [attr.aria-label]="'Increase ' + unit" (click)="changeTime(unit, 1)">
+                <cube-icon name="chevron-up" />
+              </button>
+              <!-- Spinbutton pattern: focusable read-out, ArrowUp/ArrowDown change the value. -->
+              <div
+                class="cube-date-picker__time-unit"
+                role="spinbutton"
+                tabindex="0"
+                [attr.aria-label]="unit"
+                [attr.aria-valuenow]="unit === 'hours' ? displayHours() : time()[unit]"
+                [attr.aria-valuemin]="unit === 'hours' ? (hourFormat() === '12' ? 1 : 0) : 0"
+                [attr.aria-valuemax]="unit === 'hours' ? (hourFormat() === '12' ? 12 : 23) : 59"
+                (keydown)="onTimeKeydown($event, unit)">
+                {{ (unit === "hours" ? displayHours() : time()[unit]).toString().padStart(2, "0") }}
+              </div>
+              <button type="button" class="cube-date-picker__time-button" tabindex="-1" [attr.aria-label]="'Decrease ' + unit" (click)="changeTime(unit, -1)">
+                <cube-icon name="chevron-down" />
+              </button>
+            </div>
+          }
+        }
+        @if (hourFormat() === "12") {
+          <div class="cube-date-picker__time-segment">
+            <button type="button" class="cube-date-picker__time-button" tabindex="-1" aria-label="Toggle AM/PM" (click)="toggleMeridiem()">
+              <cube-icon name="chevron-up" />
+            </button>
+            <div
+              class="cube-date-picker__time-unit"
+              role="spinbutton"
+              tabindex="0"
+              aria-label="AM/PM"
+              [attr.aria-valuenow]="meridiem() === 'AM' ? 0 : 1"
+              [attr.aria-valuetext]="meridiem()"
+              aria-valuemin="0"
+              aria-valuemax="1"
+              (keydown)="onTimeKeydown($event, 'meridiem')">
+              {{ meridiem() }}
+            </div>
+            <button type="button" class="cube-date-picker__time-button" tabindex="-1" aria-label="Toggle AM/PM" (click)="toggleMeridiem()">
+              <cube-icon name="chevron-down" />
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (showButtonBar()) {
+      <div class="cube-date-picker__button-bar">
+        <button type="button" class="cube-date-picker__bar-button" (click)="selectToday()">{{ todayLabel() }}</button>
+        <button type="button" class="cube-date-picker__bar-button" (click)="clear()">{{ clearLabel() }}</button>
+      </div>
+    }
+    @if (footerTemplate(); as footer) {
+      <div class="cube-date-picker__custom-footer">
+        <ng-container *ngTemplateOutlet="footer.template; context: { $implicit: selectedDates() }" />
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,100 @@
+@if (visible()) {
+  <nav class="cube-paginator__nav" aria-label="Pagination">
+    @if (leftTemplate(); as template) {
+      <span class="cube-paginator__left"><ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="templateContext()" /></span>
+    }
+    @if (showFirstLastIcon()) {
+      <button
+        type="button"
+        class="cube-paginator__button cube-paginator__first"
+        [attr.aria-label]="labels().first"
+        [disabled]="isFirst()"
+        (click)="changePage(0)">
+        <cube-icon name="chevrons-left" />
+      </button>
+    }
+    <button
+      type="button"
+      class="cube-paginator__button cube-paginator__prev"
+      [attr.aria-label]="labels().previous"
+      [disabled]="isFirst()"
+      (click)="changePage(page() - 1)">
+      <cube-icon name="chevron-left" />
+    </button>
+    @if (showPageLinks()) {
+      <span class="cube-paginator__pages">
+        @for (link of pageLinks(); track link) {
+          <button
+            type="button"
+            class="cube-paginator__button cube-paginator__page"
+            [class.cube-paginator__page--active]="link === page()"
+            [attr.aria-label]="pageLabel(link)"
+            [attr.aria-current]="link === page() ? 'page' : null"
+            (click)="changePage(link)">
+            {{ link + 1 }}
+          </button>
+        }
+      </span>
+    }
+    <button
+      type="button"
+      class="cube-paginator__button cube-paginator__next"
+      [attr.aria-label]="labels().next"
+      [disabled]="isLast()"
+      (click)="changePage(page() + 1)">
+      <cube-icon name="chevron-right" />
+    </button>
+    @if (showFirstLastIcon()) {
+      <button
+        type="button"
+        class="cube-paginator__button cube-paginator__last"
+        [attr.aria-label]="labels().last"
+        [disabled]="isLast()"
+        (click)="changePage(pageCount() - 1)">
+        <cube-icon name="chevrons-right" />
+      </button>
+    }
+    @if (showCurrentPageReport()) {
+      <span class="cube-paginator__report" aria-live="polite">{{ report() }}</span>
+    }
+    @if (jumpToPage() === "input") {
+      <span class="cube-paginator__jump">
+        <label class="cube-paginator__jump-label" [for]="id + '-jump'">{{ labels().jumpToPage }}</label>
+        <input
+          type="number"
+          class="cube-paginator__jump-input"
+          min="1"
+          [id]="id + '-jump'"
+          [max]="pageCount()"
+          [value]="page() + 1"
+          (change)="onJumpToPage($event)"
+          (keydown.enter)="onJumpToPage($event)" />
+      </span>
+    }
+    @if (jumpToPage() === "dropdown") {
+      <span class="cube-paginator__jump cube-paginator__jump-dropdown">
+        <label class="cube-paginator__jump-label" [for]="id + '-page'">{{ labels().jumpToPage }}</label>
+        <cube-select
+          class="cube-paginator__jump-select"
+          [inputId]="id + '-page'"
+          [options]="pageOptions()"
+          [formControl]="pageControl"
+          (selectionChange)="changePage($event!)" />
+      </span>
+    }
+    @if (rowsOptions().length > 0) {
+      <span class="cube-paginator__rows">
+        <label class="cube-paginator__rows-label" [for]="id + '-rows'">{{ labels().rowsPerPage }}</label>
+        <cube-select
+          class="cube-paginator__rows-select"
+          [inputId]="id + '-rows'"
+          [options]="rowsOptions()"
+          [formControl]="rowsControl"
+          (selectionChange)="changeRows($event!)" />
+      </span>
+    }
+    @if (rightTemplate(); as template) {
+      <span class="cube-paginator__right"><ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="templateContext()" /></span>
+    }
+  </nav>
+}

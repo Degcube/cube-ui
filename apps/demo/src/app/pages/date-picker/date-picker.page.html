@@ -1,0 +1,171 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Date Picker</h1>
+    <p>
+      Date and time picker. Type a date in the configured format or pick one from the popup. Keyboard in the calendar: arrows move by day/week, Home/End
+      first/last day, PageUp/PageDown previous/next month (Shift: year), Enter selects, Escape closes.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-date-picker label="Date" placeholder="mm/dd/yyyy" [formControl]="basic" [clearable]="true" (selectionChange)="lastSelection.set($event)" />
+      <cube-date-picker label="With icon" [formControl]="formatted" [showIcon]="true" />
+      <cube-date-picker label="Custom format (DD, d MM yy)" dateFormat="DD, d MM yy" [formControl]="formatted" [showIcon]="true" />
+      <cube-date-picker label="Read-only input" [formControl]="formatted" [readonlyInput]="true" [showIcon]="true" />
+      <button cubeButton variant="ghost" (click)="toggleDisabled()">{{ basic.disabled ? "Enable" : "Disable" }} first</button>
+    </div>
+    <p class="hint">Last selectionChange: {{ lastSelection() === undefined ? "none" : (lastSelection() | json) }}</p>
+
+    <h3>Input behaviour</h3>
+    <div class="row">
+      <cube-date-picker
+        label="showOnFocus=false (ArrowDown or icon opens)"
+        [formControl]="manual"
+        [showOnFocus]="false"
+        [showIcon]="true"
+        iconAriaLabel="Open the calendar" />
+      <cube-date-picker label="keepInvalid (typed junk stays)" [formControl]="keepInvalid" [keepInvalid]="true" (inputChange)="lastInput.set($event)" />
+      <cube-date-picker label="defaultDate (opens in 2030)" [formControl]="defaulted" [defaultDate]="year2030" [showIcon]="true" />
+      <cube-date-picker label="hideOnDateTimeSelect=false" [formControl]="stayOpen" [hideOnDateTimeSelect]="false" [showIcon]="true" />
+    </div>
+    <p class="hint">Last inputChange (keepInvalid field): "{{ lastInput() }}" · its value: {{ keepInvalid.value | json }}</p>
+
+    <h3>Selection modes</h3>
+    <div class="row">
+      <cube-date-picker
+        label="Multiple (max 3, ' | ' separator)"
+        selectionMode="multiple"
+        [formControl]="multiple"
+        [clearable]="true"
+        [maxDateCount]="3"
+        multipleSeparator=" | " />
+      <cube-date-picker
+        label="Range (' → ' separator)"
+        selectionMode="range"
+        [formControl]="range"
+        [clearable]="true"
+        [numberOfMonths]="2"
+        rangeSeparator=" → " />
+      <cube-date-picker label="Month (view='month')" view="month" [formControl]="month" placeholder="mm/yyyy" />
+      <cube-date-picker label="Year (view='year')" view="year" [formControl]="year" placeholder="yyyy" />
+    </div>
+    <pre class="output">{{ modeValues() | json }}</pre>
+
+    <h3>String model (dataType="string")</h3>
+    <div class="row">
+      <cube-date-picker label="ISO date string" dataType="string" [formControl]="isoDate" [clearable]="true" />
+      <cube-date-picker label="ISO date-time string" dataType="string" [formControl]="isoDateTime" [showTime]="true" [showIcon]="true" />
+      <cube-date-picker label="ISO range" dataType="string" selectionMode="range" [formControl]="isoRange" />
+    </div>
+    <pre class="output">{{ isoValues() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Time</h2>
+    <div class="row">
+      <cube-date-picker label="Date and time (24h)" [formControl]="dateTime" [showTime]="true" [stepMinute]="5" [showIcon]="true" />
+      <cube-date-picker label="12h with seconds" [formControl]="twelveHour" [showTime]="true" hourFormat="12" [showSeconds]="true" [showIcon]="true" />
+      <cube-date-picker label="Time only" [formControl]="timeOnly" [timeOnly]="true" [showIcon]="true" placeholder="HH:mm" />
+      <cube-date-picker
+        label="stepHour=2, stepSecond=15"
+        [formControl]="stepped"
+        [timeOnly]="true"
+        [showSeconds]="true"
+        [stepHour]="2"
+        [stepSecond]="15"
+        [showIcon]="true"
+        placeholder="HH:mm:ss" />
+    </div>
+    <p class="hint">Type "03/07/2026 14:30" (or "02:30 PM" in 12 hour mode). With a time picker the popup stays open after picking a day.</p>
+    <pre class="output">{{ timeValues() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Constraints and navigation</h2>
+    <div class="row">
+      <cube-date-picker
+        label="Min/max, no weekends, two dates blocked"
+        [formControl]="constrained"
+        [minDate]="minDate"
+        [maxDate]="maxDate"
+        [disabledDates]="disabledDates"
+        [disabledDays]="weekends"
+        [showButtonBar]="true"
+        [showIcon]="true"
+        (monthChange)="onNavigate('month', $event)"
+        (yearChange)="onNavigate('year', $event)" />
+      <cube-date-picker
+        label="Monday first, German names, week numbers"
+        [formControl]="german"
+        locale="de-DE"
+        dateFormat="dd.mm.yy"
+        [firstDayOfWeek]="1"
+        [showOtherMonths]="false"
+        [showWeek]="true"
+        todayLabel="Heute"
+        clearLabel="Löschen"
+        [showButtonBar]="true" />
+      <cube-date-picker label="Select other months" [formControl]="otherMonths" [selectOtherMonths]="true" [firstDayOfWeek]="1" />
+      <cube-date-picker label="yearRange 2020:2030" view="year" [formControl]="boundedYear" yearRange="2020:2030" placeholder="yyyy" />
+    </div>
+    <p class="hint">
+      Allowed: 7 days back to 30 days ahead, weekdays only; arrow keys skip disabled days. Last navigation: {{ lastNavigation() }} · Today/Clear clicks:
+      {{ barClicks() }}
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Templates</h2>
+    <p class="hint">
+      <code>cubeDatePickerDate</code> replaces the day number, <code>cubeDatePickerHeader</code> / <code>cubeDatePickerFooter</code> render above and below the
+      calendar.
+    </p>
+    <div class="row">
+      <cube-date-picker label="Custom cells" [formControl]="templated" [inline]="true" selectionMode="multiple">
+        <ng-template cubeDatePickerHeader let-dates>
+          <span class="hint">{{ dates.length }} day(s) picked</span>
+        </ng-template>
+        <ng-template cubeDatePickerDate let-day>
+          <span [style.opacity]="day.date.getDay() === 0 || day.date.getDay() === 6 ? 0.5 : 1" [style.text-decoration]="day.today ? 'underline' : null">
+            {{ day.day }}
+          </span>
+        </ng-template>
+        <ng-template cubeDatePickerFooter>
+          <span class="hint">Weekends are dimmed, today is underlined.</span>
+        </ng-template>
+      </cube-date-picker>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Inline</h2>
+    <div class="row">
+      <cube-date-picker
+        label="Inline with button bar"
+        [formControl]="inline"
+        [inline]="true"
+        [showButtonBar]="true"
+        [showTime]="true"
+        (todayClick)="barClicks.set(barClicks() + 1)"
+        (clearClick)="barClicks.set(barClicks() + 1)" />
+    </div>
+    <pre class="output">{{ inlineValue() | json }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-date-picker label="Start date *" formControlName="start" [block]="true" [showIcon]="true" [clearable]="true" [showButtonBar]="true" />
+      <cube-date-picker label="Stay" formControlName="stay" selectionMode="range" [block]="true" [showIcon]="true" [minDate]="today" />
+      <cube-date-picker label="Reminder" formControlName="reminder" [block]="true" [showTime]="true" hourFormat="12" [showIcon]="true" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

@@ -1,0 +1,39 @@
+<div class="cube-toast__container" cubeOverlayPanel>
+  @for (item of items(); track item.uid) {
+    <div
+      [class]="itemClasses(item)"
+      [attr.role]="item.severity === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="item.severity === 'error' ? 'assertive' : 'polite'"
+      aria-atomic="true"
+      [attr.tabindex]="closeOnClick() ? 0 : null"
+      (mouseenter)="pause(item, 'hover')"
+      (mouseleave)="resume(item, 'hover')"
+      (focusin)="pause(item, 'focus')"
+      (focusout)="resume(item, 'focus')"
+      (animationend)="onAnimationEnd($event, item)"
+      (click)="onClick(item)"
+      (keydown.enter)="onClick(item)"
+      (keydown.space)="onClick(item); $event.preventDefault()">
+      @if (contentTemplate(); as template) {
+        <div class="cube-toast__content">
+          <ng-container *ngTemplateOutlet="template.template; context: item.context" />
+        </div>
+      } @else {
+        <cube-icon class="cube-toast__icon" [name]="iconFor(item)" />
+        <div class="cube-toast__content">
+          @if (item.message.summary) {
+            <div class="cube-toast__summary">{{ item.message.summary }}</div>
+          }
+          @if (item.message.detail) {
+            <div class="cube-toast__detail">{{ item.message.detail }}</div>
+          }
+        </div>
+      }
+      @if (item.message.closable !== false) {
+        <button class="cube-toast__close" type="button" aria-label="Close" (click)="closeItem(item.uid); $event.stopPropagation()">
+          <cube-icon name="x" />
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,166 @@
+// FloatLabel. Reads `--cube-float-label-*` tokens first, then the semantic `--cube-control-*` / `--cube-label-*` layer.
+// The floated state is CSS-only: `:focus-within` plus the "has a value" hook of the wrapped control.
+@use "sass:list";
+@use "../../../../styles/mixins" as cube;
+
+$offset: cube.token(float-label, offset, 0.75em);
+$over-space: cube.token(float-label, over-space, calc(var(--cube-label-font-size) + 0.5em));
+$active-color: cube.token(float-label, active-color, var(--cube-label-color));
+$active-font-size: cube.token(float-label, active-font-size, var(--cube-label-font-size));
+$in-label-top: cube.token(float-label, in-label-top, 0.5em);
+
+// Every control the label can wrap: name, element holding the value, its placeholder, "has a value" modifier.
+$controls: (
+  (input-text, __field, "__field::placeholder", --filled),
+  (textarea, __field, "__field::placeholder", --filled),
+  (password, __field, "__field::placeholder", --filled),
+  (input-mask, __field, "__field::placeholder", --filled),
+  (input-number, __field, "__field::placeholder", --has-value),
+  (select, __trigger, "__value--placeholder", --has-value)
+);
+
+$fields: ();
+$placeholders: ();
+$filled: ();
+$invalid: ();
+$disabled: ();
+
+@each $name, $element, $placeholder, $value-modifier in $controls {
+  $root: ".cube-#{$name}";
+  $fields: list.append($fields, "> #{$root} #{$root}#{$element}", comma);
+  $placeholders: list.append($placeholders, "#{$root}#{$placeholder}", comma);
+  $filled: list.append($filled, "&:has(#{$root}#{$value-modifier})", comma);
+  $invalid: list.append($invalid, "#{$root}--invalid", comma);
+  $disabled: list.append($disabled, "#{$root}--disabled", comma);
+}
+
+@mixin floated {
+  &:focus-within,
+  #{$filled} {
+    @content;
+  }
+}
+
+.cube-float-label {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  font-family: cube.token(float-label, font-family, var(--cube-font-family));
+  font-size: cube.token(float-label, font-size, var(--cube-font-size));
+
+  &--block {
+    display: block;
+  }
+
+  > label {
+    position: absolute;
+    top: 50%;
+    left: $offset;
+    max-width: calc(100% - 2 * #{$offset});
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    transform: translateY(-50%);
+    overflow: hidden;
+    color: cube.token(float-label, color, var(--cube-control-placeholder));
+    font-size: cube.token(float-label, label-font-size, 1em);
+    font-weight: cube.token(float-label, font-weight, var(--cube-font-weight));
+    line-height: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    transition:
+      top var(--cube-transition),
+      transform var(--cube-transition),
+      left var(--cube-transition),
+      font-size var(--cube-transition),
+      color var(--cube-transition),
+      background-color var(--cube-transition);
+  }
+
+  // Keeps the label clear of the left icon of a `cube-input-text`.
+  &:has(.cube-input-text--icon-left) > label {
+    left: cube.token(input-text, icon-inset, 2.5em);
+    max-width: calc(100% - #{cube.token(input-text, icon-inset, 2.5em)} - #{$offset});
+  }
+
+  // The label takes the placeholder's place until it floats away on focus.
+  &:not(:focus-within, .cube-float-label--fixed) {
+    #{$placeholders} {
+      color: transparent;
+    }
+  }
+
+  @include floated {
+    > label {
+      color: $active-color;
+      font-size: $active-font-size;
+    }
+  }
+
+  &--fixed > label {
+    top: $in-label-top;
+    transform: none;
+    color: $active-color;
+    font-size: $active-font-size;
+  }
+
+  &:focus-within > label {
+    color: cube.token(float-label, focus-color, var(--cube-control-focus-border));
+  }
+
+  &:has(#{$invalid}) > label {
+    color: cube.token(float-label, invalid-color, var(--cube-control-invalid-border));
+  }
+
+  &:has(#{$disabled}) > label {
+    color: cube.token(float-label, disabled-color, var(--cube-control-disabled-color));
+  }
+
+  // The host reserves the space so the floated label never overlaps siblings.
+  &--over {
+    padding-top: $over-space;
+
+    > label {
+      top: calc(50% + #{$over-space} / 2);
+    }
+
+    @include floated {
+      > label {
+        top: 0;
+        left: cube.token(float-label, over-offset, 0);
+        transform: none;
+      }
+    }
+  }
+
+  &--on {
+    @include floated {
+      > label {
+        top: 0;
+        padding: 0 cube.token(float-label, on-padding, 0.25em);
+        margin-left: calc(-1 * cube.token(float-label, on-padding, 0.25em));
+        border-radius: cube.token(float-label, on-radius, var(--cube-radius));
+        background: cube.token(float-label, on-bg, var(--cube-control-bg));
+      }
+    }
+  }
+
+  &--in,
+  &--fixed {
+    #{$fields} {
+      padding-top: cube.token(float-label, in-padding-top, 1.5em);
+      padding-bottom: cube.token(float-label, in-padding-bottom, 0.5em);
+    }
+  }
+
+  &--in {
+    @include floated {
+      > label {
+        top: $in-label-top;
+        transform: none;
+      }
+    }
+  }
+}

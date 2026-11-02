@@ -1,0 +1,60 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Diagnostics</h1>
+    <p>
+      Structured logging, request tracing and central error handling. <code>provideCubeDiagnostics()</code> registers the logger, its sinks and the error
+      handler, <code>diagnosticsInterceptor</code> adds a correlation id to every request. All failures end up in one log, shown below through
+      <code>MemoryLogSink</code>.
+    </p>
+  </header>
+
+  <cube-toast key="diagnostics" />
+
+  <section class="card">
+    <h2>Logger</h2>
+    <div class="row">
+      @for (level of levels; track level) {
+        <button cubeButton (click)="logAt(level)">{{ level }}</button>
+      }
+      <button cubeButton variant="primary" (click)="logSensitive()">Sensitive context</button>
+    </div>
+    <p class="hint">
+      <code>inject(LoggerService).scoped("demo")</code> tags entries with a scope. Keys such as <code>password</code> or <code>accessToken</code> are redacted
+      before an entry reaches any sink.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>HTTP requests</h2>
+    <div class="row">
+      <button cubeButton (click)="request(200)">200</button>
+      <button cubeButton (click)="request(404)">404</button>
+      <button cubeButton (click)="request(500)">500</button>
+      <button cubeButton (click)="request(200, 3200)">Slow request</button>
+    </div>
+    <p class="hint">Each request carries an <code>X-Correlation-ID</code> header. 4xx is logged as warning, 5xx and network errors as error.</p>
+    <pre class="output">Last request: {{ lastRequest() }}</pre>
+  </section>
+
+  <section class="card">
+    <h2>Unhandled errors</h2>
+    <div class="row">
+      <button cubeButton variant="danger" (click)="throwError()">Throw in handler</button>
+      <button cubeButton variant="danger" (click)="rejectPromise()">Reject a promise</button>
+      <button cubeButton variant="danger" (click)="unhandledRequest()">Request without error handling</button>
+    </div>
+    <p class="hint">
+      <code>CubeErrorHandler</code> logs them with an id and shows it in a toast. For a failed request that id is the correlation id, so a user report leads to
+      the same request in the server log. Tokens in the URL never reach the log.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Log</h2>
+    <div class="row">
+      <button cubeButton variant="ghost" (click)="memory.clear()">Clear</button>
+    </div>
+    <pre class="output">@for (entry of visibleEntries(); track $index) {{{ format(entry) }}
+} @empty {No entries yet.}</pre>
+  </section>
+</div>

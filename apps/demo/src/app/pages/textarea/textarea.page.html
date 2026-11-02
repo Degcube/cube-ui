@@ -1,0 +1,85 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Textarea</h1>
+    <p>
+      Multi-line text field with optional label, auto-resize and character counter. ControlValueAccessor, so it works with <code>formControl</code>,
+      <code>formControlName</code> and <code>ngModel</code>.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-textarea label="Default" placeholder="Three rows by default" />
+      <cube-textarea label="Rows" [rows]="5" placeholder="Five rows" />
+    </div>
+
+    <h3>Auto resize</h3>
+    <p class="hint"><code>autoResize</code> grows the field with its content; <code>maxRows</code> caps the growth, after which the field scrolls again.</p>
+    <div class="row">
+      <cube-textarea label="Grows with the content" [rows]="1" [autoResize]="true" placeholder="Keep typing…" />
+      <cube-textarea label="At most 3 rows" [rows]="1" [autoResize]="true" [maxRows]="3" [formControl]="prefilled" />
+    </div>
+
+    <h3>Character counter</h3>
+    <div class="row">
+      <cube-textarea label="Count" [showCount]="true" placeholder="Counts every character" />
+      <cube-textarea label="Count with maxlength" [showCount]="true" [maxlength]="40" placeholder="Stops at 40 characters" />
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <cube-textarea label="Read only" [readonly]="true" [formControl]="prefilled" />
+      <cube-textarea label="Invalid" [invalid]="true" placeholder="Forced invalid" />
+      <cube-textarea label="Disabled" [disabled]="true" placeholder="Can't touch this" />
+      <cube-textarea label="Disabled via control" [formControl]="lockedControl" />
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-textarea label="Small" size="sm" [rows]="2" placeholder="size=sm" />
+      <cube-textarea label="Medium" size="md" [rows]="2" placeholder="size=md" />
+      <cube-textarea label="Large" size="lg" [rows]="2" placeholder="size=lg" />
+      <cube-textarea label="Filled" variant="filled" [rows]="2" placeholder="variant=filled" />
+    </div>
+
+    <h3>External label and aria-label</h3>
+    <div class="row">
+      <div class="stack">
+        <label class="hint" for="textarea-feedback">Feedback (label linked via inputId)</label>
+        <cube-textarea inputId="textarea-feedback" [rows]="2" placeholder="No label input" />
+      </div>
+      <cube-textarea ariaLabel="Internal note" [rows]="2" placeholder="ariaLabel, no visible label" />
+    </div>
+
+    <h3>Block</h3>
+    <cube-textarea label="Full width" placeholder="Stretches to the container" [block]="true" />
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <p class="hint">Submit marks everything touched to surface validation. The counter turns red together with the field.</p>
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-textarea label="Title *" formControlName="title" [rows]="1" [autoResize]="true" placeholder="Required" [block]="true" />
+      <cube-textarea
+        label="Message *"
+        formControlName="message"
+        [autoResize]="true"
+        [maxRows]="8"
+        [showCount]="true"
+        [maxlength]="200"
+        placeholder="Between 10 and 200 characters"
+        [block]="true" />
+      <cube-textarea label="Notes" formControlName="notes" [rows]="2" placeholder="Optional" [block]="true" />
+
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

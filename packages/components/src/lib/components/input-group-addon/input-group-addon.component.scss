@@ -1,0 +1,21 @@
+// InputGroupAddon. Reads `--cube-input-group-addon-*` tokens first, then the semantic `--cube-control-*` layer.
+// The surrounding `.cube-input-group` squares the inner corners and overlaps the borders.
+@use "../../../../styles/mixins" as cube;
+
+.cube-input-group-addon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: cube.token(input-group-addon, gap, 0.35em);
+  min-width: cube.token(input-group-addon, min-width, 2.5em);
+  box-sizing: border-box;
+  padding: cube.token(input-group-addon, padding, 0 0.75em);
+  border: cube.token(input-group-addon, border-width, 1px) solid cube.token(input-group-addon, border, var(--cube-control-border));
+  border-radius: cube.token(input-group-addon, radius, var(--cube-control-radius));
+  background: cube.token(input-group-addon, bg, var(--cube-surface-hover));
+  color: cube.token(input-group-addon, color, var(--cube-text-50));
+  font-family: cube.token(input-group-addon, font-family, var(--cube-font-family));
+  font-size: cube.token(input-group-addon, font-size, var(--cube-font-size));
+  font-weight: cube.token(input-group-addon, font-weight, var(--cube-font-weight));
+  white-space: nowrap;
+}

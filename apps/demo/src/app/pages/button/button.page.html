@@ -1,0 +1,81 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Button</h1>
+    <p>Attribute component, works on <code>&lt;button&gt;</code> and <code>&lt;a&gt;</code>.</p>
+  </header>
+
+  <section class="card">
+    <h2>Variants</h2>
+    <div class="row">
+      @for (variant of variants; track variant) {
+        <button cubeButton [variant]="variant" (click)="clickCount.set(clickCount() + 1)">{{ variant }}</button>
+      }
+      <a cubeButton href="https://angular.dev" target="_blank" rel="noopener">Anchor</a>
+      <span class="hint">Clicked {{ clickCount() }}×</span>
+    </div>
+
+    <h3>Outlined</h3>
+    <div class="row">
+      @for (variant of severities; track variant) {
+        <button cubeButton [variant]="variant" [outlined]="true">{{ variant }}</button>
+      }
+    </div>
+
+    <h3>Rounded</h3>
+    <div class="row">
+      @for (variant of severities; track variant) {
+        <button cubeButton [variant]="variant" [rounded]="true">{{ variant }}</button>
+      }
+      <button cubeButton variant="primary" [rounded]="true" [outlined]="true" icon="plus">Outlined</button>
+    </div>
+
+    <h3>Icons</h3>
+    <div class="row">
+      <button cubeButton variant="primary" icon="plus">Create</button>
+      <button cubeButton icon="search">Search</button>
+      <button cubeButton variant="danger" icon="trash" iconPos="right">Delete</button>
+      <button cubeButton variant="ghost" icon="settings" aria-label="Settings"></button>
+      <button cubeButton variant="primary" icon="check" [rounded]="true" aria-label="Confirm"></button>
+    </div>
+    <p class="hint">Buttons without text get <code>cube-button--icon-only</code> and need an <code>aria-label</code>.</p>
+
+    <h3>Loading</h3>
+    <div class="row">
+      <button cubeButton variant="primary" icon="upload" [loading]="saving()" (click)="save()">{{ saving() ? "Saving…" : "Save" }}</button>
+      <button cubeButton [loading]="true">Loading</button>
+      <button cubeButton variant="ghost" [loading]="true" aria-label="Loading"></button>
+    </div>
+
+    <h3>Badge</h3>
+    <div class="row">
+      <button cubeButton icon="menu" badge="3">Inbox</button>
+      <button cubeButton variant="primary" badge="12">Notifications</button>
+      <button cubeButton variant="danger" [outlined]="true" badge="!">Alerts</button>
+    </div>
+
+    <h3>Sizes</h3>
+    <div class="row">
+      <button cubeButton size="sm" icon="plus">Small</button>
+      <button cubeButton size="md" icon="plus">Medium</button>
+      <button cubeButton size="lg" icon="plus">Large</button>
+    </div>
+
+    <h3>States</h3>
+    <div class="row">
+      <button cubeButton [disabled]="true">Disabled</button>
+      <button cubeButton variant="primary" [disabled]="true">Disabled primary</button>
+      <a cubeButton href="https://angular.dev" [disabled]="true">Disabled anchor</a>
+      <button cubeButton [readonly]="true">Readonly</button>
+    </div>
+
+    <h3>Active (tab-like)</h3>
+    <div class="row">
+      @for (tab of tabs; track tab) {
+        <button cubeButton [active]="activeTab() === tab" (click)="activeTab.set(tab)">{{ tab }}</button>
+      }
+    </div>
+
+    <h3>Block</h3>
+    <button cubeButton variant="primary" [block]="true">Full width</button>
+  </section>
+</div>

@@ -1,0 +1,36 @@
+<!-- Pointer interaction lives on the track (clicks jump, drags follow with pointer capture); keyboard interaction lives on the focusable handles. -->
+<div
+  #track
+  class="cube-slider__track"
+  [cubePointerDrag]="!isDisabled()"
+  (dragStart)="onTrackDragStart($event)"
+  (dragMove)="onTrackDragMove($event)"
+  (dragEnd)="onTrackDragEnd()">
+  <div
+    class="cube-slider__range"
+    [style.left.%]="orientation() === 'horizontal' ? startPercent() : null"
+    [style.width.%]="orientation() === 'horizontal' ? endPercent() - startPercent() : null"
+    [style.bottom.%]="orientation() === 'vertical' ? startPercent() : null"
+    [style.height.%]="orientation() === 'vertical' ? endPercent() - startPercent() : null"></div>
+  @for (index of handleIndexes(); track index) {
+    <div
+      #handle
+      class="cube-slider__handle"
+      role="slider"
+      [id]="id + '-' + index"
+      [class.cube-slider__handle--active]="dragging() === index"
+      [attr.tabindex]="isDisabled() ? -1 : 0"
+      [attr.aria-label]="handleLabel(index)"
+      [attr.aria-labelledby]="handleLabelledBy(index)"
+      [attr.aria-valuemin]="range() && index === 1 ? values()[0] : min()"
+      [attr.aria-valuemax]="range() && index === 0 ? values()[1] : max()"
+      [attr.aria-valuenow]="values()[index]"
+      [attr.aria-orientation]="orientation()"
+      [attr.aria-disabled]="isDisabled() || null"
+      [attr.aria-invalid]="isInvalid || null"
+      [style.left.%]="orientation() === 'horizontal' ? (index === 0 ? startPercent() : endPercent()) : null"
+      [style.bottom.%]="orientation() === 'vertical' ? (index === 0 ? startPercent() : endPercent()) : null"
+      (keydown)="onHandleKeydown($event, index)"
+      (blur)="markTouched()"></div>
+  }
+</div>

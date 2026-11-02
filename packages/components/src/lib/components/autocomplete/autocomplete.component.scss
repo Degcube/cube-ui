@@ -1,0 +1,238 @@
+// AutoComplete. The field reads `--cube-autocomplete-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-autocomplete-panel-*`/`--cube-autocomplete-option-*`, then the `--cube-overlay-*` layer.
+@use "../../../../styles/mixins" as cube;
+
+.cube-autocomplete {
+  @include cube.control-root(autocomplete);
+
+  &__control {
+    position: relative;
+    display: flex;
+  }
+
+  &__field {
+    flex: 1;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: cube.token(autocomplete, chip-gap, 0.3em);
+    min-width: 0;
+    padding: cube.token(autocomplete, padding, var(--cube-control-padding));
+    border: cube.token(autocomplete, border-width, 1px) solid cube.token(autocomplete, border, var(--cube-control-border));
+    border-radius: cube.token(autocomplete, radius, var(--cube-control-radius));
+    background: cube.token(autocomplete, bg, var(--cube-control-bg));
+    color: cube.token(autocomplete, color, var(--cube-control-color));
+    cursor: text;
+    transition:
+      border-color var(--cube-transition),
+      color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:hover {
+      border-color: cube.token(autocomplete, hover-border, var(--cube-control-hover-border));
+    }
+
+    &:focus-within {
+      border-color: cube.token(autocomplete, focus-border, var(--cube-control-focus-border));
+      color: cube.token(autocomplete, focus-color, var(--cube-control-focus-color));
+      box-shadow: cube.token(autocomplete, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &--dropdown &__field {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right-width: 0;
+  }
+
+  // Room for the absolutely positioned clear button and loader (each `action-space` wide) at the end of the field.
+  &--clearable.cube-autocomplete--has-value &__field,
+  &--loading &__field {
+    padding-right: cube.token(autocomplete, action-space, 2.2em);
+  }
+
+  &--loading.cube-autocomplete--clearable.cube-autocomplete--has-value &__field {
+    padding-right: calc(#{cube.token(autocomplete, action-space, 2.2em)} + #{cube.token(autocomplete, action-size, 1.4em)});
+  }
+
+  &--invalid &__field {
+    border-color: cube.token(autocomplete, invalid-border, var(--cube-control-invalid-border));
+
+    &:focus-within {
+      box-shadow: cube.token(autocomplete, invalid-focus-ring, 0 0 0 2px var(--cube-danger-soft));
+    }
+  }
+
+  &--disabled &__field {
+    color: cube.token(autocomplete, disabled-color, var(--cube-control-disabled-color));
+    cursor: not-allowed;
+
+    &:hover {
+      border-color: cube.token(autocomplete, border, var(--cube-control-border));
+    }
+  }
+
+  &--readonly &__field {
+    cursor: default;
+
+    &:hover {
+      border-color: cube.token(autocomplete, border, var(--cube-control-border));
+    }
+  }
+
+  &--sm {
+    font-size: cube.token(autocomplete, font-size-sm, calc(var(--cube-font-size) - 1px));
+  }
+
+  &--sm &__field {
+    padding: cube.token(autocomplete, padding-sm, 0.5em 0.6em);
+  }
+
+  &--lg {
+    font-size: cube.token(autocomplete, font-size-lg, calc(var(--cube-font-size) + 2px));
+  }
+
+  &--lg &__field {
+    padding: cube.token(autocomplete, padding-lg, 0.9em 1em);
+  }
+
+  // Variant "filled": tinted background, the border only shows on focus / invalid.
+  &--variant-filled &__field,
+  &--variant-filled &__dropdown {
+    border-color: cube.token(autocomplete, filled-border, transparent);
+    background: cube.token(autocomplete, filled-bg, var(--cube-surface-hover));
+  }
+
+  &--variant-filled &__field:hover {
+    border-color: cube.token(autocomplete, filled-hover-border, transparent);
+    background: cube.token(autocomplete, filled-hover-bg, var(--cube-surface-hover));
+  }
+
+  &--variant-filled &__field:focus-within,
+  &--variant-filled.cube-autocomplete--open &__field,
+  &--variant-filled.cube-autocomplete--open &__dropdown {
+    border-color: cube.token(autocomplete, focus-border, var(--cube-control-focus-border));
+    background: cube.token(autocomplete, filled-focus-bg, var(--cube-control-bg));
+  }
+
+  &--variant-filled.cube-autocomplete--invalid &__field {
+    border-color: cube.token(autocomplete, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 4em;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: cube.token(autocomplete, font-weight, var(--cube-font-weight));
+    outline: 0;
+
+    &::placeholder {
+      color: cube.token(autocomplete, placeholder, var(--cube-control-placeholder));
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  @include cube.value-chip(autocomplete, $button: true);
+
+  // Clear button and loader sit at the end of the field; with the dropdown button they move left by its width (`dropdown-width`).
+  &__loader {
+    position: absolute;
+    top: 50%;
+    right: cube.token(autocomplete, action-offset, 0.75em);
+    transform: translateY(-50%);
+    color: cube.token(autocomplete, loader-color, var(--cube-text-50));
+    pointer-events: none;
+  }
+
+  &--dropdown &__loader {
+    right: calc(#{cube.token(autocomplete, action-offset, 0.75em)} + #{cube.token(autocomplete, dropdown-width, 2.3em)});
+  }
+
+  &__clear {
+    @include cube.clear-button(autocomplete, 0.5em);
+  }
+
+  &--dropdown &__clear {
+    right: calc(#{cube.token(autocomplete, clear-offset, 0.5em)} + #{cube.token(autocomplete, dropdown-width, 2.3em)});
+  }
+
+  &--loading &__clear {
+    right: calc(#{cube.token(autocomplete, clear-offset, 0.5em)} + #{cube.token(autocomplete, action-size, 1.4em)});
+  }
+
+  &--loading.cube-autocomplete--dropdown &__clear {
+    right: calc(
+      #{cube.token(autocomplete, clear-offset, 0.5em)} + #{cube.token(autocomplete, action-size, 1.4em)} + #{cube.token(autocomplete, dropdown-width, 2.3em)}
+    );
+  }
+
+  &__dropdown {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: cube.token(autocomplete, dropdown-width, 2.3em);
+    padding: 0;
+    border: cube.token(autocomplete, border-width, 1px) solid cube.token(autocomplete, border, var(--cube-control-border));
+    border-radius: 0 cube.token(autocomplete, radius, var(--cube-control-radius)) cube.token(autocomplete, radius, var(--cube-control-radius)) 0;
+    background: cube.token(autocomplete, dropdown-bg, var(--cube-control-bg));
+    color: cube.token(autocomplete, dropdown-color, var(--cube-control-color));
+    font-size: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      color var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      border-color: cube.token(autocomplete, hover-border, var(--cube-control-hover-border));
+      color: cube.token(autocomplete, focus-color, var(--cube-control-focus-color));
+    }
+
+    &:disabled {
+      color: cube.token(autocomplete, disabled-color, var(--cube-control-disabled-color));
+      cursor: not-allowed;
+    }
+  }
+
+  &__chevron {
+    font-size: cube.token(autocomplete, chevron-size, 1.1em);
+    transition: transform var(--cube-transition);
+  }
+
+  &--open &__chevron {
+    transform: rotate(180deg);
+  }
+
+  &--open &__field,
+  &--open &__dropdown {
+    border-color: cube.token(autocomplete, focus-border, var(--cube-control-focus-border));
+  }
+
+  &__panel {
+    @include cube.overlay-surface(autocomplete);
+  }
+
+  @include cube.option-list-parts(autocomplete, $template: true);
+
+  &__option {
+    @include cube.option-row(autocomplete);
+  }
+
+  &__option-icon {
+    font-size: 1.1em;
+    color: cube.token(autocomplete, icon-color, currentcolor);
+  }
+
+  &__empty {
+    @include cube.option-empty(autocomplete);
+  }
+}

@@ -1,0 +1,11 @@
+<section class="card code-view">
+  <div class="code-view__bar">
+    <h2>Code</h2>
+    <cube-select-button [options]="tabs()" [allowEmpty]="false" size="sm" (selectionChange)="onTabChange($event)" />
+    <button cubeButton variant="ghost" size="sm" class="code-view__copy" (click)="copy()">
+      <cube-icon [name]="copied() ? 'check' : 'copy'" />
+      {{ copied() ? "Copied" : "Copy" }}
+    </button>
+  </div>
+  <pre class="code-view__code" [class]="languageClass()"><code [class]="languageClass()" [innerHTML]="highlighted()"></code></pre>
+</section>

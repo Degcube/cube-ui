@@ -1,0 +1,26 @@
+{
+  "name": "demo-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/demo-e2e/src",
+  "implicitDependencies": ["demo"],
+  "tags": [],
+  "targets": {
+    "e2e": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "playwright test --config apps/demo-e2e/playwright.config.ts"
+      },
+      "dependsOn": [{ "projects": ["demo"], "target": "build" }]
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p apps/demo-e2e/tsconfig.json --noEmit"
+      }
+    }
+  }
+}

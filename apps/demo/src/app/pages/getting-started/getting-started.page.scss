@@ -1,0 +1,26 @@
+.getting-started {
+  &__list {
+    margin: 0;
+    padding-left: 1.25em;
+    display: grid;
+    gap: 0.25em;
+  }
+
+  &__links {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em 1em;
+    list-style: none;
+
+    a {
+      color: var(--cube-primary);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+}

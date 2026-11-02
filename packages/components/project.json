@@ -1,0 +1,62 @@
+{
+  "name": "components",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/components/src",
+  "prefix": "cube",
+  "projectType": "library",
+  "release": {
+    "version": {
+      "manifestRootsToUpdate": ["dist/{projectRoot}"],
+      "currentVersionResolver": "git-tag",
+      "fallbackCurrentVersionResolver": "disk"
+    }
+  },
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:package",
+      "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "project": "packages/components/ng-package.json",
+        "tsConfig": "packages/components/tsconfig.lib.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "packages/components/tsconfig.lib.prod.json"
+        },
+        "development": {}
+      },
+      "dependsOn": ["^build", "build-css"]
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "packages/components/jest.config.cts",
+        "tsConfig": "packages/components/tsconfig.spec.json"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "ngc -p packages/components/tsconfig.spec.json --noEmit"
+      }
+    },
+    "build-css": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/styles/theme.css"],
+      "options": {
+        "command": "sass --no-source-map --style=expanded packages/components/styles/theme.scss packages/components/styles/theme.css"
+      }
+    }
+  }
+}

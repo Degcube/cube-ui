@@ -1,0 +1,558 @@
+// Data table. Every visual property reads a `--cube-table-*` token first and falls back to the base palette
+// (`--cube-control-*` for the filter inputs). Class names are public API.
+@use "../../../../styles/mixins" as cube;
+
+.cube-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: cube.token(table, gap, 0.5em);
+  min-width: 0;
+  font-family: cube.token(table, font-family, var(--cube-font-family));
+  font-size: cube.token(table, font-size, var(--cube-font-size));
+  color: cube.token(table, color, var(--cube-text));
+
+  &--sm {
+    font-size: cube.token(table, font-size-sm, calc(var(--cube-font-size) - 1px));
+  }
+
+  &--lg {
+    font-size: cube.token(table, font-size-lg, calc(var(--cube-font-size) + 2px));
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75em;
+  }
+
+  &__caption {
+    font-size: cube.token(table, caption-font-size, calc(var(--cube-font-size) + 2px));
+    font-weight: cube.token(table, caption-font-weight, 600);
+    color: cube.token(table, caption-color, var(--cube-text));
+  }
+
+  &__global-filter {
+    position: relative;
+    margin-left: auto;
+  }
+
+  &__global-filter-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.7em;
+    transform: translateY(-50%);
+    color: cube.token(table, filter-icon-color, var(--cube-text-50));
+    pointer-events: none;
+  }
+
+  // Filter inputs share the `text-field` look (small size) and read `--cube-table-filter-*` tokens.
+  &__global-filter-input {
+    @include cube.text-field(table-filter, sm);
+
+    width: cube.token(table, global-filter-width, 16em);
+    padding-left: 2.2em;
+  }
+
+  &__wrapper {
+    position: relative;
+    overflow-x: auto;
+    border: cube.token(table, border-width, 1px) solid cube.token(table, border, var(--cube-border));
+    border-radius: cube.token(table, radius, var(--cube-radius));
+    background: cube.token(table, bg, var(--cube-surface));
+  }
+
+  &--scrollable &__wrapper {
+    overflow: auto;
+  }
+
+  &--flex-scroll {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &--flex-scroll &__wrapper {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &--scrollable &__thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: cube.token(table, layout, auto);
+  }
+
+  &--resizing &__table {
+    table-layout: fixed;
+    user-select: none;
+  }
+
+  &--resizing {
+    cursor: col-resize;
+  }
+
+  &__sr-caption,
+  &__sr-only {
+    @include cube.visually-hidden;
+  }
+
+  &__th {
+    position: relative;
+    box-sizing: border-box;
+    padding: cube.token(table, header-padding, 0.75em 1em);
+    border-bottom: cube.token(table, border-width, 1px) solid cube.token(table, header-border, var(--cube-border));
+    background: cube.token(table, header-bg, var(--cube-surface));
+    color: cube.token(table, header-color, var(--cube-text-75));
+    font-size: cube.token(table, header-font-size, calc(var(--cube-font-size) - 1px));
+    font-weight: cube.token(table, header-font-weight, 600);
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    transition: background-color var(--cube-transition);
+
+    &--align-center {
+      text-align: center;
+    }
+
+    &--align-right {
+      text-align: right;
+    }
+
+    &--sortable {
+      padding: 0;
+    }
+
+    &--sorted {
+      color: cube.token(table, header-sorted-color, var(--cube-primary));
+      background: cube.token(table, header-sorted-bg, var(--cube-surface));
+    }
+
+    &--reorderable {
+      cursor: grab;
+    }
+
+    &--dragging {
+      opacity: 0.5;
+    }
+
+    &--drag-over {
+      box-shadow: inset 2px 0 0 cube.token(table, drop-indicator, var(--cube-primary));
+    }
+
+    &--checkbox,
+    &--toggler {
+      width: 1%;
+      padding-right: 0.25em;
+    }
+  }
+
+  &--sm &__th {
+    padding: cube.token(table, header-padding-sm, 0.5em 0.75em);
+  }
+
+  &--lg &__th {
+    padding: cube.token(table, header-padding-lg, 1em 1.25em);
+  }
+
+  &__sort-button {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    width: 100%;
+    box-sizing: border-box;
+    padding: cube.token(table, header-padding, 0.75em 1em);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    outline: 0;
+    cursor: pointer;
+
+    &:hover {
+      background: cube.token(table, header-hover-bg, var(--cube-surface-hover));
+      color: cube.token(table, header-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      box-shadow: inset cube.token(table, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &--sm &__sort-button {
+    padding: cube.token(table, header-padding-sm, 0.5em 0.75em);
+  }
+
+  &--lg &__sort-button {
+    padding: cube.token(table, header-padding-lg, 1em 1.25em);
+  }
+
+  &__th--align-right &__sort-button {
+    flex-direction: row-reverse;
+  }
+
+  &__th--align-center &__sort-button {
+    justify-content: center;
+  }
+
+  &__sort-icon {
+    display: inline-flex;
+    font-size: 1em;
+    color: cube.token(table, sort-icon-color, currentcolor);
+  }
+
+  &__sort-icon-idle {
+    opacity: 0;
+    transition: opacity var(--cube-transition);
+  }
+
+  &__sort-button:hover &__sort-icon-idle,
+  &__sort-button:focus-visible &__sort-icon-idle {
+    opacity: 0.4;
+  }
+
+  &__sort-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4em;
+    height: 1.4em;
+    padding: 0 0.3em;
+    border-radius: 999px;
+    background: cube.token(table, sort-badge-bg, var(--cube-primary));
+    color: cube.token(table, sort-badge-color, var(--cube-primary-contrast));
+    font-size: 0.7em;
+    line-height: 1;
+  }
+
+  &__resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: cube.token(table, resizer-width, 6px);
+    height: 100%;
+    cursor: col-resize;
+    outline: 0;
+    touch-action: none;
+    user-select: none;
+
+    &:hover,
+    &:active,
+    &:focus-visible {
+      background: cube.token(table, resizer-color, var(--cube-primary));
+    }
+  }
+
+  &__filter-cell {
+    padding: cube.token(table, filter-padding, 0.4em 0.6em);
+    font-weight: var(--cube-font-weight);
+  }
+
+  &__filter-input {
+    @include cube.text-field(table-filter, sm);
+  }
+
+  &__filter-input,
+  &__filter-select {
+    width: 100%;
+    min-width: cube.token(table, filter-min-width, 6em);
+    box-sizing: border-box;
+  }
+
+  &__filter-select {
+    padding: cube.token(table, filter-select-padding, 0.4em 0.5em);
+    border: 1px solid cube.token(table, filter-border, var(--cube-control-border));
+    border-radius: cube.token(table, filter-radius, var(--cube-control-radius));
+    background: cube.token(table, filter-bg, var(--cube-control-bg));
+    color: cube.token(table, filter-color, var(--cube-control-color));
+    font: inherit;
+    outline: 0;
+
+    &:focus {
+      border-color: cube.token(table, filter-focus-border, var(--cube-control-focus-border));
+    }
+  }
+
+  &__td {
+    box-sizing: border-box;
+    padding: cube.token(table, cell-padding, 0.75em 1em);
+    border-bottom: cube.token(table, border-width, 1px) solid cube.token(table, row-border, var(--cube-border));
+    background: cube.token(table, row-bg, var(--cube-surface));
+    color: cube.token(table, cell-color, var(--cube-text-75));
+    vertical-align: middle;
+    transition: background-color var(--cube-transition);
+
+    &--align-center {
+      text-align: center;
+    }
+
+    &--align-right {
+      text-align: right;
+    }
+
+    &--checkbox,
+    &--toggler {
+      width: 1%;
+      padding-right: 0.25em;
+    }
+
+    &--editable {
+      cursor: cell;
+    }
+
+    &--editing {
+      padding: cube.token(table, editing-padding, 0.25em 0.5em);
+      box-shadow: inset 0 0 0 1px cube.token(table, editing-border, var(--cube-primary));
+    }
+  }
+
+  &--sm &__td {
+    padding: cube.token(table, cell-padding-sm, 0.5em 0.75em);
+  }
+
+  &--lg &__td {
+    padding: cube.token(table, cell-padding-lg, 1em 1.25em);
+  }
+
+  &__body-row:last-child &__td {
+    border-bottom: 0;
+  }
+
+  &__tr--stripe &__td {
+    background: cube.token(table, stripe-bg, var(--cube-bg));
+  }
+
+  &--hoverable &__body-row:hover &__td {
+    background: cube.token(table, row-hover-bg, var(--cube-surface-hover));
+    color: cube.token(table, row-hover-color, var(--cube-text));
+  }
+
+  &--selectable &__body-row {
+    cursor: pointer;
+    outline: 0;
+  }
+
+  &--selectable &__body-row:focus-visible &__td {
+    background: cube.token(table, row-focus-bg, var(--cube-surface-hover));
+  }
+
+  &--selectable &__body-row:focus-visible &__td:first-child {
+    box-shadow: inset 2px 0 0 cube.token(table, focus-border, var(--cube-primary));
+  }
+
+  &--selectable &__tr--unselectable {
+    cursor: default;
+  }
+
+  &__tr--unselectable &__td {
+    color: cube.token(table, row-disabled-color, var(--cube-text-50));
+  }
+
+  &__tr--selected &__td,
+  &--hoverable &__tr--selected:hover &__td {
+    background: cube.token(table, row-selected-bg, var(--cube-primary-soft));
+    color: cube.token(table, row-selected-color, var(--cube-text));
+  }
+
+  &__tr--expanded &__td {
+    border-bottom-color: transparent;
+  }
+
+  // Frozen rows (`frozenValue`) sit above the data rows on every page.
+  &__tr--frozen &__td {
+    background: cube.token(table, frozen-row-bg, var(--cube-bg));
+    font-weight: cube.token(table, frozen-row-font-weight, 600);
+  }
+
+  &__footer-row > * {
+    box-sizing: border-box;
+    padding: cube.token(table, footer-padding, 0.75em 1em);
+    border-top: cube.token(table, border-width, 1px) solid cube.token(table, footer-border, var(--cube-border));
+    background: cube.token(table, footer-bg, var(--cube-surface));
+    color: cube.token(table, footer-color, var(--cube-text-75));
+    font-weight: cube.token(table, footer-font-weight, 600);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  &__footer-row > &__td {
+    border-bottom: 0;
+  }
+
+  &--sm &__footer-row > * {
+    padding: cube.token(table, footer-padding-sm, 0.5em 0.75em);
+  }
+
+  &--lg &__footer-row > * {
+    padding: cube.token(table, footer-padding-lg, 1em 1.25em);
+  }
+
+  &__editor {
+    display: block;
+  }
+
+  &__editor .cube-input-text,
+  &__editor .cube-input-number {
+    width: 100%;
+  }
+
+  &--gridlines &__th,
+  &--gridlines &__td {
+    border-right: cube.token(table, border-width, 1px) solid cube.token(table, gridline, var(--cube-border));
+
+    &:last-child {
+      border-right: 0;
+    }
+  }
+
+  &__th--frozen-left,
+  &__th--frozen-right,
+  &__td--frozen-left,
+  &__td--frozen-right {
+    position: sticky;
+    z-index: 1;
+    background: cube.token(table, frozen-bg, var(--cube-surface));
+  }
+
+  &__th--frozen-left,
+  &__td--frozen-left {
+    left: 0;
+  }
+
+  &__th--frozen-right,
+  &__td--frozen-right {
+    right: 0;
+  }
+
+  &__tr--stripe &__td--frozen-left,
+  &__tr--stripe &__td--frozen-right {
+    background: cube.token(table, stripe-bg, var(--cube-bg));
+  }
+
+  &__tr--selected &__td--frozen-left,
+  &__tr--selected &__td--frozen-right {
+    // Solid colour: the translucent selection tint would let scrolled content show through a frozen cell.
+    background: cube.token(table, frozen-selected-bg, var(--cube-surface-hover));
+  }
+
+  &__row-toggler {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: cube.token(table, toggler-size, 1.8em);
+    height: cube.token(table, toggler-size, 1.8em);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: cube.token(table, toggler-color, var(--cube-text-75));
+    font-size: inherit;
+    cursor: pointer;
+    outline: 0;
+
+    &:hover {
+      background: cube.token(table, toggler-hover-bg, var(--cube-surface-hover));
+      color: cube.token(table, toggler-hover-color, var(--cube-text));
+    }
+
+    &:focus-visible {
+      box-shadow: cube.token(table, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &__expansion-cell {
+    padding: cube.token(table, expansion-padding, 1em 1.25em);
+    background: cube.token(table, expansion-bg, var(--cube-bg));
+  }
+
+  &__empty-cell {
+    padding: cube.token(table, empty-padding, 2em 1em);
+    color: cube.token(table, empty-color, var(--cube-text-50));
+    text-align: center;
+  }
+
+  &__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: cube.token(table, loading-bg, rgba(0, 0, 0, 0.35));
+    color: cube.token(table, loading-color, var(--cube-primary));
+    backdrop-filter: cube.token(table, loading-backdrop, blur(1px));
+  }
+
+  &__loading-icon {
+    font-size: cube.token(table, loading-icon-size, 2em);
+  }
+
+  &__summary {
+    color: cube.token(table, summary-color, var(--cube-text-50));
+    font-size: cube.token(table, summary-font-size, calc(var(--cube-font-size) - 1px));
+  }
+
+  &__paginator {
+    --cube-paginator-justify: #{cube.token(table, paginator-justify, flex-end)};
+  }
+
+  &__checkbox {
+    vertical-align: middle;
+  }
+
+  &--stacked &__thead {
+    display: none;
+  }
+
+  &--stacked &__table,
+  &--stacked &__tbody,
+  &--stacked &__body-row,
+  &--stacked &__td {
+    display: block;
+    width: auto;
+  }
+
+  &--stacked &__body-row {
+    border-bottom: cube.token(table, border-width, 1px) solid cube.token(table, row-border, var(--cube-border));
+  }
+
+  &--stacked &__td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    border-bottom: 0;
+    text-align: right;
+
+    &--checkbox,
+    &--toggler {
+      justify-content: flex-start;
+    }
+  }
+
+  &--stacked &__td-label {
+    flex: none;
+    color: cube.token(table, header-color, var(--cube-text-75));
+    font-weight: cube.token(table, header-font-weight, 600);
+    text-align: left;
+  }
+
+  &--stacked &__expansion,
+  &--stacked &__tfoot,
+  &--stacked &__footer-row {
+    display: block;
+  }
+
+  &--stacked &__td--frozen-left,
+  &--stacked &__td--frozen-right {
+    position: static;
+  }
+}

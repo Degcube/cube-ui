@@ -1,0 +1,91 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Listbox</h1>
+    <p>
+      Inline option list, single or multiple. Keyboard: arrows, Home/End, Enter/Space, Shift+arrows and Ctrl+A in multiple mode (the header checkbox is the
+      pointer equivalent), type to jump.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Basics</h2>
+    <div class="row">
+      <cube-listbox label="Role" [options]="roles" (selectionChange)="lastSelection.set($event)" />
+      <cube-listbox label="Checkmark" [options]="roles" [checkmark]="true" />
+      <cube-listbox label="Option icons, disabled option" [options]="actions" />
+      <cube-listbox label="Disabled" [options]="roles" [disabled]="true" />
+      <cube-listbox label="Empty" [options]="[]" emptyMessage="Nothing to choose from" />
+    </div>
+    <p class="hint">Last selection: {{ lastSelection() | json }}</p>
+
+    <h3>Multiple, checkboxes, select all</h3>
+    <div class="row">
+      <cube-listbox label="Multiple" [options]="roles" [multiple]="true" />
+      <cube-listbox label="Checkboxes" [options]="roles" [multiple]="true" [checkbox]="true" (selectAllChange)="lastSelectAll.set($event)" />
+      <cube-listbox label="Without toggle-all" [options]="roles" [multiple]="true" [checkbox]="true" [showToggleAll]="false" />
+      <cube-listbox label="metaKeySelection (click replaces, Ctrl+click toggles)" [options]="roles" [multiple]="true" [metaKeySelection]="true" />
+    </div>
+    <p class="hint">Last select-all toggle: {{ lastSelectAll() ?? "none" }}</p>
+
+    <h3>Filter, groups, scroll height</h3>
+    <div class="row">
+      <cube-listbox
+        label="Filter"
+        [options]="countries"
+        [filter]="true"
+        filterPlaceholder="Search a country"
+        emptyFilterMessage="No country matches"
+        scrollHeight="160px" />
+      <cube-listbox
+        label="Grouped, multiple + filter"
+        [options]="groupedChampions"
+        [multiple]="true"
+        [checkbox]="true"
+        [filter]="true"
+        [compareWith]="compareChampion" />
+    </div>
+
+    <h3>Sizes and variants</h3>
+    <div class="row">
+      <cube-listbox label="Small" [options]="roles" size="sm" />
+      <cube-listbox label="Medium (default)" [options]="roles" />
+      <cube-listbox label="Large" [options]="roles" size="lg" />
+      <cube-listbox label="Filled" [options]="roles" variant="filled" />
+    </div>
+
+    <h3>Labelling</h3>
+    <p class="hint">
+      <code>inputId</code> sets the list's id (e.g. for <code>aria-controls</code>); <code>ariaLabel</code> / <code>ariaLabelledBy</code> name the list without
+      a visible label.
+    </p>
+    <div class="row">
+      <cube-listbox [options]="roles" inputId="listbox-external" ariaLabel="Role (screen readers only)" />
+      <div class="stack">
+        <span id="listbox-labelledby">Labelled by this text</span>
+        <cube-listbox [options]="roles" ariaLabelledBy="listbox-labelledby" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Reactive form</h2>
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <cube-listbox label="Role *" formControlName="role" [options]="roles" [block]="true" scrollHeight="140px" />
+      <cube-listbox
+        label="Champions * (object values, grouped)"
+        formControlName="champions"
+        [options]="groupedChampions"
+        [multiple]="true"
+        [checkbox]="true"
+        [compareWith]="compareChampion"
+        [block]="true" />
+      <cube-listbox label="Countries" formControlName="countries" [options]="countries" [multiple]="true" [filter]="true" [checkmark]="true" [block]="true" />
+      <div class="row">
+        <button cubeButton type="submit" variant="primary">Submit</button>
+        <button cubeButton variant="ghost" (click)="reset()">Reset</button>
+        <span class="hint">Status: {{ form.status }}</span>
+      </div>
+    </form>
+    <pre class="output">{{ formValue() | json }}</pre>
+  </section>
+</div>

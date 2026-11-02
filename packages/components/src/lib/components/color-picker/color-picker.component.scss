@@ -1,0 +1,194 @@
+// Colour picker. The trigger reads `--cube-color-picker-*` tokens, then the semantic `--cube-control-*` layer;
+// the panel reads `--cube-color-picker-panel-*`, then the `--cube-overlay-*` layer.
+// The hue spectrum and the white/black gradients of the square are the physics of the picker, not theme colours,
+// so they are the only literal colours in this file; the handle ring is a token with a neutral fallback.
+@use "../../../../styles/mixins" as cube;
+
+.cube-color-picker {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: cube.token(color-picker, gap, 0.35em);
+  max-width: 100%;
+  font-family: cube.token(color-picker, font-family, var(--cube-font-family));
+  font-size: cube.token(color-picker, font-size, var(--cube-font-size));
+
+  &--block {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  &__label {
+    color: cube.token(color-picker, label-color, var(--cube-label-color));
+    font-size: cube.token(color-picker, label-font-size, var(--cube-label-font-size));
+    font-weight: cube.token(color-picker, label-font-weight, var(--cube-font-weight));
+  }
+
+  &__trigger {
+    display: inline-flex;
+    box-sizing: border-box;
+    padding: cube.token(color-picker, padding, 0.35em);
+    border: cube.token(color-picker, border-width, 1px) solid cube.token(color-picker, border, var(--cube-control-border));
+    border-radius: cube.token(color-picker, radius, var(--cube-control-radius));
+    background: cube.token(color-picker, bg, var(--cube-control-bg));
+    font: inherit;
+    outline: 0;
+    cursor: pointer;
+    transition:
+      border-color var(--cube-transition),
+      box-shadow var(--cube-transition);
+
+    &:hover:not(:disabled) {
+      border-color: cube.token(color-picker, hover-border, var(--cube-control-hover-border));
+    }
+
+    &:focus-visible {
+      border-color: cube.token(color-picker, focus-border, var(--cube-control-focus-border));
+      box-shadow: cube.token(color-picker, focus-ring, var(--cube-focus-ring));
+    }
+
+    &:disabled {
+      opacity: cube.token(color-picker, disabled-opacity, 0.5);
+      cursor: not-allowed;
+    }
+  }
+
+  &--block &__trigger {
+    justify-content: center;
+  }
+
+  &--open &__trigger {
+    border-color: cube.token(color-picker, focus-border, var(--cube-control-focus-border));
+  }
+
+  &--invalid &__trigger {
+    border-color: cube.token(color-picker, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &__swatch,
+  &__preview-swatch {
+    display: block;
+    width: cube.token(color-picker, swatch-size, 1.5em);
+    height: cube.token(color-picker, swatch-size, 1.5em);
+    border-radius: cube.token(color-picker, swatch-radius, calc(var(--cube-control-radius) - 2px));
+    box-shadow: inset 0 0 0 1px cube.token(color-picker, swatch-border, var(--cube-text-10));
+  }
+
+  &__panel {
+    // :where() keeps the resets at the specificity of the panel, so the rules below still win.
+    &:where(.cube-overlay-panel) {
+      @include cube.overlay-panel;
+    }
+
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: cube.token(color-picker, panel-gap, 0.6em);
+    width: cube.token(color-picker, panel-width, 14em);
+    max-width: 100%;
+    padding: cube.token(color-picker, panel-padding, 0.6em);
+    border: 1px solid cube.token(color-picker, panel-border, var(--cube-overlay-border));
+    border-radius: cube.token(color-picker, panel-radius, var(--cube-overlay-radius));
+    background: cube.token(color-picker, panel-bg, var(--cube-overlay-bg));
+  }
+
+  &--overlay &__panel {
+    position: fixed;
+    // The overlay caps the height to the viewport; keep the content reachable instead of clipping it.
+    overflow-y: auto;
+    z-index: cube.token(color-picker, panel-z-index, var(--cube-z-overlay));
+    box-shadow: cube.token(color-picker, panel-shadow, var(--cube-overlay-shadow));
+  }
+
+  &--block.cube-color-picker--inline &__panel {
+    width: 100%;
+  }
+
+  &--invalid &__panel {
+    border-color: cube.token(color-picker, invalid-border, var(--cube-control-invalid-border));
+  }
+
+  &__color,
+  &__hue {
+    position: relative;
+    border-radius: cube.token(color-picker, area-radius, var(--cube-radius));
+    outline: 0;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    transition: box-shadow var(--cube-transition);
+
+    &:focus-visible {
+      box-shadow: cube.token(color-picker, focus-ring, var(--cube-focus-ring));
+    }
+  }
+
+  &__color {
+    height: cube.token(color-picker, color-height, 10em);
+    background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--cube-color-picker-hue, #f00));
+  }
+
+  &__hue {
+    height: cube.token(color-picker, hue-height, 0.75em);
+    border-radius: cube.token(color-picker, hue-radius, 999px);
+    background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%);
+    cursor: pointer;
+  }
+
+  &__color-handle,
+  &__hue-handle {
+    position: absolute;
+    box-sizing: border-box;
+    width: cube.token(color-picker, handle-size, 1em);
+    height: cube.token(color-picker, handle-size, 1em);
+    border: cube.token(color-picker, handle-border-width, 2px) solid cube.token(color-picker, handle-border, var(--cube-primary-contrast));
+    border-radius: 50%;
+    box-shadow: cube.token(color-picker, handle-shadow, 0 0 0 1px color-mix(in srgb, var(--cube-bg) 60%, transparent));
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition:
+      left var(--cube-transition),
+      top var(--cube-transition);
+  }
+
+  &__hue-handle {
+    top: 50%;
+  }
+
+  &--dragging &__color-handle,
+  &--dragging &__hue-handle {
+    transition: none;
+  }
+
+  &__preview {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-width: 0;
+  }
+
+  &__value {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    overflow: hidden;
+    color: cube.token(color-picker, value-color, var(--cube-text-75));
+    font-family: cube.token(color-picker, value-font-family, (ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace));
+    font-size: cube.token(color-picker, value-font-size, 0.9em);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &--disabled &__panel {
+    opacity: cube.token(color-picker, disabled-opacity, 0.5);
+  }
+
+  &--disabled &__color,
+  &--disabled &__hue {
+    cursor: not-allowed;
+  }
+}
