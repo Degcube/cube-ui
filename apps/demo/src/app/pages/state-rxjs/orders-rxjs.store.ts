@@ -99,7 +99,6 @@ export class OrdersRxjsStore {
   public readonly vm$: Observable<OrdersViewModel> = combineLatest([this._query$, this._state$]).pipe(map(([query, state]) => toViewModel(query, state)));
 
   constructor() {
-    // `switchMap` drops the response of an outdated request.
     const loads$ = combineLatest([this._query$, this._reload$.pipe(startWith(undefined))]).pipe(switchMap(([query]) => this._load(query)));
 
     merge(loads$, this._events$).pipe(scan(reduce, INITIAL_STATE), takeUntilDestroyed()).subscribe(this._state$);

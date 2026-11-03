@@ -57,7 +57,6 @@ export class OrdersSliceStore {
     } as OrdersSliceState,
     sources: [
       this._query$.pipe(map((query) => ({ query }))),
-      // `switchMap` drops the response of an outdated request.
       combineLatest([this._query$, this._reload$.pipe(startWith(undefined))]).pipe(switchMap(([query]) => this._load(query))),
     ],
     actionSources: {
