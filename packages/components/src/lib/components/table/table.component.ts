@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   OnInit,
+  OutputEmitterRef,
   TemplateRef,
   ViewEncapsulation,
   afterRenderEffect,
@@ -37,15 +38,15 @@ import {
   TableRowTogglerTemplateDirective,
   TableSummaryTemplateDirective,
 } from "./table-templates.directive";
+import { TableCellEditState } from "./table-cell-edit";
 import { TableColumnLayout } from "./table-column-layout";
 import { TableExpansionState } from "./table-expansion";
 import { TableFilterState } from "./table-filter";
 import { TableRowIdentity } from "./table-row-identity";
 import { TableSelectionChange, TableSelectionState } from "./table-selection";
 import { TableSortState } from "./table-sort";
-import { cellText, getFieldValue, setFieldValue, toCSV } from "./table.helpers";
+import { cellText, getFieldValue, toCSV } from "./table.helpers";
 import {
-  EditingCell,
   TableCellContext,
   TableCellEditEvent,
   TableColumn,
@@ -330,9 +331,9 @@ export class TableComponent<T extends object> implements OnInit {
   });
   protected readonly expansion = new TableExpansionState<T>({ expandedRowKeys: this.expandedRowKeys, key: (row: T): string => this.identity.stringKey(row) });
   protected readonly layout = new TableColumnLayout<T>({ columns: this.columns, reorderable: this.reorderableColumns });
+  protected readonly cellEdit = new TableCellEditState<T>({ key: (row: T): string => this.identity.stringKey(row) });
   protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
   protected readonly stacked = signal<boolean>(false);
-  protected readonly editingCell = signal<EditingCell | null>(null);
 
   protected readonly hasCheckboxColumn = computed(() => this.selectionMode() === "multiple" && this.showCheckboxColumn());
   protected readonly hasTogglerColumn = computed(() => this.showRowToggler() && this.expansionTemplate() !== undefined);
@@ -401,9 +402,6 @@ export class TableComponent<T extends object> implements OnInit {
   private readonly _footerTemplateDirective = contentChild<TableFooterTemplateDirective<T>>(TableFooterTemplateDirective);
   private readonly _rowElements = viewChildren<ElementRef<HTMLTableRowElement>>("rowEl");
   private readonly _headerCells = viewChildren<ElementRef<HTMLTableCellElement>>("headerCell");
-
-  private _editSnapshot: unknown = undefined;
-  private _editContext: { row: T; rowIndex: number; column: TableColumn<T> } | null = null;
 
   constructor() {
     // Responsive "stack" layout: media queries cannot read the breakpoint input, so a MediaQueryList toggles the host
@@ -663,12 +661,6 @@ export class TableComponent<T extends object> implements OnInit {
     return this.rowStyle()?.(row, this.rowIndexOf(index)) ?? null;
   }
 
-  protected isEditing(row: T, column: TableColumn<T>): boolean {
-    const editing = this.editingCell();
-
-    return editing !== null && editing.field === column.field && editing.key === this.identity.stringKey(row);
-  }
-
   protected isEditable(column: TableColumn<T>): boolean {
     return this.editMode() === "cell" && column.editable !== false && this.editorTemplate(column) !== undefined;
   }
@@ -748,19 +740,16 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   protected onCellClick(row: T, index: number, column: TableColumn<T>, event: Event): void {
-    if (!this.isEditable(column) || this.isEditing(row, column))
+    if (!this.isEditable(column) || this.cellEdit.isEditing(row, column))
       return;
 
     event.stopPropagation();
     this._completeEdit();
-    this._editSnapshot = this.cellValue(row, column);
-    this.editingCell.set({ key: this.identity.stringKey(row), field: column.field });
-    this.cellEditInit.emit({ row, rowIndex: this.rowIndexOf(index), field: column.field, value: this._editSnapshot });
-    this._editContext = { row, rowIndex: this.rowIndexOf(index), column };
+    this.cellEditInit.emit(this.cellEdit.begin(row, this.rowIndexOf(index), column));
   }
 
   protected onCellKeydown(row: T, column: TableColumn<T>, event: KeyboardEvent): void {
-    if (!this.isEditing(row, column))
+    if (!this.cellEdit.isEditing(row, column))
       return;
 
     if (event.key === "Enter") {
@@ -770,12 +759,12 @@ export class TableComponent<T extends object> implements OnInit {
     } else if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      this._cancelEdit();
+      this._emitEdit(this.cellEditCancel, this.cellEdit.cancel());
     }
   }
 
   protected onCellFocusout(row: T, column: TableColumn<T>, event: FocusEvent): void {
-    if (!this.isEditing(row, column))
+    if (!this.cellEdit.isEditing(row, column))
       return;
 
     const cell = event.currentTarget as HTMLElement;
@@ -894,30 +883,12 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   private _completeEdit(): void {
-    const editing = this.editingCell();
-    const context = this._editContext;
-
-    this.editingCell.set(null);
-    this._editContext = null;
-
-    if (editing === null || context === null)
-      return;
-
-    this.cellEditComplete.emit({ row: context.row, rowIndex: context.rowIndex, field: editing.field, value: getFieldValue(context.row, editing.field) });
+    this._emitEdit(this.cellEditComplete, this.cellEdit.complete());
   }
 
-  private _cancelEdit(): void {
-    const editing = this.editingCell();
-    const context = this._editContext;
-
-    this.editingCell.set(null);
-    this._editContext = null;
-
-    if (editing === null || context === null)
-      return;
-
-    setFieldValue(context.row, editing.field, this._editSnapshot);
-    this.cellEditCancel.emit({ row: context.row, rowIndex: context.rowIndex, field: editing.field, value: this._editSnapshot });
+  private _emitEdit(target: OutputEmitterRef<TableCellEditEvent<T>>, event: TableCellEditEvent<T> | null): void {
+    if (event !== null)
+      target.emit(event);
   }
 
   private _storage(): Storage | null {

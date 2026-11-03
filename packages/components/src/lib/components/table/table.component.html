@@ -227,7 +227,7 @@
               [class.cube-table__td--align-center]="column.align === 'center'"
               [class.cube-table__td--align-right]="column.align === 'right'"
               [class.cube-table__td--editable]="isEditable(column)"
-              [class.cube-table__td--editing]="isEditing(row, column)"
+              [class.cube-table__td--editing]="cellEdit.isEditing(row, column)"
               [style]="layout.styles().get(column)"
               (click)="onCellClick(row, i, column, $event)"
               (keydown)="onCellKeydown(row, column, $event)"
@@ -236,7 +236,7 @@
                 <span class="cube-table__td-label">{{ column.header }}</span>
               }
               <span class="cube-table__td-content">
-                @if (isEditing(row, column) && editorTemplate(column); as editor) {
+                @if (cellEdit.isEditing(row, column) && editorTemplate(column); as editor) {
                   <span class="cube-table__editor">
                     <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="editorContext(row, i, column)" />
                   </span>
