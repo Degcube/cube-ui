@@ -1,3 +1,4 @@
+import { parseIsoDate } from "../date-picker/date-picker.helpers";
 import {
   TABLE_GLOBAL_FILTER_KEY,
   TableColumn,
@@ -225,7 +226,10 @@ function toDate(value: unknown): Date | null {
   if (value instanceof Date)
     return Number.isNaN(value.getTime()) ? null : value;
 
-  if (typeof value === "string" || typeof value === "number") {
+  if (typeof value === "string")
+    return parseIsoDate(value);
+
+  if (typeof value === "number") {
     const date = new Date(value);
 
     return Number.isNaN(date.getTime()) ? null : date;

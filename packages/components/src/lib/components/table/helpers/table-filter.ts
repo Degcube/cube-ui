@@ -1,4 +1,5 @@
 import { WritableSignal, computed, linkedSignal } from "@angular/core";
+import { formatIsoDate, parseIsoDate } from "../../date-picker/date-picker.helpers";
 import { columnMatchMode, compactFilters, filterRows, resolveColumnFilter } from "../table.helpers";
 import { TABLE_GLOBAL_FILTER_KEY, TableColumn, TableColumnFilter, TableFilterMatchMode, TableFilters, TableState } from "../table.types";
 
@@ -103,7 +104,7 @@ export class TableFilterState<T extends object> {
       return "";
 
     if (value instanceof Date)
-      return value.toISOString().slice(0, 10);
+      return formatIsoDate(value, false);
 
     return String(value);
   }
@@ -117,7 +118,7 @@ export class TableFilterState<T extends object> {
       value = target.value === "" ? null : Number(target.value);
 
     if (config.type === "date")
-      value = target.value === "" ? null : new Date(target.value);
+      value = target.value === "" ? null : parseIsoDate(target.value);
 
     if (config.type === "boolean")
       value = target.value === "" ? null : target.value === "true";

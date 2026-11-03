@@ -257,6 +257,11 @@ describe("matchesFilter()", () => {
     expect(matchesFilter(rows[0].released, day, "dateIs")).toBe(true);
   });
 
+  it("dateIs with a yyyy-mm-dd string: reads it as a local day", () => {
+    expect(matchesFilter(rows[0].released, "2011-12-14", "dateIs")).toBe(true);
+    expect(matchesFilter(rows[0].released, "2011-12-13", "dateIs")).toBe(false);
+  });
+
   it("dateBefore and dateAfter: compare by time", () => {
     expect(matchesFilter(rows[0].released, new Date(2012, 0, 1), "dateBefore")).toBe(true);
     expect(matchesFilter(rows[0].released, new Date(2012, 0, 1), "dateAfter")).toBe(false);

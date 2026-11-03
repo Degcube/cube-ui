@@ -230,8 +230,8 @@ describe("TableFilterState", () => {
       expect(state.inputValue(nameColumn)).toBe("");
     });
 
-    it("date filter: returns the ISO date", () => {
-      filters.set({ released: { value: new Date(Date.UTC(2017, 7, 23)), matchMode: "dateIs" } });
+    it("date filter: returns the local day as yyyy-mm-dd", () => {
+      filters.set({ released: { value: new Date(2017, 7, 23), matchMode: "dateIs" } });
 
       expect(state.inputValue(releasedColumn)).toBe("2017-08-23");
     });
@@ -251,11 +251,11 @@ describe("TableFilterState", () => {
       expect(filters()).toEqual({ score: { value: 49, matchMode: "gt" } });
     });
 
-    it("date column: stores a date", () => {
+    it("date column: stores the local day", () => {
       state.fromInput(releasedColumn, control("2017-08-23"));
       jest.advanceTimersByTime(300);
 
-      expect(filters()["released"].value).toEqual(new Date("2017-08-23"));
+      expect(filters()["released"].value).toEqual(new Date(2017, 7, 23));
       expect(filters()["released"].matchMode).toBe("dateIs");
     });
 
