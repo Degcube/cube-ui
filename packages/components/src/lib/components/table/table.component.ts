@@ -16,7 +16,6 @@ import {
   model,
   output,
   signal,
-  untracked,
   viewChildren,
 } from "@angular/core";
 import { PointerDragDirective } from "../../directives/pointer-drag/pointer-drag.directive";
@@ -38,15 +37,15 @@ import {
   TableRowTogglerTemplateDirective,
   TableSummaryTemplateDirective,
 } from "./table-templates.directive";
+import { TableColumnLayout } from "./table-column-layout";
 import { TableExpansionState } from "./table-expansion";
 import { TableFilterState } from "./table-filter";
 import { TableRowIdentity } from "./table-row-identity";
 import { TableSelectionChange, TableSelectionState } from "./table-selection";
 import { TableSortState } from "./table-sort";
-import { cellText, getFieldValue, resolveCssLength, setFieldValue, toCSV } from "./table.helpers";
+import { cellText, getFieldValue, setFieldValue, toCSV } from "./table.helpers";
 import {
   EditingCell,
-  ResizeSession,
   TableCellContext,
   TableCellEditEvent,
   TableColumn,
@@ -79,11 +78,6 @@ import {
   TableStateStorage,
 } from "./table.types";
 
-/** Smallest width a column can be resized to when it has no `minWidth`. */
-const FALLBACK_MIN_WIDTH = 40;
-/** Pixels a keyboard resize moves per arrow press (Shift multiplies by 5). */
-const KEYBOARD_RESIZE_STEP = 10;
-
 let nextId = 0;
 
 @Component({
@@ -103,7 +97,7 @@ let nextId = 0;
     "[class.cube-table--loading]": "loading()",
     "[class.cube-table--selectable]": "selectionMode() !== null",
     "[class.cube-table--stacked]": "stacked()",
-    "[class.cube-table--resizing]": "resizing() !== null",
+    "[class.cube-table--resizing]": "layout.resizing() !== null",
   },
 })
 export class TableComponent<T extends object> implements OnInit {
@@ -335,20 +329,16 @@ export class TableComponent<T extends object> implements OnInit {
     key: (row: T): string | number | T => this.identity.key(row),
   });
   protected readonly expansion = new TableExpansionState<T>({ expandedRowKeys: this.expandedRowKeys, key: (row: T): string => this.identity.stringKey(row) });
+  protected readonly layout = new TableColumnLayout<T>({ columns: this.columns, reorderable: this.reorderableColumns });
   protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
   protected readonly stacked = signal<boolean>(false);
-  protected readonly resizing = signal<ResizeSession<T> | null>(null);
   protected readonly editingCell = signal<EditingCell | null>(null);
-  protected readonly dragColumnIndex = signal<number | null>(null);
-  protected readonly dropColumnIndex = signal<number | null>(null);
 
-  /** Columns in display order (after reordering), hidden ones removed. */
-  protected readonly visibleColumns = computed<TableColumn<T>[]>(() => this._orderedColumns().filter((column) => !column.hidden));
   protected readonly hasCheckboxColumn = computed(() => this.selectionMode() === "multiple" && this.showCheckboxColumn());
   protected readonly hasTogglerColumn = computed(() => this.showRowToggler() && this.expansionTemplate() !== undefined);
-  protected readonly columnCount = computed(() => this.visibleColumns().length + (this.hasCheckboxColumn() ? 1 : 0) + (this.hasTogglerColumn() ? 1 : 0));
-  protected readonly hasFilterRow = computed(() => this.visibleColumns().some((column) => !!column.filter));
-  protected readonly hasHeader = computed(() => this.visibleColumns().length > 0);
+  protected readonly columnCount = computed(() => this.layout.visible().length + (this.hasCheckboxColumn() ? 1 : 0) + (this.hasTogglerColumn() ? 1 : 0));
+  protected readonly hasFilterRow = computed(() => this.layout.visible().some((column) => !!column.filter));
+  protected readonly hasHeader = computed(() => this.layout.visible().length > 0);
   /** Rows after filtering and sorting (all of `value` in lazy mode). */
   protected readonly processedRows = computed<T[]>(() => {
     if (this.lazy())
@@ -378,18 +368,12 @@ export class TableComponent<T extends object> implements OnInit {
   }));
   protected readonly emptyText = computed<string>(() => (this.filtering.isFiltered() ? this.emptyFilterMessage() : this.emptyMessage()));
   protected readonly footerContext = computed<TableFooterContext<T>>(() => ({
-    $implicit: this.visibleColumns(),
-    columns: this.visibleColumns(),
+    $implicit: this.layout.visible(),
+    columns: this.layout.visible(),
     columnCount: this.columnCount(),
   }));
   protected readonly showTopPaginator = computed(() => this.paginator() && this.paginatorPosition() !== "bottom");
   protected readonly showBottomPaginator = computed(() => this.paginator() && this.paginatorPosition() !== "top");
-  protected readonly frozenOffsets = signal<Record<string, number>>({});
-  protected readonly columnWidths = signal<Record<string, number>>({});
-  /** One style object per visible column, shared by all its cells, so `[style]` skips them until a column, width or offset changes. */
-  protected readonly columnStyles = computed<Map<TableColumn<T>, Record<string, string>>>(
-    () => new Map(this.visibleColumns().map((column) => [column, this._columnStyle(column)])),
-  );
 
   protected readonly cellTemplates = computed<Map<string, TemplateRef<TableCellContext<T>>>>(
     () => new Map(this._cellTemplateDirectives().map((directive) => [directive.field(), directive.template])),
@@ -418,22 +402,6 @@ export class TableComponent<T extends object> implements OnInit {
   private readonly _rowElements = viewChildren<ElementRef<HTMLTableRowElement>>("rowEl");
   private readonly _headerCells = viewChildren<ElementRef<HTMLTableCellElement>>("headerCell");
 
-  private readonly _columnOrder = signal<string[] | null>(null);
-  private readonly _orderedColumns = computed<TableColumn<T>[]>(() => {
-    const columns = this.columns();
-    const order = this._columnOrder();
-
-    if (order === null)
-      return columns;
-
-    const index = (column: TableColumn<T>): number => {
-      const position = order.indexOf(column.field);
-
-      return position === -1 ? order.length : position;
-    };
-
-    return [...columns].sort((a, b) => index(a) - index(b));
-  });
   private _editSnapshot: unknown = undefined;
   private _editContext: { row: T; rowIndex: number; column: TableColumn<T> } | null = null;
 
@@ -462,18 +430,18 @@ export class TableComponent<T extends object> implements OnInit {
     // Sticky offsets of frozen columns follow the rendered header widths, which change without a signal when rows arrive or a column is dragged wider.
     afterRenderEffect({
       read: (onCleanup) => {
-        const cells = this._headerCells();
-        const columns = this.visibleColumns();
+        const cells = this._headerCells().map((cell) => cell.nativeElement);
+        const columns = this.layout.visible();
 
-        this._measureFrozenOffsets(cells, columns);
+        this.layout.measureFrozenOffsets(cells, columns);
 
-        if (typeof ResizeObserver !== "function" || !columns.some((column) => column.frozen))
+        if (typeof ResizeObserver !== "function" || !this.layout.hasFrozen())
           return;
 
-        const observer = new ResizeObserver(() => this._measureFrozenOffsets(cells, columns));
+        const observer = new ResizeObserver(() => this.layout.measureFrozenOffsets(cells, columns));
 
         for (const cell of cells)
-          observer.observe(cell.nativeElement);
+          observer.observe(cell);
 
         onCleanup(() => observer.disconnect());
       },
@@ -510,8 +478,7 @@ export class TableComponent<T extends object> implements OnInit {
       rows: this.rows(),
       ...this.sorting.snapshot(),
       filters: this.filtering.compact(),
-      columnWidths: this.columnWidths(),
-      columnOrder: this._columnOrder() ?? undefined,
+      ...this.layout.snapshot(),
     };
 
     if (this.dataKey() !== null) {
@@ -563,8 +530,7 @@ export class TableComponent<T extends object> implements OnInit {
     this.first.set(0);
     this.rowSelection.reset();
     this.expansion.reset();
-    this._columnOrder.set(null);
-    this.columnWidths.set({});
+    this.layout.reset();
     this.clearState();
     this.sortChange.emit(this.sorting.event());
 
@@ -595,7 +561,7 @@ export class TableComponent<T extends object> implements OnInit {
   public exportCSV(options: TableExportOptions = {}): string {
     const delimiter = options.delimiter ?? ",";
     const rows = options.selectionOnly ? this.rowSelection.asArray() : this.processedRows();
-    const csv = toCSV(rows, this.visibleColumns(), delimiter);
+    const csv = toCSV(rows, this.layout.visible(), delimiter);
 
     if (typeof document !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
       const blob = new Blob(["﻿", csv], { type: "text/csv;charset=utf-8;" });
@@ -679,11 +645,6 @@ export class TableComponent<T extends object> implements OnInit {
     return { $implicit: this.cellValue(row, column), row, rowIndex: this.rowIndexOf(index), column, field: column.field };
   }
 
-  /** Width of a resized column for `aria-valuenow` (null until the column has been resized). */
-  protected resizedWidth(column: TableColumn<T>): number | null {
-    return this.columnWidths()[column.field] ?? null;
-  }
-
   protected onFilterInput(column: TableColumn<T>, event: Event): void {
     this.filtering.fromInput(column, event.target as HTMLInputElement | HTMLSelectElement);
   }
@@ -713,7 +674,7 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   protected onHeaderClick(column: TableColumn<T>, event: MouseEvent): void {
-    if (this.resizing() !== null)
+    if (this.layout.resizing() !== null)
       return;
 
     this.sorting.toggle(column, event.ctrlKey || event.metaKey);
@@ -830,38 +791,17 @@ export class TableComponent<T extends object> implements OnInit {
     event.stopPropagation();
     const cell = (event.target as HTMLElement).closest("th")!;
 
-    this.onResizeEnd();
-    const startWidth = cell.offsetWidth;
-    const minWidth = this._minWidth(column, cell);
-
-    this.resizing.set({ column, startX: event.clientX, startWidth, minWidth, currentWidth: startWidth });
+    this._afterResize(this.layout.startResize(column, cell, event.clientX));
   }
 
   protected onResizeMove(event: PointerEvent): void {
-    const session = this.resizing();
-
-    if (session === null)
-      return;
-
-    const width = Math.max(session.minWidth, session.startWidth + (event.clientX - session.startX));
-
-    this.resizing.set({ ...session, currentWidth: width });
-    this.columnWidths.update((widths) => ({ ...widths, [session.column.field]: width }));
+    this.layout.moveResize(event.clientX);
   }
 
   protected onResizeEnd(): void {
-    const session = this.resizing();
-
-    this.resizing.set(null);
-
-    if (session === null || session.currentWidth === session.startWidth)
-      return;
-
-    this.columnResize.emit({ column: session.column, width: session.currentWidth, delta: session.currentWidth - session.startWidth });
-    this.saveState();
+    this._afterResize(this.layout.endResize());
   }
 
-  /** Keyboard resize on the focused resizer: ArrowLeft/ArrowRight ±10px, with Shift ±50px. */
   protected onResizerKeydown(column: TableColumn<T>, event: KeyboardEvent): void {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
       return;
@@ -870,23 +810,13 @@ export class TableComponent<T extends object> implements OnInit {
 
     event.preventDefault();
     event.stopPropagation();
-    const step = KEYBOARD_RESIZE_STEP * (event.shiftKey ? 5 : 1) * (event.key === "ArrowLeft" ? -1 : 1);
-    const startWidth = this.columnWidths()[column.field] ?? cell.offsetWidth;
-    const width = Math.max(this._minWidth(column, cell), startWidth + step);
-
-    if (width === startWidth)
-      return;
-
-    this.columnWidths.update((widths) => ({ ...widths, [column.field]: width }));
-    this.columnResize.emit({ column, width, delta: width - startWidth });
-    this.saveState();
+    this._afterResize(this.layout.resizeByKey(column, cell, event.key, event.shiftKey));
   }
 
   protected onColumnDragStart(index: number, event: DragEvent): void {
-    if (!this.reorderableColumns())
+    if (!this.layout.dragStart(index))
       return;
 
-    this.dragColumnIndex.set(index);
     event.dataTransfer?.setData("text/plain", String(index));
 
     if (event.dataTransfer)
@@ -894,113 +824,38 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   protected onColumnDragOver(index: number, event: DragEvent): void {
-    if (this.dragColumnIndex() === null)
+    if (!this.layout.dragOver(index))
       return;
 
     event.preventDefault();
 
     if (event.dataTransfer)
       event.dataTransfer.dropEffect = "move";
-
-    this.dropColumnIndex.set(index);
   }
 
   protected onColumnDrop(index: number, event: DragEvent): void {
-    const from = this.dragColumnIndex();
+    if (this.layout.dragIndex() !== null)
+      event.preventDefault();
 
-    this.dragColumnIndex.set(null);
-    this.dropColumnIndex.set(null);
+    const change = this.layout.drop(index);
 
-    if (from === null)
+    if (change === null)
       return;
 
-    event.preventDefault();
-
-    if (from === index)
-      return;
-
-    const visible = [...this.visibleColumns()];
-    const [moved] = visible.splice(from, 1);
-
-    visible.splice(index, 0, moved);
-    const hidden = this._orderedColumns().filter((column) => column.hidden);
-    const order = [...visible, ...hidden].map((column) => column.field);
-
-    this._columnOrder.set(order);
-    this.columnReorder.emit({ dragIndex: from, dropIndex: index, columns: this._orderedColumns() });
+    this.columnReorder.emit(change);
     this.saveState();
   }
 
   protected onColumnDragEnd(): void {
-    this.dragColumnIndex.set(null);
-    this.dropColumnIndex.set(null);
+    this.layout.dragEnd();
   }
 
-  private _columnStyle(column: TableColumn<T>): Record<string, string> {
-    const style: Record<string, string> = {};
-    const width = this.columnWidths()[column.field];
-
-    if (width !== undefined) {
-      style["width"] = `${width}px`;
-      style["min-width"] = `${width}px`;
-      style["max-width"] = `${width}px`;
-    } else {
-      if (column.width)
-        style["width"] = column.width;
-
-      if (column.minWidth)
-        style["min-width"] = column.minWidth;
-    }
-
-    if (column.align)
-      style["text-align"] = column.align;
-
-    const offset = this.frozenOffsets()[column.field];
-
-    if (column.frozen && offset !== undefined)
-      style[column.frozen] = `${offset}px`;
-
-    return style;
-  }
-
-  private _measureFrozenOffsets(cells: readonly ElementRef<HTMLTableCellElement>[], columns: readonly TableColumn<T>[]): void {
-    if (!columns.some((column) => column.frozen)) {
-      if (Object.keys(untracked(this.frozenOffsets)).length > 0)
-        this.frozenOffsets.set({});
-
+  private _afterResize(change: TableColumnResizeEvent<T> | null): void {
+    if (change === null)
       return;
-    }
 
-    const offsets: Record<string, number> = {};
-    const dataCells = cells.slice(cells.length - columns.length);
-    // Checkbox/toggler cells come first and are always frozen together with the leading frozen columns.
-    let left = cells.slice(0, cells.length - columns.length).reduce((sum, cell) => sum + cell.nativeElement.offsetWidth, 0);
-
-    columns.forEach((column, index) => {
-      if (column.frozen === "left") {
-        offsets[column.field] = left;
-        left += dataCells[index]?.nativeElement.offsetWidth ?? 0;
-      }
-    });
-
-    let right = 0;
-
-    for (let index = columns.length - 1; index >= 0; index--) {
-      if (columns[index].frozen === "right") {
-        offsets[columns[index].field] = right;
-        right += dataCells[index]?.nativeElement.offsetWidth ?? 0;
-      }
-    }
-
-    const current = untracked(this.frozenOffsets);
-
-    if (JSON.stringify(current) !== JSON.stringify(offsets))
-      this.frozenOffsets.set(offsets);
-  }
-
-  /** Pixel lower bound of a resize: the column's `minWidth` (any CSS length, measured in the header cell) or a fallback. */
-  private _minWidth(column: TableColumn<T>, cell: HTMLElement): number {
-    return resolveCssLength(column.minWidth, cell) ?? FALLBACK_MIN_WIDTH;
+    this.columnResize.emit(change);
+    this.saveState();
   }
 
   private _afterSortChange(): void {
@@ -1105,12 +960,7 @@ export class TableComponent<T extends object> implements OnInit {
 
     this.sorting.restore(state);
     this.filtering.restore(state);
-
-    if (state.columnWidths)
-      this.columnWidths.set(state.columnWidths);
-
-    if (state.columnOrder)
-      this._columnOrder.set(state.columnOrder);
+    this.layout.restore(state);
 
     if (this.dataKey() !== null) {
       if (state.selection !== undefined)

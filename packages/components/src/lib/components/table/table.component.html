@@ -61,7 +61,7 @@
           @if (hasTogglerColumn()) {
             <th #headerCell class="cube-table__th cube-table__th--toggler" scope="col" role="columnheader"><span class="cube-table__sr-only">Expand</span></th>
           }
-          @for (column of visibleColumns(); track column.field; let colIndex = $index) {
+          @for (column of layout.visible(); track column.field; let colIndex = $index) {
             <th
               #headerCell
               class="cube-table__th"
@@ -74,9 +74,9 @@
               [class.cube-table__th--align-center]="column.align === 'center'"
               [class.cube-table__th--align-right]="column.align === 'right'"
               [class.cube-table__th--reorderable]="reorderableColumns()"
-              [class.cube-table__th--drag-over]="dropColumnIndex() === colIndex && dragColumnIndex() !== colIndex"
-              [class.cube-table__th--dragging]="dragColumnIndex() === colIndex"
-              [style]="columnStyles().get(column)"
+              [class.cube-table__th--drag-over]="layout.dropIndex() === colIndex && layout.dragIndex() !== colIndex"
+              [class.cube-table__th--dragging]="layout.dragIndex() === colIndex"
+              [style]="layout.styles().get(column)"
               [attr.aria-sort]="sorting.ariaSort(column)"
               [attr.draggable]="reorderableColumns() ? true : null"
               (dragstart)="onColumnDragStart(colIndex, $event)"
@@ -124,7 +124,7 @@
                   aria-orientation="vertical"
                   cubePointerDrag
                   [attr.aria-label]="'Resize column ' + column.header"
-                  [attr.aria-valuenow]="resizedWidth(column)"
+                  [attr.aria-valuenow]="layout.resizedWidth(column)"
                   (dragStart)="onResizeStart(column, $event)"
                   (dragMove)="onResizeMove($event)"
                   (dragEnd)="onResizeEnd()"
@@ -141,12 +141,12 @@
             @if (hasTogglerColumn()) {
               <th class="cube-table__th cube-table__th--toggler cube-table__filter-cell"></th>
             }
-            @for (column of visibleColumns(); track column.field) {
+            @for (column of layout.visible(); track column.field) {
               <th
                 class="cube-table__th cube-table__filter-cell"
                 [class.cube-table__th--frozen-left]="column.frozen === 'left'"
                 [class.cube-table__th--frozen-right]="column.frozen === 'right'"
-                [style]="columnStyles().get(column)">
+                [style]="layout.styles().get(column)">
                 @if (column.filter) {
                   @if (filtering.config(column).type === "boolean") {
                     <select
@@ -219,7 +219,7 @@
               </button>
             </td>
           }
-          @for (column of visibleColumns(); track column.field) {
+          @for (column of layout.visible(); track column.field) {
             <td
               class="cube-table__td"
               [class.cube-table__td--frozen-left]="column.frozen === 'left'"
@@ -228,7 +228,7 @@
               [class.cube-table__td--align-right]="column.align === 'right'"
               [class.cube-table__td--editable]="isEditable(column)"
               [class.cube-table__td--editing]="isEditing(row, column)"
-              [style]="columnStyles().get(column)"
+              [style]="layout.styles().get(column)"
               (click)="onCellClick(row, i, column, $event)"
               (keydown)="onCellKeydown(row, column, $event)"
               (focusout)="onCellFocusout(row, column, $event)">
