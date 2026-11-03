@@ -136,7 +136,9 @@
                   aria-orientation="vertical"
                   cubePointerDrag
                   [attr.aria-label]="'Resize column ' + column.header"
-                  [attr.aria-valuenow]="layout.resizedWidth(column)"
+                  [attr.aria-valuenow]="layout.currentWidth(column)"
+                  [attr.aria-valuemin]="layout.minWidths()[column.field]"
+                  [attr.aria-valuemax]="layout.tableWidth() || null"
                   (dragStart)="onResizeStart(column, $event)"
                   (dragMove)="onResizeMove($event)"
                   (dragEnd)="onResizeEnd()"

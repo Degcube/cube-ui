@@ -440,18 +440,19 @@ export class TableComponent<T extends object> implements OnInit {
       onCleanup(() => query.removeEventListener("change", update));
     });
 
-    // Sticky offsets of frozen columns follow the rendered header widths, which change without a signal when rows arrive or a column is dragged wider.
+    // Sticky offsets and the resize handle values follow the rendered header widths, which change without a signal when rows arrive or a column is dragged wider.
     afterRenderEffect({
       read: (onCleanup) => {
         const cells = this._headerCells().map((cell) => cell.nativeElement);
         const columns = this.layout.visible();
+        const resizable = this.resizableColumns();
 
-        this.layout.measureFrozenOffsets(cells, columns);
+        this.layout.measure(cells, columns, resizable);
 
-        if (typeof ResizeObserver !== "function" || (!this.layout.hasFrozen() && cells.length - columns.length < 2))
+        if (typeof ResizeObserver !== "function" || (!this.layout.hasFrozen() && !resizable && cells.length - columns.length < 2))
           return;
 
-        const observer = new ResizeObserver(() => this.layout.measureFrozenOffsets(cells, columns));
+        const observer = new ResizeObserver(() => this.layout.measure(cells, columns, resizable));
 
         for (const cell of cells)
           observer.observe(cell);

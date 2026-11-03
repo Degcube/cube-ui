@@ -1361,10 +1361,23 @@ describe("TableComponent", () => {
       element.dispatchEvent(new Event("lostpointercapture"));
     };
 
-    it("by default: exposes the resizer as a separator without a value", () => {
+    it("by default: exposes the resizer as a separator without a width jsdom cannot measure", () => {
       expect(resizer(0).getAttribute("role")).toBe("separator");
       expect(resizer(0).getAttribute("tabindex")).toBe("0");
       expect(resizer(0).getAttribute("aria-valuenow")).toBeNull();
+      expect(resizer(0).getAttribute("aria-valuemin")).toBe("40");
+    });
+
+    it("measured header cells: announces the width, the minimum and the table width", async () => {
+      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+      host.resizable.set(false);
+      await fixture.whenStable();
+      host.resizable.set(true);
+      await fixture.whenStable();
+
+      expect(resizer(0).getAttribute("aria-valuenow")).toBe("100");
+      expect(resizer(0).getAttribute("aria-valuemin")).toBe("40");
+      expect(resizer(0).getAttribute("aria-valuemax")).toBe("500");
     });
 
     it("arrow keys: resize by 10px, with Shift by 50px, never below minWidth", async () => {

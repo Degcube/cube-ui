@@ -79,7 +79,7 @@ describe("TableColumnLayout", () => {
       layout.moveResize(40);
 
       expect(layout.widths()).toEqual({ name: 130 });
-      expect(layout.resizedWidth(nameColumn)).toBe(130);
+      expect(layout.currentWidth(nameColumn)).toBe(130);
       expect(layout.endResize()).toEqual({ column: nameColumn, width: 130, delta: 30 });
       expect(layout.resizing()).toBeNull();
     });
@@ -194,17 +194,44 @@ describe("TableColumnLayout", () => {
     });
   });
 
-  describe("measureFrozenOffsets()", () => {
+  describe("currentWidth()", () => {
+    it("measured but not resized: returns the measured width", () => {
+      layout.measure([cell(60), cell(100), cell(50)], [idColumn, nameColumn, scoreColumn], true);
+
+      expect(layout.currentWidth(nameColumn)).toBe(100);
+    });
+
+    it("never measured: returns null", () => {
+      expect(layout.currentWidth(nameColumn)).toBeNull();
+    });
+  });
+
+  describe("measure()", () => {
+    it("resizable: measures header widths, minimum widths and the table width", () => {
+      layout.measure([cell(30), cell(60), cell(100), cell(0)], [idColumn, nameColumn, scoreColumn], true);
+
+      expect(layout.headerWidths()).toEqual({ id: 60, name: 100 });
+      expect(layout.minWidths()).toEqual({ id: 40, name: 80, score: 40 });
+      expect(layout.tableWidth()).toBe(190);
+    });
+
+    it("not resizable: leaves the handle values alone", () => {
+      layout.measure([cell(60), cell(100), cell(50)], [idColumn, nameColumn, scoreColumn], false);
+
+      expect(layout.headerWidths()).toEqual({});
+      expect(layout.tableWidth()).toBe(0);
+    });
+
     it("leading cells and frozen columns on both sides: sums the widths towards each edge", () => {
       const cells = [cell(30), cell(60), cell(100), cell(50)];
 
-      layout.measureFrozenOffsets(cells, [idColumn, nameColumn, scoreColumn]);
+      layout.measure(cells, [idColumn, nameColumn, scoreColumn], false);
 
       expect(layout.frozenOffsets()).toEqual({ id: 30, score: 0 });
     });
 
     it("checkbox and toggler cells: offsets the toggler by the checkbox", () => {
-      layout.measureFrozenOffsets([cell(30), cell(40), cell(100)], [nameColumn]);
+      layout.measure([cell(30), cell(40), cell(100)], [nameColumn], false);
 
       expect(layout.togglerOffset()).toBe(30);
     });
@@ -212,7 +239,7 @@ describe("TableColumnLayout", () => {
     it("only one leading cell: leaves the toggler at the edge", () => {
       layout.togglerOffset.set(30);
 
-      layout.measureFrozenOffsets([cell(40), cell(100)], [nameColumn]);
+      layout.measure([cell(40), cell(100)], [nameColumn], false);
 
       expect(layout.togglerOffset()).toBe(0);
     });
@@ -220,7 +247,7 @@ describe("TableColumnLayout", () => {
     it("two frozen columns on the left: offsets the second by the first", () => {
       const second: TableColumn<Row> = { ...nameColumn, frozen: "left" };
 
-      layout.measureFrozenOffsets([cell(60), cell(100), cell(50)], [idColumn, second, scoreColumn]);
+      layout.measure([cell(60), cell(100), cell(50)], [idColumn, second, scoreColumn], false);
 
       expect(layout.frozenOffsets()).toEqual({ id: 0, name: 60, score: 0 });
     });
@@ -228,10 +255,10 @@ describe("TableColumnLayout", () => {
     it("same widths measured twice: keeps the same object", () => {
       const cells = [cell(60), cell(100), cell(50)];
 
-      layout.measureFrozenOffsets(cells, [idColumn, nameColumn, scoreColumn]);
+      layout.measure(cells, [idColumn, nameColumn, scoreColumn], false);
       const first = layout.frozenOffsets();
 
-      layout.measureFrozenOffsets(cells, [idColumn, nameColumn, scoreColumn]);
+      layout.measure(cells, [idColumn, nameColumn, scoreColumn], false);
 
       expect(layout.frozenOffsets()).toBe(first);
     });
@@ -239,10 +266,10 @@ describe("TableColumnLayout", () => {
     it("no frozen column left: empties the offsets once", () => {
       layout.frozenOffsets.set({ id: 10 });
 
-      layout.measureFrozenOffsets([cell(100)], [nameColumn]);
+      layout.measure([cell(100)], [nameColumn], false);
       const emptied = layout.frozenOffsets();
 
-      layout.measureFrozenOffsets([cell(100)], [nameColumn]);
+      layout.measure([cell(100)], [nameColumn], false);
 
       expect(emptied).toEqual({});
       expect(layout.frozenOffsets()).toBe(emptied);

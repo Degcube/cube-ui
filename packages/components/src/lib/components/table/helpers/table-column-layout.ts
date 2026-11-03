@@ -1,4 +1,4 @@
-import { computed, signal, untracked } from "@angular/core";
+import { WritableSignal, computed, signal, untracked } from "@angular/core";
 import { resolveCssLength } from "../table.helpers";
 import { ResizeSession, TableColumn, TableColumnReorderEvent, TableColumnResizeEvent, TableState } from "../table.types";
 
@@ -18,6 +18,10 @@ export class TableColumnLayout<T extends object> {
   public readonly frozenOffsets = signal<Record<string, number>>({});
   /** The toggler column sticks right of the checkbox column. */
   public readonly togglerOffset = signal<number>(0);
+  /** Rendered header widths, smallest resize widths and the table width in px, measured for the values of the resize handles. */
+  public readonly headerWidths = signal<Record<string, number>>({});
+  public readonly minWidths = signal<Record<string, number>>({});
+  public readonly tableWidth = signal<number>(0);
   public readonly resizing = signal<ResizeSession<T> | null>(null);
   /** Indexes count among the visible columns. */
   public readonly dragIndex = signal<number | null>(null);
@@ -50,8 +54,9 @@ export class TableColumnLayout<T extends object> {
     this._config = config;
   }
 
-  public resizedWidth(column: TableColumn<T>): number | null {
-    return this.widths()[column.field] ?? null;
+  /** `null` while the header has not been measured with a width yet. */
+  public currentWidth(column: TableColumn<T>): number | null {
+    return this.widths()[column.field] ?? this.headerWidths()[column.field] ?? null;
   }
 
   /** A resize still running ends first, and its result is returned for the caller to report. */
@@ -145,15 +150,17 @@ export class TableColumnLayout<T extends object> {
   }
 
   /**
-   * `cells` starts with the checkbox and toggler cells, which always stick, so their widths push every left frozen column. Writes only on a
-   * change, as it runs on each resize.
+   * `cells` starts with the checkbox and toggler cells, which always stick, so their widths push every left frozen column. `resizable`
+   * also measures the values of the resize handles. Writes only on a change, as it runs on each resize.
    */
-  public measureFrozenOffsets(cells: readonly HTMLElement[], columns: readonly TableColumn<T>[]): void {
+  public measure(cells: readonly HTMLElement[], columns: readonly TableColumn<T>[], resizable: boolean): void {
     const leading = cells.slice(0, cells.length - columns.length);
-    const togglerOffset = leading.length > 1 ? leading[0].offsetWidth : 0;
+    const dataCells = cells.slice(leading.length);
 
-    if (untracked(this.togglerOffset) !== togglerOffset)
-      this.togglerOffset.set(togglerOffset);
+    this._setIfChanged(this.togglerOffset, leading.length > 1 ? leading[0].offsetWidth : 0);
+
+    if (resizable)
+      this._measureHandles(cells, dataCells, columns);
 
     if (!columns.some((column) => column.frozen)) {
       if (Object.keys(untracked(this.frozenOffsets)).length > 0)
@@ -163,7 +170,6 @@ export class TableColumnLayout<T extends object> {
     }
 
     const offsets: Record<string, number> = {};
-    const dataCells = cells.slice(leading.length);
     let left = leading.reduce((sum, cell) => sum + cell.offsetWidth, 0);
 
     columns.forEach((column, index) => {
@@ -182,8 +188,7 @@ export class TableColumnLayout<T extends object> {
       }
     }
 
-    if (JSON.stringify(untracked(this.frozenOffsets)) !== JSON.stringify(offsets))
-      this.frozenOffsets.set(offsets);
+    this._setIfChanged(this.frozenOffsets, offsets);
   }
 
   public reset(): void {
@@ -201,6 +206,36 @@ export class TableColumnLayout<T extends object> {
 
     if (state.columnOrder)
       this._order.set(state.columnOrder);
+  }
+
+  /** jsdom and hidden tables report 0, which is no width a handle can announce. */
+  private _measureHandles(cells: readonly HTMLElement[], dataCells: readonly HTMLElement[], columns: readonly TableColumn<T>[]): void {
+    const widths: Record<string, number> = {};
+    const minWidths: Record<string, number> = {};
+
+    columns.forEach((column, index) => {
+      const cell = dataCells[index];
+
+      if (cell === undefined)
+        return;
+
+      minWidths[column.field] = this._minWidth(column, cell);
+
+      if (cell.offsetWidth > 0)
+        widths[column.field] = cell.offsetWidth;
+    });
+
+    this._setIfChanged(this.headerWidths, widths);
+    this._setIfChanged(this.minWidths, minWidths);
+    this._setIfChanged(
+      this.tableWidth,
+      cells.reduce((sum, cell) => sum + cell.offsetWidth, 0),
+    );
+  }
+
+  private _setIfChanged<V>(target: WritableSignal<V>, value: V): void {
+    if (JSON.stringify(untracked(target)) !== JSON.stringify(value))
+      target.set(value);
   }
 
   private _style(column: TableColumn<T>): Record<string, string> {
