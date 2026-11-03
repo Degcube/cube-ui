@@ -312,6 +312,20 @@ describe("TableComponent", () => {
       expect(headers()[1].style.left).toBe("140px");
     });
 
+    it("checkbox and toggler columns: sticks the toggler after the checkbox and the frozen columns after both", async () => {
+      host.selectionMode.set("multiple");
+      host.showCheckboxColumn.set(true);
+      host.showRowToggler.set(true);
+      await fixture.whenStable();
+
+      const toggler = query<HTMLTableCellElement>(".cube-table__header-row .cube-table__th--toggler")!;
+
+      expect(toggler.classList).toContain("cube-table__th--frozen-left");
+      expect(toggler.style.left).toBe("100px");
+      expect(bodyRows()[0].querySelector<HTMLElement>(".cube-table__td--toggler")!.style.left).toBe("100px");
+      expect(headers()[2].style.left).toBe("200px");
+    });
+
     it("columns replaced: observes the new header cells and releases the old ones", async () => {
       const previous = observer();
 

@@ -16,6 +16,8 @@ export class TableColumnLayout<T extends object> {
   /** A column without an entry keeps the `width` of its definition. */
   public readonly widths = signal<Record<string, number>>({});
   public readonly frozenOffsets = signal<Record<string, number>>({});
+  /** The toggler column sticks right of the checkbox column. */
+  public readonly togglerOffset = signal<number>(0);
   public readonly resizing = signal<ResizeSession<T> | null>(null);
   /** Indexes count among the visible columns. */
   public readonly dragIndex = signal<number | null>(null);
@@ -142,8 +144,17 @@ export class TableColumnLayout<T extends object> {
     this.dropIndex.set(null);
   }
 
-  /** `cells` starts with the checkbox and toggler cells, whose widths push every left frozen column. Writes only on a change, as it runs on each resize. */
+  /**
+   * `cells` starts with the checkbox and toggler cells, which always stick, so their widths push every left frozen column. Writes only on a
+   * change, as it runs on each resize.
+   */
   public measureFrozenOffsets(cells: readonly HTMLElement[], columns: readonly TableColumn<T>[]): void {
+    const leading = cells.slice(0, cells.length - columns.length);
+    const togglerOffset = leading.length > 1 ? leading[0].offsetWidth : 0;
+
+    if (untracked(this.togglerOffset) !== togglerOffset)
+      this.togglerOffset.set(togglerOffset);
+
     if (!columns.some((column) => column.frozen)) {
       if (Object.keys(untracked(this.frozenOffsets)).length > 0)
         this.frozenOffsets.set({});
@@ -152,8 +163,8 @@ export class TableColumnLayout<T extends object> {
     }
 
     const offsets: Record<string, number> = {};
-    const dataCells = cells.slice(cells.length - columns.length);
-    let left = cells.slice(0, cells.length - columns.length).reduce((sum, cell) => sum + cell.offsetWidth, 0);
+    const dataCells = cells.slice(leading.length);
+    let left = leading.reduce((sum, cell) => sum + cell.offsetWidth, 0);
 
     columns.forEach((column, index) => {
       if (column.frozen === "left") {

@@ -59,7 +59,14 @@
             </th>
           }
           @if (hasTogglerColumn()) {
-            <th #headerCell class="cube-table__th cube-table__th--toggler" scope="col" role="columnheader"><span class="cube-table__sr-only">Expand</span></th>
+            <th
+              #headerCell
+              class="cube-table__th cube-table__th--toggler cube-table__th--frozen-left"
+              scope="col"
+              role="columnheader"
+              [style.left.px]="layout.togglerOffset()">
+              <span class="cube-table__sr-only">Expand</span>
+            </th>
           }
           @for (column of layout.visible(); track column.field; let colIndex = $index) {
             <th
@@ -139,7 +146,9 @@
               <th class="cube-table__th cube-table__th--checkbox cube-table__th--frozen-left cube-table__filter-cell"></th>
             }
             @if (hasTogglerColumn()) {
-              <th class="cube-table__th cube-table__th--toggler cube-table__filter-cell"></th>
+              <th
+                class="cube-table__th cube-table__th--toggler cube-table__th--frozen-left cube-table__filter-cell"
+                [style.left.px]="layout.togglerOffset()"></th>
             }
             @for (column of layout.visible(); track column.field) {
               <th
@@ -203,7 +212,7 @@
             </td>
           }
           @if (hasTogglerColumn()) {
-            <td class="cube-table__td cube-table__td--toggler">
+            <td class="cube-table__td cube-table__td--toggler cube-table__td--frozen-left" [style.left.px]="layout.togglerOffset()">
               <button
                 type="button"
                 class="cube-table__row-toggler"

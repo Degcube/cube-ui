@@ -433,7 +433,7 @@ export class TableComponent<T extends object> implements OnInit {
 
         this.layout.measureFrozenOffsets(cells, columns);
 
-        if (typeof ResizeObserver !== "function" || !this.layout.hasFrozen())
+        if (typeof ResizeObserver !== "function" || (!this.layout.hasFrozen() && cells.length - columns.length < 2))
           return;
 
         const observer = new ResizeObserver(() => this.layout.measureFrozenOffsets(cells, columns));

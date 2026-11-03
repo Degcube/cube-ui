@@ -203,6 +203,20 @@ describe("TableColumnLayout", () => {
       expect(layout.frozenOffsets()).toEqual({ id: 30, score: 0 });
     });
 
+    it("checkbox and toggler cells: offsets the toggler by the checkbox", () => {
+      layout.measureFrozenOffsets([cell(30), cell(40), cell(100)], [nameColumn]);
+
+      expect(layout.togglerOffset()).toBe(30);
+    });
+
+    it("only one leading cell: leaves the toggler at the edge", () => {
+      layout.togglerOffset.set(30);
+
+      layout.measureFrozenOffsets([cell(40), cell(100)], [nameColumn]);
+
+      expect(layout.togglerOffset()).toBe(0);
+    });
+
     it("two frozen columns on the left: offsets the second by the first", () => {
       const second: TableColumn<Row> = { ...nameColumn, frozen: "left" };
 
