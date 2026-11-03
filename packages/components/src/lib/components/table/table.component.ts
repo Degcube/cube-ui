@@ -13,7 +13,6 @@ import {
   contentChildren,
   inject,
   input,
-  linkedSignal,
   model,
   output,
   signal,
@@ -39,27 +38,16 @@ import {
   TableRowTogglerTemplateDirective,
   TableSummaryTemplateDirective,
 } from "./table-templates.directive";
+import { TableFilterState } from "./table-filter";
 import { TableRowIdentity } from "./table-row-identity";
 import { TableSortState } from "./table-sort";
-import {
-  cellText,
-  columnMatchMode,
-  compactFilters,
-  filterRows,
-  getFieldValue,
-  resolveColumnFilter,
-  resolveCssLength,
-  setFieldValue,
-  toCSV,
-} from "./table.helpers";
+import { cellText, getFieldValue, resolveCssLength, setFieldValue, toCSV } from "./table.helpers";
 import {
   EditingCell,
   ResizeSession,
-  TABLE_GLOBAL_FILTER_KEY,
   TableCellContext,
   TableCellEditEvent,
   TableColumn,
-  TableColumnFilter,
   TableColumnReorderEvent,
   TableColumnResizeEvent,
   TableDataKey,
@@ -328,17 +316,14 @@ export class TableComponent<T extends object> implements OnInit {
     defaultOrder: this.defaultSortOrder,
     removable: this.removableSort,
   });
-  protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
-  protected readonly appliedGlobalFilter = computed<string>(() => {
-    const value = this.filters()[TABLE_GLOBAL_FILTER_KEY]?.value;
-
-    return typeof value === "string" ? value : "";
+  protected readonly filtering = new TableFilterState<T>({
+    filters: this.filters,
+    delay: this.filterDelay,
+    columns: this.columns,
+    globalFields: this.globalFilterFields,
+    onChange: (): void => this._afterFilterChange(),
   });
-  /**
-   * Text of the search box, reaches `filters.global` after `filterDelay`. Follows every change of the applied filter.
-   * Clearing has to set it as well: text still waiting for the delay leaves the applied filter unchanged, so nothing would reset it.
-   */
-  protected readonly globalFilterText = linkedSignal<string>(() => this.appliedGlobalFilter());
+  protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
   protected readonly stacked = signal<boolean>(false);
   protected readonly resizing = signal<ResizeSession<T> | null>(null);
   protected readonly editingCell = signal<EditingCell | null>(null);
@@ -357,9 +342,7 @@ export class TableComponent<T extends object> implements OnInit {
     if (this.lazy())
       return this.value();
 
-    const filtered = filterRows(this.value(), this.filters(), this.globalFilterFields(), this.columns());
-
-    return this.sorting.apply(filtered, this.columns());
+    return this.sorting.apply(this.filtering.apply(this.value()), this.columns());
   });
   protected readonly totalCount = computed<number>(() => (this.lazy() ? (this.totalRecords() ?? this.value().length) : this.processedRows().length));
   /** Rows of the current page (the data rows, without `frozenValue`). */
@@ -376,13 +359,12 @@ export class TableComponent<T extends object> implements OnInit {
   protected readonly frozenCount = computed<number>(() => this.frozenValue().length);
   /** Rows rendered in the body: frozen rows first, then the page. */
   protected readonly renderedRows = computed<T[]>(() => (this.frozenCount() === 0 ? this.pageRows() : [...this.frozenValue(), ...this.pageRows()]));
-  protected readonly isFiltered = computed(() => Object.keys(compactFilters(this.filters())).length > 0);
   protected readonly emptyContext = computed<TableEmptyContext>(() => ({
-    $implicit: this.isFiltered(),
-    filtered: this.isFiltered(),
+    $implicit: this.filtering.isFiltered(),
+    filtered: this.filtering.isFiltered(),
     columnCount: this.columnCount(),
   }));
-  protected readonly emptyText = computed<string>(() => (this.isFiltered() ? this.emptyFilterMessage() : this.emptyMessage()));
+  protected readonly emptyText = computed<string>(() => (this.filtering.isFiltered() ? this.emptyFilterMessage() : this.emptyMessage()));
   protected readonly footerContext = computed<TableFooterContext<T>>(() => ({
     $implicit: this.visibleColumns(),
     columns: this.visibleColumns(),
@@ -463,7 +445,6 @@ export class TableComponent<T extends object> implements OnInit {
 
     return [...columns].sort((a, b) => index(a) - index(b));
   });
-  private readonly _filterTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private _editSnapshot: unknown = undefined;
   private _editContext: { row: T; rowIndex: number; column: TableColumn<T> } | null = null;
   private _anchorKey: string | number | T | null = null;
@@ -510,7 +491,7 @@ export class TableComponent<T extends object> implements OnInit {
       },
     });
 
-    this._destroyRef.onDestroy(() => this._clearFilterTimers());
+    this._destroyRef.onDestroy(() => this.filtering.dispose());
   }
 
   public ngOnInit(): void {
@@ -540,7 +521,7 @@ export class TableComponent<T extends object> implements OnInit {
       first: this.first(),
       rows: this.rows(),
       ...this.sorting.snapshot(),
-      filters: compactFilters(this.filters()),
+      filters: this.filtering.compact(),
       columnWidths: this.columnWidths(),
       columnOrder: this._columnOrder() ?? undefined,
     };
@@ -564,38 +545,17 @@ export class TableComponent<T extends object> implements OnInit {
 
   /** Sets the global filter (`filters.global`, applied after `filterDelay`, immediately when `immediate` is true). */
   public filterGlobal(value: string, immediate = false, matchMode: TableFilterMatchMode = "contains"): void {
-    this.globalFilterText.set(value);
-    this.filter(TABLE_GLOBAL_FILTER_KEY, value, matchMode, immediate);
+    this.filtering.setGlobal(value, immediate, matchMode);
   }
 
   /** Sets (or clears, with an empty value) the filter of one field. */
   public filter(field: string, value: unknown, matchMode?: TableFilterMatchMode, immediate = false): void {
-    const mode = matchMode ?? this.filters()[field]?.matchMode ?? columnMatchMode(this.columns().find((column) => column.field === field));
-
-    this._debounce(
-      field,
-      () => {
-        const next: TableFilters = { ...this.filters() };
-
-        if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) {
-          delete next[field];
-        } else {
-          next[field] = { value, matchMode: mode };
-        }
-
-        this.filters.set(next);
-        this._afterFilterChange();
-      },
-      immediate,
-    );
+    this.filtering.set(field, value, matchMode, immediate);
   }
 
   /** Removes every filter (columns and global) and shows the first page. */
   public clearFilters(): void {
-    this._clearFilterTimers();
-    this.globalFilterText.set("");
-    this.filters.set({});
-    this._afterFilterChange();
+    this.filtering.clear();
   }
 
   /** Sorts by a field programmatically (single mode semantics). */
@@ -610,10 +570,8 @@ export class TableComponent<T extends object> implements OnInit {
 
   /** Resets sort, filters, page, selection, expansion, column layout and the persisted state. */
   public reset(): void {
-    this._clearFilterTimers();
+    this.filtering.reset();
     this.sorting.reset();
-    this.filters.set({});
-    this.globalFilterText.set("");
     this.first.set(0);
     this.selection.set(this.selectionMode() === "multiple" ? [] : null);
     this.expandedRowKeys.set({});
@@ -678,14 +636,12 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   public createLazyLoadEvent(): TableLazyLoadEvent {
-    const global = this.appliedGlobalFilter();
-
     return {
       first: this.first(),
       rows: this.rows(),
       ...this.sorting.lazyPart(),
-      filters: compactFilters(this.filters()),
-      globalFilter: global.trim() === "" ? null : global,
+      filters: this.filtering.compact(),
+      globalFilter: this.filtering.globalValue(),
     };
   }
 
@@ -750,43 +706,8 @@ export class TableComponent<T extends object> implements OnInit {
     return this.columnWidths()[column.field] ?? null;
   }
 
-  protected filterConfig(column: TableColumn<T>): TableColumnFilter {
-    return resolveColumnFilter(column);
-  }
-
-  protected filterInputType(column: TableColumn<T>): "text" | "number" | "date" {
-    const type = this.filterConfig(column).type;
-
-    return type === "numeric" ? "number" : type === "date" ? "date" : "text";
-  }
-
-  protected filterValue(column: TableColumn<T>): string {
-    const value = this.filters()[column.field]?.value;
-
-    if (value === null || value === undefined)
-      return "";
-
-    if (value instanceof Date)
-      return value.toISOString().slice(0, 10);
-
-    return String(value);
-  }
-
   protected onFilterInput(column: TableColumn<T>, event: Event): void {
-    const target = event.target as HTMLInputElement | HTMLSelectElement;
-    const config = this.filterConfig(column);
-    let value: unknown = target.value;
-
-    if (config.type === "numeric")
-      value = target.value === "" ? null : Number(target.value);
-
-    if (config.type === "date")
-      value = target.value === "" ? null : new Date(target.value);
-
-    if (config.type === "boolean")
-      value = target.value === "" ? null : target.value === "true";
-
-    this.filter(column.field, value, columnMatchMode(column), config.type === "boolean");
+    this.filtering.fromInput(column, event.target as HTMLInputElement | HTMLSelectElement);
   }
 
   protected onGlobalFilterInput(event: Event): void {
@@ -1142,33 +1063,6 @@ export class TableComponent<T extends object> implements OnInit {
     }
   }
 
-  private _clearFilterTimers(): void {
-    this._filterTimers.forEach((timer) => clearTimeout(timer));
-    this._filterTimers.clear();
-  }
-
-  private _debounce(key: string, action: () => void, immediate: boolean): void {
-    const pending = this._filterTimers.get(key);
-
-    if (pending !== undefined)
-      clearTimeout(pending);
-
-    if (immediate || this.filterDelay() <= 0) {
-      this._filterTimers.delete(key);
-      action();
-
-      return;
-    }
-
-    this._filterTimers.set(
-      key,
-      setTimeout(() => {
-        this._filterTimers.delete(key);
-        action();
-      }, this.filterDelay()),
-    );
-  }
-
   private _selectionArray(): T[] {
     const selection = this.selection();
 
@@ -1323,9 +1217,7 @@ export class TableComponent<T extends object> implements OnInit {
       this.rows.set(state.rows);
 
     this.sorting.restore(state);
-
-    if (state.filters)
-      this.filters.set(this._reviveFilters(state.filters));
+    this.filtering.restore(state);
 
     if (state.columnWidths)
       this.columnWidths.set(state.columnWidths);
@@ -1342,19 +1234,5 @@ export class TableComponent<T extends object> implements OnInit {
     }
 
     this.stateRestore.emit(state);
-  }
-
-  /** Dates are serialized as ISO strings; restore them for date columns. */
-  private _reviveFilters(filters: TableFilters): TableFilters {
-    const result: TableFilters = {};
-
-    for (const [field, meta] of Object.entries(filters)) {
-      const column = this.columns().find((candidate) => candidate.field === field);
-      const isDate = column !== undefined && this.filterConfig(column).type === "date";
-
-      result[field] = isDate && typeof meta.value === "string" ? { ...meta, value: new Date(meta.value) } : meta;
-    }
-
-    return result;
   }
 }

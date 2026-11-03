@@ -14,7 +14,7 @@
           class="cube-table__global-filter-input"
           [placeholder]="globalFilterPlaceholder()"
           [attr.aria-label]="globalFilterPlaceholder()"
-          [value]="globalFilterText()"
+          [value]="filtering.globalText()"
           (input)="onGlobalFilterInput($event)" />
       </div>
     }
@@ -148,23 +148,23 @@
                 [class.cube-table__th--frozen-right]="column.frozen === 'right'"
                 [style]="columnStyles().get(column)">
                 @if (column.filter) {
-                  @if (filterConfig(column).type === "boolean") {
+                  @if (filtering.config(column).type === "boolean") {
                     <select
                       class="cube-table__filter-select"
                       [attr.aria-label]="'Filter ' + column.header"
-                      [value]="filterValue(column)"
+                      [value]="filtering.inputValue(column)"
                       (change)="onFilterInput(column, $event)">
-                      <option value="">{{ filterConfig(column).placeholder || "All" }}</option>
+                      <option value="">{{ filtering.config(column).placeholder || "All" }}</option>
                       <option value="true">Yes</option>
                       <option value="false">No</option>
                     </select>
                   } @else {
                     <input
                       class="cube-table__filter-input"
-                      [type]="filterInputType(column)"
-                      [placeholder]="filterConfig(column).placeholder ?? ''"
+                      [type]="filtering.inputType(column)"
+                      [placeholder]="filtering.config(column).placeholder ?? ''"
                       [attr.aria-label]="'Filter ' + column.header"
-                      [value]="filterValue(column)"
+                      [value]="filtering.inputValue(column)"
                       (input)="onFilterInput(column, $event)" />
                   }
                 }
