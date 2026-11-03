@@ -40,6 +40,7 @@ import {
   TableSummaryTemplateDirective,
 } from "./table-templates.directive";
 import { TableRowIdentity } from "./table-row-identity";
+import { TableSortState } from "./table-sort";
 import {
   cellText,
   columnMatchMode,
@@ -49,7 +50,6 @@ import {
   resolveColumnFilter,
   resolveCssLength,
   setFieldValue,
-  sortRows,
   toCSV,
 } from "./table.helpers";
 import {
@@ -320,6 +320,14 @@ export class TableComponent<T extends object> implements OnInit {
 
   protected readonly id = `cube-table-${nextId++}`;
   protected readonly identity = new TableRowIdentity<T>({ id: this.id, dataKey: this.dataKey });
+  protected readonly sorting = new TableSortState<T>({
+    mode: this.sortMode,
+    sortField: this.sortField,
+    sortOrder: this.sortOrder,
+    multiSortMeta: this.multiSortMeta,
+    defaultOrder: this.defaultSortOrder,
+    removable: this.removableSort,
+  });
   protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
   protected readonly appliedGlobalFilter = computed<string>(() => {
     const value = this.filters()[TABLE_GLOBAL_FILTER_KEY]?.value;
@@ -344,14 +352,6 @@ export class TableComponent<T extends object> implements OnInit {
   protected readonly columnCount = computed(() => this.visibleColumns().length + (this.hasCheckboxColumn() ? 1 : 0) + (this.hasTogglerColumn() ? 1 : 0));
   protected readonly hasFilterRow = computed(() => this.visibleColumns().some((column) => !!column.filter));
   protected readonly hasHeader = computed(() => this.visibleColumns().length > 0);
-  protected readonly sortMeta = computed<TableSortMeta[]>(() => {
-    if (this.sortMode() === "multiple")
-      return this.multiSortMeta();
-
-    const field = this.sortField();
-
-    return field !== null && this.sortOrder() !== 0 ? [{ field, order: this.sortOrder() }] : [];
-  });
   /** Rows after filtering and sorting (all of `value` in lazy mode). */
   protected readonly processedRows = computed<T[]>(() => {
     if (this.lazy())
@@ -359,7 +359,7 @@ export class TableComponent<T extends object> implements OnInit {
 
     const filtered = filterRows(this.value(), this.filters(), this.globalFilterFields(), this.columns());
 
-    return sortRows(filtered, this.sortMeta(), this.columns());
+    return this.sorting.apply(filtered, this.columns());
   });
   protected readonly totalCount = computed<number>(() => (this.lazy() ? (this.totalRecords() ?? this.value().length) : this.processedRows().length));
   /** Rows of the current page (the data rows, without `frozenValue`). */
@@ -539,9 +539,7 @@ export class TableComponent<T extends object> implements OnInit {
     const state: TableState<T> = {
       first: this.first(),
       rows: this.rows(),
-      sortField: this.sortField(),
-      sortOrder: this.sortOrder(),
-      multiSortMeta: this.multiSortMeta(),
+      ...this.sorting.snapshot(),
       filters: compactFilters(this.filters()),
       columnWidths: this.columnWidths(),
       columnOrder: this._columnOrder() ?? undefined,
@@ -602,13 +600,7 @@ export class TableComponent<T extends object> implements OnInit {
 
   /** Sorts by a field programmatically (single mode semantics). */
   public sort(field: string | null, order: TableSortOrder): void {
-    if (this.sortMode() === "multiple") {
-      this.multiSortMeta.set(field === null || order === 0 ? [] : [{ field, order }]);
-    } else {
-      this.sortField.set(order === 0 ? null : field);
-      this.sortOrder.set(field === null ? 0 : order);
-    }
-
+    this.sorting.set(field, order);
     this._afterSortChange();
   }
 
@@ -619,9 +611,7 @@ export class TableComponent<T extends object> implements OnInit {
   /** Resets sort, filters, page, selection, expansion, column layout and the persisted state. */
   public reset(): void {
     this._clearFilterTimers();
-    this.sortField.set(null);
-    this.sortOrder.set(0);
-    this.multiSortMeta.set([]);
+    this.sorting.reset();
     this.filters.set({});
     this.globalFilterText.set("");
     this.first.set(0);
@@ -631,7 +621,7 @@ export class TableComponent<T extends object> implements OnInit {
     this._columnOrder.set(null);
     this.columnWidths.set({});
     this.clearState();
-    this.sortChange.emit({ sortField: null, sortOrder: 0, multiSortMeta: [] });
+    this.sortChange.emit(this.sorting.event());
 
     if (this.lazy()) {
       this.lazyLoad.emit(this.createLazyLoadEvent());
@@ -693,9 +683,7 @@ export class TableComponent<T extends object> implements OnInit {
     return {
       first: this.first(),
       rows: this.rows(),
-      sortField: this.sortMode() === "multiple" ? null : this.sortField(),
-      sortOrder: this.sortMode() === "multiple" ? 0 : this.sortOrder(),
-      multiSortMeta: this.sortMode() === "multiple" ? this.multiSortMeta() : [],
+      ...this.sorting.lazyPart(),
       filters: compactFilters(this.filters()),
       globalFilter: global.trim() === "" ? null : global,
     };
@@ -746,7 +734,7 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   protected headerContext(column: TableColumn<T>): TableHeaderContext<T> {
-    return { $implicit: column, column, sorted: this.isSorted(column), sortOrder: this.columnSortOrder(column) };
+    return { $implicit: column, column, sorted: this.sorting.isSorted(column), sortOrder: this.sorting.orderOf(column) };
   }
 
   protected rowContext(row: T, index: number): TableRowContext<T> {
@@ -755,31 +743,6 @@ export class TableComponent<T extends object> implements OnInit {
 
   protected editorContext(row: T, index: number, column: TableColumn<T>): TableEditorContext<T> {
     return { $implicit: this.cellValue(row, column), row, rowIndex: this.rowIndexOf(index), column, field: column.field };
-  }
-
-  protected isSorted(column: TableColumn<T>): boolean {
-    return this.columnSortOrder(column) !== 0;
-  }
-
-  protected columnSortOrder(column: TableColumn<T>): TableSortOrder {
-    return this.sortMeta().find((meta) => meta.field === column.field)?.order ?? 0;
-  }
-
-  /** 1-based position of the column in the multiple sort (0 when unsorted or in single mode). */
-  protected sortIndex(column: TableColumn<T>): number {
-    if (this.sortMode() !== "multiple")
-      return 0;
-
-    return this.multiSortMeta().findIndex((meta) => meta.field === column.field) + 1;
-  }
-
-  protected ariaSort(column: TableColumn<T>): "ascending" | "descending" | "none" | null {
-    if (!column.sortable)
-      return null;
-
-    const order = this.columnSortOrder(column);
-
-    return order === 1 ? "ascending" : order === -1 ? "descending" : "none";
   }
 
   /** Width of a resized column for `aria-valuenow` (null until the column has been resized). */
@@ -860,25 +823,7 @@ export class TableComponent<T extends object> implements OnInit {
     if (this.resizing() !== null)
       return;
 
-    const multi = this.sortMode() === "multiple";
-    const additive = multi && (event.ctrlKey || event.metaKey);
-    const current = this.columnSortOrder(column);
-    const next = this._nextSortOrder(current);
-
-    if (multi) {
-      const existing = additive ? this.multiSortMeta().filter((meta) => meta.field !== column.field) : [];
-      const position = additive ? this.multiSortMeta().findIndex((meta) => meta.field === column.field) : -1;
-      const meta: TableSortMeta[] = next === 0 ? existing : position === -1 ? [...existing, { field: column.field, order: next }] : existing;
-
-      if (next !== 0 && position !== -1)
-        meta.splice(position, 0, { field: column.field, order: next });
-
-      this.multiSortMeta.set(meta);
-    } else {
-      this.sortField.set(next === 0 ? null : column.field);
-      this.sortOrder.set(next);
-    }
-
+    this.sorting.toggle(column, event.ctrlKey || event.metaKey);
     this._afterSortChange();
   }
 
@@ -1178,20 +1123,8 @@ export class TableComponent<T extends object> implements OnInit {
     return resolveCssLength(column.minWidth, cell) ?? FALLBACK_MIN_WIDTH;
   }
 
-  private _nextSortOrder(current: TableSortOrder): TableSortOrder {
-    const initial = this.defaultSortOrder();
-
-    if (current === 0)
-      return initial;
-
-    if (current === initial)
-      return initial === 1 ? -1 : 1;
-
-    return this.removableSort() ? 0 : initial;
-  }
-
   private _afterSortChange(): void {
-    this.sortChange.emit({ sortField: this.sortField(), sortOrder: this.sortOrder(), multiSortMeta: this.multiSortMeta() });
+    this.sortChange.emit(this.sorting.event());
     this.saveState();
 
     if (this.lazy())
@@ -1389,14 +1322,7 @@ export class TableComponent<T extends object> implements OnInit {
     if (typeof state.rows === "number")
       this.rows.set(state.rows);
 
-    if (state.sortField !== undefined)
-      this.sortField.set(state.sortField);
-
-    if (state.sortOrder !== undefined)
-      this.sortOrder.set(state.sortOrder);
-
-    if (state.multiSortMeta)
-      this.multiSortMeta.set(state.multiSortMeta);
+    this.sorting.restore(state);
 
     if (state.filters)
       this.filters.set(this._reviveFilters(state.filters));

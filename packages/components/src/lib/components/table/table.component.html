@@ -68,7 +68,7 @@
               scope="col"
               role="columnheader"
               [class.cube-table__th--sortable]="column.sortable"
-              [class.cube-table__th--sorted]="isSorted(column)"
+              [class.cube-table__th--sorted]="sorting.isSorted(column)"
               [class.cube-table__th--frozen-left]="column.frozen === 'left'"
               [class.cube-table__th--frozen-right]="column.frozen === 'right'"
               [class.cube-table__th--align-center]="column.align === 'center'"
@@ -77,7 +77,7 @@
               [class.cube-table__th--drag-over]="dropColumnIndex() === colIndex && dragColumnIndex() !== colIndex"
               [class.cube-table__th--dragging]="dragColumnIndex() === colIndex"
               [style]="columnStyles().get(column)"
-              [attr.aria-sort]="ariaSort(column)"
+              [attr.aria-sort]="sorting.ariaSort(column)"
               [attr.draggable]="reorderableColumns() ? true : null"
               (dragstart)="onColumnDragStart(colIndex, $event)"
               (dragover)="onColumnDragOver(colIndex, $event)"
@@ -91,7 +91,7 @@
                     {{ column.header }}
                   }
                   <span class="cube-table__sort-icon" aria-hidden="true">
-                    @switch (columnSortOrder(column)) {
+                    @switch (sorting.orderOf(column)) {
                       @case (1) {
                         <cube-icon name="arrow-up" />
                       }
@@ -103,8 +103,8 @@
                       }
                     }
                   </span>
-                  @if (sortIndex(column) > 0 && multiSortMeta().length > 1) {
-                    <span class="cube-table__sort-badge">{{ sortIndex(column) }}</span>
+                  @if (sorting.indexOf(column) > 0 && multiSortMeta().length > 1) {
+                    <span class="cube-table__sort-badge">{{ sorting.indexOf(column) }}</span>
                   }
                 </button>
               } @else {
