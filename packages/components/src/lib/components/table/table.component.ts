@@ -540,7 +540,7 @@ export class TableComponent<T extends object> implements OnInit {
     (expanded ? this.rowExpand : this.rowCollapse).emit({ row, rowIndex });
   }
 
-  /** Builds the CSV of the visible columns and triggers a download (when a document is available). Returns the CSV text. */
+  /** Builds the CSV of the visible columns and triggers a download (when a document is available). Returns the CSV text. Cells that would run as a spreadsheet formula get a leading `'`. */
   public exportCSV(options: TableExportOptions = {}): string {
     const delimiter = options.delimiter ?? ",";
     const rows = options.selectionOnly ? this.rowSelection.asArray() : this.processedRows();

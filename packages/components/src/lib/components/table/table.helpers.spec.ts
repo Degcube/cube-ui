@@ -451,6 +451,19 @@ describe("csvCell()", () => {
     expect(csvCell("line\nbreak", ",")).toBe('"line\nbreak"');
   });
 
+  it("text starting like a formula: prefixes an apostrophe", () => {
+    expect(csvCell('=HYPERLINK("x")', ",")).toBe(`"'=HYPERLINK(""x"")"`);
+    expect(csvCell("+cmd", ",")).toBe("'+cmd");
+    expect(csvCell("@SUM(A1)", ",")).toBe("'@SUM(A1)");
+    expect(csvCell("\tx", ",")).toBe("'\tx");
+  });
+
+  it("signed number: keeps it", () => {
+    expect(csvCell("-5", ",")).toBe("-5");
+    expect(csvCell(-2.5, ",")).toBe("-2.5");
+    expect(csvCell("+12%", ",")).toBe("+12%");
+  });
+
   it("null: returns an empty cell", () => {
     expect(csvCell(null, ",")).toBe("");
   });

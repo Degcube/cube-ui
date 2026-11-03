@@ -20,6 +20,8 @@ export const DEFAULT_FILTER_MATCH_MODES: Readonly<Record<TableFilterType, TableF
 const TEXT_MATCH_MODES: ReadonlySet<TableFilterMatchMode> = new Set<TableFilterMatchMode>(["contains", "startsWith", "endsWith"]);
 /** Shared because `localeCompare` with options builds a collator per call, which dominates sorting long string columns. */
 const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const FORMULA_START = /^[=+\-@\t\r]/;
+const PLAIN_NUMBER = /^[+-]?\d+([.,]\d+)*%?$/;
 
 /** Normalises the `filter` shorthand of a column (`true`, a match mode or a config object) into a config object. */
 export function resolveColumnFilter<T extends object>(column: TableColumn<T> | undefined): TableColumnFilter {
@@ -378,9 +380,13 @@ export function compactFilters(filters: TableFilters): TableFilters {
   return result;
 }
 
-/** Escapes a value for a CSV cell (RFC 4180 quoting). Non-string values are rendered like the cell text. */
+/**
+ * Escapes a value for a CSV cell (RFC 4180 quoting). Non-string values are rendered like the cell text. Text that a spreadsheet would run
+ * as a formula gets a leading `'`, plain numbers such as `-5` stay as they are.
+ */
 export function csvCell(value: unknown, delimiter: string): string {
-  const text = typeof value === "string" ? value : formatCellValue(value);
+  const raw = typeof value === "string" ? value : formatCellValue(value);
+  const text = FORMULA_START.test(raw) && !PLAIN_NUMBER.test(raw) ? `'${raw}` : raw;
 
   return /["\r\n]/.test(text) || text.includes(delimiter) ? `"${text.replace(/"/g, '""')}"` : text;
 }
