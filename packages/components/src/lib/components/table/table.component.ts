@@ -207,7 +207,7 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly metaKeySelection = input<boolean>(false);
   /** Adds a leading column of row checkboxes with a select-all checkbox in its header. Only used with `selectionMode` set to `multiple`. */
   public readonly showCheckboxColumn = input<boolean>(false);
-  /** Rows the header checkbox acts on: `page` the current page, `all` every row left after filtering. With `lazy` it is always the page. */
+  /** Rows the header checkbox acts on besides the `frozenValue` rows: `page` the current page, `all` every row left after filtering. With `lazy` it is always the page. */
   public readonly selectAllMode = input<TableSelectAllMode>("page");
   /** Receives a row and returns `false` to keep it from being selected or unselected by the user. `null` allows every row. */
   public readonly rowSelectable = input<((row: T) => boolean) | null>(null);
@@ -326,7 +326,8 @@ export class TableComponent<T extends object> implements OnInit {
     mode: this.selectionMode,
     selection: this.selection,
     metaKeySelection: this.metaKeySelection,
-    candidateRows: (): readonly T[] => (this.selectAllMode() === "all" && !this.lazy() ? this.processedRows() : this.pageRows()),
+    candidateRows: (): readonly T[] =>
+      this.selectAllMode() === "all" && !this.lazy() ? [...this.frozenValue(), ...this.processedRows()] : this.renderedRows(),
     rows: (): readonly T[] => this.renderedRows(),
     rowSelectable: this.rowSelectable,
     key: (row: T): string | number | T => this.identity.key(row),

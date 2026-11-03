@@ -1100,6 +1100,17 @@ describe("TableComponent", () => {
       await fixture.whenStable();
       expect(host.selection()).toHaveLength(7);
     });
+
+    it("header checkbox with frozen rows: selects them along with the page", async () => {
+      const total: Champion = { id: 99, name: "Total", role: "-", winRate: 50, free: false, stats: { games: 4850 } };
+
+      host.frozenValue.set([total]);
+      await fixture.whenStable();
+      headerCheckbox().click();
+      await fixture.whenStable();
+      expect((host.selection() as Champion[]).map((row) => row.id)).toEqual([99, 1, 2, 3, 4, 5]);
+      expect(headerCheckbox().checked).toBe(true);
+    });
   });
 
   describe("keydown", () => {
