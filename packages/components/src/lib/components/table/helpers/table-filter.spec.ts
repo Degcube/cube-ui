@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TableFilterState } from "./table-filter";
-import { TableColumn, TableFilters } from "./table.types";
+import { TableColumn, TableFilters } from "../table.types";
 
 interface Row {
   name: string;

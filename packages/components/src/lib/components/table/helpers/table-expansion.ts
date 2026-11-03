@@ -16,7 +16,7 @@ export class TableExpansionState<T extends object> {
     return !!this._config.expandedRowKeys()[this._config.key(row)];
   }
 
-  /** Expands a collapsed row and collapses an expanded one. Returns whether the row is expanded now. */
+  /** Returns whether the row is expanded now. */
   public toggle(row: T): boolean {
     const key = this._config.key(row);
     const next = { ...this._config.expandedRowKeys() };

@@ -1,5 +1,5 @@
 import { WritableSignal, computed } from "@angular/core";
-import { TableSelection, TableSelectionMode } from "./table.types";
+import { TableSelection, TableSelectionMode } from "../table.types";
 
 export interface TableSelectionOptions<T extends object> {
   mode: () => TableSelectionMode;
@@ -8,7 +8,6 @@ export interface TableSelectionOptions<T extends object> {
   metaKeySelection: () => boolean;
   /** Rows the header checkbox acts on, before the `rowSelectable` check. */
   candidateRows: () => readonly T[];
-  /** Rows as rendered, for Shift ranges. */
   rows: () => readonly T[];
   rowSelectable: () => ((row: T) => boolean) | null;
   key: (row: T) => string | number | T;
@@ -17,14 +16,13 @@ export interface TableSelectionOptions<T extends object> {
 export interface TableSelectionChange<T> {
   kind: "select" | "unselect";
   row: T;
-  /** Index of the row among `rows`. */
+  /** Index among the rendered rows, not the row index of the data set. */
   index: number;
   type: "row" | "checkbox";
 }
 
 export class TableSelectionState<T extends object> {
   public readonly selectedKeys = computed<ReadonlySet<string | number | T>>(() => new Set(this.asArray().map((row) => this._config.key(row))));
-  /** Rows the header checkbox toggles. */
   public readonly candidates = computed<T[]>(() => this._config.candidateRows().filter((row) => this.isSelectable(row)));
   public readonly allSelected = computed<boolean>(() => {
     const candidates = this.candidates();
@@ -56,14 +54,13 @@ export class TableSelectionState<T extends object> {
     return predicate === null || predicate(row);
   }
 
-  /** The selection as a new array, whatever the mode. */
   public asArray(): T[] {
     const selection = this._config.selection();
 
     return selection === null ? [] : Array.isArray(selection) ? [...selection] : [selection];
   }
 
-  /** A click, Space or Enter on a row. Returns what changed for the clicked row, `null` when nothing could. */
+  /** A Shift range reports only the clicked row. */
   public fromRow(row: T, index: number, metaKey: boolean, shiftKey: boolean): TableSelectionChange<T> | null {
     const mode = this._config.mode();
 
@@ -88,7 +85,6 @@ export class TableSelectionState<T extends object> {
     return this.toggle(row, index, "row");
   }
 
-  /** The row checkbox: selects or unselects the row, nothing when it already is in that state or cannot be selected. */
   public fromCheckbox(row: T, index: number, checked: boolean): TableSelectionChange<T> | null {
     if (!this.isSelectable(row) || checked === this.isSelected(row))
       return null;
@@ -96,7 +92,6 @@ export class TableSelectionState<T extends object> {
     return this.toggle(row, index, "checkbox");
   }
 
-  /** Adds or removes one row of a multiple selection. */
   public toggle(row: T, index: number, type: "row" | "checkbox"): TableSelectionChange<T> {
     const key = this._config.key(row);
     const current = this.asArray();
@@ -112,7 +107,6 @@ export class TableSelectionState<T extends object> {
     return { kind: "select", row, index, type };
   }
 
-  /** The header checkbox: adds every candidate to the selection or removes them all. */
   public toggleAll(checked: boolean): void {
     const candidates = this.candidates();
     const keys = new Set(candidates.map((row) => this._config.key(row)));
@@ -125,7 +119,6 @@ export class TableSelectionState<T extends object> {
     );
   }
 
-  /** Empties the selection in the shape of the mode and forgets the Shift anchor. */
   public reset(): void {
     this._config.selection.set(this._config.mode() === "multiple" ? [] : null);
     this._anchorKey = null;
@@ -155,7 +148,7 @@ export class TableSelectionState<T extends object> {
     return { kind: "select", row, index, type: "row" };
   }
 
-  /** Plain click with `metaKeySelection`: the row becomes the whole selection, a second click on the only selected row clears it. */
+  /** A second click on the only selected row clears the selection. */
   private _selectOnly(row: T, index: number): TableSelectionChange<T> {
     if (this.isSelected(row) && this.asArray().length === 1) {
       this._config.selection.set([]);

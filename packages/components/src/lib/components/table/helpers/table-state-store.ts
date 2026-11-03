@@ -1,5 +1,5 @@
-import { ILogger } from "../../interfaces/logging";
-import { TableState, TableStateStorage } from "./table.types";
+import { ILogger } from "../../../interfaces/logging";
+import { TableState, TableStateStorage } from "../table.types";
 
 export interface TableStateStoreOptions {
   /** Storage key, `null` turns persistence off. */
@@ -15,7 +15,6 @@ export class TableStateStore<T extends object> {
     this._config = config;
   }
 
-  /** The saved state, `null` without a key, a storage or a saved entry. An entry that is not valid JSON is logged and ignored. */
   public load(): TableState<T> | null {
     const storage = this._storage();
     const key = this._config.key();
@@ -34,7 +33,7 @@ export class TableStateStore<T extends object> {
     }
   }
 
-  /** Writes the state. Returns `false` without a key or a storage, and when the storage refused the write, which is logged. */
+  /** Returns whether the state reached the storage. */
   public save(state: TableState<T>): boolean {
     const storage = this._storage();
     const key = this._config.key();

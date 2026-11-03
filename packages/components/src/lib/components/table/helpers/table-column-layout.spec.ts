@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TableColumnLayout } from "./table-column-layout";
-import { TableColumn } from "./table.types";
+import { TableColumn } from "../table.types";
 
 interface Row {
   id: number;

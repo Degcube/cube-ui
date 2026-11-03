@@ -133,7 +133,6 @@ export interface TableColumn<T> {
   editable?: boolean;
 }
 
-/** Identity of a row for selection and expansion (a key property or a function). */
 export type TableDataKey<T> = (keyof T & string) | ((row: T) => string | number);
 
 /** Selection model: a single row (or null) in single mode, an array in multiple mode. */

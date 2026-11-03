@@ -1,5 +1,3 @@
-// Data table. Every visual property reads a `--cube-table-*` token first and falls back to the base palette
-// (`--cube-control-*` for the filter inputs). Class names are public API.
 @use "../../../../styles/mixins" as cube;
 
 .cube-table {
@@ -48,7 +46,6 @@
     pointer-events: none;
   }
 
-  // Filter inputs share the `text-field` look (small size) and read `--cube-table-filter-*` tokens.
   &__global-filter-input {
     @include cube.text-field(table-filter, sm);
 
@@ -367,7 +364,6 @@
     border-bottom-color: transparent;
   }
 
-  // Frozen rows (`frozenValue`) sit above the data rows on every page.
   &__tr--frozen &__td {
     background: cube.token(table, frozen-row-bg, var(--cube-bg));
     font-weight: cube.token(table, frozen-row-font-weight, 600);

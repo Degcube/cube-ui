@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TableRowIdentity } from "./table-row-identity";
-import { TableDataKey } from "./table.types";
+import { TableDataKey } from "../table.types";
 
 interface Row {
   id: number;

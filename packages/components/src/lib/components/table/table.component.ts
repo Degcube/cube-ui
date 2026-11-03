@@ -38,15 +38,16 @@ import {
   TableRowTogglerTemplateDirective,
   TableSummaryTemplateDirective,
 } from "./table-templates.directive";
-import { TableCellEditState } from "./table-cell-edit";
-import { TableColumnLayout } from "./table-column-layout";
-import { TableExpansionState } from "./table-expansion";
-import { TableFilterState } from "./table-filter";
-import { TableRowIdentity } from "./table-row-identity";
-import { TableSelectionChange, TableSelectionState } from "./table-selection";
-import { TableSortState } from "./table-sort";
-import { TableStateStore } from "./table-state-store";
-import { cellText, downloadCsv, getFieldValue, toCSV } from "./table.helpers";
+import { TableCellEditState } from "./helpers/table-cell-edit";
+import { downloadCsv } from "./helpers/table-csv-download";
+import { TableColumnLayout } from "./helpers/table-column-layout";
+import { TableExpansionState } from "./helpers/table-expansion";
+import { TableFilterState } from "./helpers/table-filter";
+import { TableRowIdentity } from "./helpers/table-row-identity";
+import { TableSelectionChange, TableSelectionState } from "./helpers/table-selection";
+import { TableSortState } from "./helpers/table-sort";
+import { TableStateStore } from "./helpers/table-state-store";
+import { cellText, getFieldValue, toCSV } from "./table.helpers";
 import {
   TableCellContext,
   TableCellEditEvent,
@@ -341,7 +342,6 @@ export class TableComponent<T extends object> implements OnInit {
   protected readonly columnCount = computed(() => this.layout.visible().length + (this.hasCheckboxColumn() ? 1 : 0) + (this.hasTogglerColumn() ? 1 : 0));
   protected readonly hasFilterRow = computed(() => this.layout.visible().some((column) => !!column.filter));
   protected readonly hasHeader = computed(() => this.layout.visible().length > 0);
-  /** Rows after filtering and sorting (all of `value` in lazy mode). */
   protected readonly processedRows = computed<T[]>(() => {
     if (this.lazy())
       return this.value();
@@ -349,7 +349,6 @@ export class TableComponent<T extends object> implements OnInit {
     return this.sorting.apply(this.filtering.apply(this.value()), this.columns());
   });
   protected readonly totalCount = computed<number>(() => (this.lazy() ? (this.totalRecords() ?? this.value().length) : this.processedRows().length));
-  /** Rows of the current page (the data rows, without `frozenValue`). */
   protected readonly pageRows = computed<T[]>(() => {
     const rows = this.processedRows();
 
@@ -361,7 +360,6 @@ export class TableComponent<T extends object> implements OnInit {
     return rows.slice(first, first + this.rows());
   });
   protected readonly frozenCount = computed<number>(() => this.frozenValue().length);
-  /** Rows rendered in the body: frozen rows first, then the page. */
   protected readonly renderedRows = computed<T[]>(() => (this.frozenCount() === 0 ? this.pageRows() : [...this.frozenValue(), ...this.pageRows()]));
   protected readonly emptyContext = computed<TableEmptyContext>(() => ({
     $implicit: this.filtering.isFiltered(),
@@ -406,8 +404,7 @@ export class TableComponent<T extends object> implements OnInit {
   private readonly _store = new TableStateStore<T>({ key: this.stateKey, storage: this.stateStorage, logger: this._logger });
 
   constructor() {
-    // Responsive "stack" layout: media queries cannot read the breakpoint input, so a MediaQueryList toggles the host
-    // class (the layout itself is pure CSS under `.cube-table--stacked`). The listener is removed on change/destroy.
+    // CSS media queries cannot read the `breakpoint` input, so a MediaQueryList toggles the host class and the stacked layout itself stays CSS.
     afterRenderEffect((onCleanup) => {
       const layout = this.responsiveLayout();
       const breakpoint = this.breakpoint();
@@ -843,7 +840,6 @@ export class TableComponent<T extends object> implements OnInit {
     }
   }
 
-  /** Persists a selection change and reports it through `rowSelect` or `rowUnselect`. */
   private _applySelection(change: TableSelectionChange<T> | null): void {
     if (change === null)
       return;

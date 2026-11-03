@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TableSortState } from "./table-sort";
-import { TableColumn, TableSortMeta, TableSortMode, TableSortOrder } from "./table.types";
+import { TableColumn, TableSortMeta, TableSortMode, TableSortOrder } from "../table.types";
 
 interface Row {
   name: string;

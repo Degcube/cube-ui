@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TableSelectionState } from "./table-selection";
-import { TableSelection, TableSelectionMode } from "./table.types";
+import { TableSelection, TableSelectionMode } from "../table.types";
 
 interface Row {
   id: number;

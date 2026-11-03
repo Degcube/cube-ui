@@ -1,6 +1,6 @@
 import { WritableSignal, computed } from "@angular/core";
-import { sortRows } from "./table.helpers";
-import { TableColumn, TableLazyLoadEvent, TableSortEvent, TableSortMeta, TableSortMode, TableSortOrder, TableState } from "./table.types";
+import { sortRows } from "../table.helpers";
+import { TableColumn, TableLazyLoadEvent, TableSortEvent, TableSortMeta, TableSortMode, TableSortOrder, TableState } from "../table.types";
 
 export interface TableSortOptions {
   mode: () => TableSortMode;
@@ -18,7 +18,7 @@ export type TableSortSnapshot = Pick<TableState, "sortField" | "sortOrder" | "mu
 export type TableSortLazyPart = Pick<TableLazyLoadEvent, "sortField" | "sortOrder" | "multiSortMeta">;
 
 export class TableSortState<T extends object> {
-  /** The active sort keys, highest priority first: `multiSortMeta` in multiple mode, else `sortField` with `sortOrder`. */
+  /** Highest priority first. */
   public readonly meta = computed<TableSortMeta[]>(() => {
     const { mode, sortField, sortOrder, multiSortMeta } = this._config;
 
@@ -73,9 +73,8 @@ export class TableSortState<T extends object> {
       return;
     }
 
-    const keep = additive && mode() === "multiple";
-    const existing = keep ? multiSortMeta().filter((meta) => meta.field !== column.field) : [];
-    const position = keep ? multiSortMeta().findIndex((meta) => meta.field === column.field) : -1;
+    const existing = additive ? multiSortMeta().filter((meta) => meta.field !== column.field) : [];
+    const position = additive ? multiSortMeta().findIndex((meta) => meta.field === column.field) : -1;
     const meta: TableSortMeta[] = next === 0 ? existing : position === -1 ? [...existing, { field: column.field, order: next }] : existing;
 
     if (next !== 0 && position !== -1)
@@ -96,7 +95,6 @@ export class TableSortState<T extends object> {
     }
   }
 
-  /** Removes the sort in both modes. */
   public reset(): void {
     this._config.sortField.set(null);
     this._config.sortOrder.set(0);

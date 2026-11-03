@@ -1,10 +1,8 @@
 import { computed, signal, untracked } from "@angular/core";
-import { resolveCssLength } from "./table.helpers";
-import { ResizeSession, TableColumn, TableColumnReorderEvent, TableColumnResizeEvent, TableState } from "./table.types";
+import { resolveCssLength } from "../table.helpers";
+import { ResizeSession, TableColumn, TableColumnReorderEvent, TableColumnResizeEvent, TableState } from "../table.types";
 
-/** Smallest width a column can be resized to when it has no `minWidth`. */
 const FALLBACK_MIN_WIDTH = 40;
-/** Pixels a keyboard resize moves per arrow press (Shift multiplies by 5). */
 const KEYBOARD_RESIZE_STEP = 10;
 
 export interface TableColumnLayoutOptions<T extends object> {
@@ -15,15 +13,14 @@ export interface TableColumnLayoutOptions<T extends object> {
 export type TableColumnLayoutSnapshot = Pick<TableState, "columnWidths" | "columnOrder">;
 
 export class TableColumnLayout<T extends object> {
-  /** Widths in px per field, set by a resize. A column without an entry keeps its `width` from the definition. */
+  /** A column without an entry keeps the `width` of its definition. */
   public readonly widths = signal<Record<string, number>>({});
-  /** Sticky offsets in px per frozen field, measured from the rendered header cells. */
   public readonly frozenOffsets = signal<Record<string, number>>({});
   public readonly resizing = signal<ResizeSession<T> | null>(null);
-  /** Index among the visible columns of the header being dragged, and of the one it hovers. */
+  /** Indexes count among the visible columns. */
   public readonly dragIndex = signal<number | null>(null);
   public readonly dropIndex = signal<number | null>(null);
-  /** Every column in display order, after reordering. */
+  /** Hidden columns included. */
   public readonly ordered = computed<TableColumn<T>[]>(() => {
     const columns = this._config.columns();
     const order = this._order();
@@ -39,7 +36,6 @@ export class TableColumnLayout<T extends object> {
 
     return [...columns].sort((a, b) => index(a) - index(b));
   });
-  /** Columns in display order, hidden ones removed. */
   public readonly visible = computed<TableColumn<T>[]>(() => this.ordered().filter((column) => !column.hidden));
   public readonly hasFrozen = computed<boolean>(() => this.visible().some((column) => column.frozen));
   /** One style object per visible column, shared by all its cells, so `[style]` skips them until a column, width or offset changes. */
@@ -52,12 +48,11 @@ export class TableColumnLayout<T extends object> {
     this._config = config;
   }
 
-  /** Width of a resized column for `aria-valuenow`, `null` until the column has been resized. */
   public resizedWidth(column: TableColumn<T>): number | null {
     return this.widths()[column.field] ?? null;
   }
 
-  /** Starts a pointer resize from the header `cell`. A resize still running ends first, and its result is returned. */
+  /** A resize still running ends first, and its result is returned for the caller to report. */
   public startResize(column: TableColumn<T>, cell: HTMLElement, clientX: number): TableColumnResizeEvent<T> | null {
     const ended = this.endResize();
     const startWidth = cell.offsetWidth;
@@ -79,7 +74,7 @@ export class TableColumnLayout<T extends object> {
     this.widths.update((widths) => ({ ...widths, [session.column.field]: width }));
   }
 
-  /** Ends the pointer resize. Returns the change, or `null` without a resize or when the width is back at its start. */
+  /** `null` when the width is back where it started. */
   public endResize(): TableColumnResizeEvent<T> | null {
     const session = this.resizing();
 
@@ -91,7 +86,6 @@ export class TableColumnLayout<T extends object> {
     return { column: session.column, width: session.currentWidth, delta: session.currentWidth - session.startWidth };
   }
 
-  /** Keyboard resize on the focused handle: 10px per arrow, 50px with Shift, never below the minimum. `null` when nothing changed. */
   public resizeByKey(column: TableColumn<T>, cell: HTMLElement, key: "ArrowLeft" | "ArrowRight", shift: boolean): TableColumnResizeEvent<T> | null {
     const step = KEYBOARD_RESIZE_STEP * (shift ? 5 : 1) * (key === "ArrowLeft" ? -1 : 1);
     const startWidth = this.widths()[column.field] ?? cell.offsetWidth;
@@ -105,7 +99,6 @@ export class TableColumnLayout<T extends object> {
     return { column, width, delta: width - startWidth };
   }
 
-  /** Begins dragging a visible column. Returns `false` when the columns cannot be reordered. */
   public dragStart(index: number): boolean {
     if (!this._config.reorderable())
       return false;
@@ -115,7 +108,6 @@ export class TableColumnLayout<T extends object> {
     return true;
   }
 
-  /** Marks the column a drag hovers. Returns `false` when no drag is running. */
   public dragOver(index: number): boolean {
     if (this.dragIndex() === null)
       return false;
@@ -125,7 +117,7 @@ export class TableColumnLayout<T extends object> {
     return true;
   }
 
-  /** Drops the dragged column at `index` among the visible columns. Hidden columns move to the end of the order. */
+  /** Hidden columns move to the end of the order. */
   public drop(index: number): TableColumnReorderEvent<T> | null {
     const from = this.dragIndex();
 
@@ -150,10 +142,7 @@ export class TableColumnLayout<T extends object> {
     this.dropIndex.set(null);
   }
 
-  /**
-   * Reads the sticky offsets of the frozen columns from the rendered header `cells`: leading cells (checkbox, toggler) come before the
-   * `columns` and always stick with the leading frozen columns. Writes `frozenOffsets` only when they changed.
-   */
+  /** `cells` starts with the checkbox and toggler cells, whose widths push every left frozen column. Writes only on a change, as it runs on each resize. */
   public measureFrozenOffsets(cells: readonly HTMLElement[], columns: readonly TableColumn<T>[]): void {
     if (!columns.some((column) => column.frozen)) {
       if (Object.keys(untracked(this.frozenOffsets)).length > 0)
@@ -186,7 +175,6 @@ export class TableColumnLayout<T extends object> {
       this.frozenOffsets.set(offsets);
   }
 
-  /** Forgets the reordering and every resized width. */
   public reset(): void {
     this._order.set(null);
     this.widths.set({});
@@ -231,7 +219,6 @@ export class TableColumnLayout<T extends object> {
     return style;
   }
 
-  /** Pixel lower bound of a resize: the column's `minWidth` (any CSS length, measured in the header cell) or a fallback. */
   private _minWidth(column: TableColumn<T>, cell: HTMLElement): number {
     return resolveCssLength(column.minWidth, cell) ?? FALLBACK_MIN_WIDTH;
   }

@@ -1,5 +1,5 @@
 import { TableCellEditState } from "./table-cell-edit";
-import { TableColumn } from "./table.types";
+import { TableColumn } from "../table.types";
 
 interface Row {
   id: number;

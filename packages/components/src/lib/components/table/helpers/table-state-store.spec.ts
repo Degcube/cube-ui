@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TableStateStore } from "./table-state-store";
-import { TableState, TableStateStorage } from "./table.types";
+import { TableState, TableStateStorage } from "../table.types";
 
 describe("TableStateStore", () => {
   const key = signal<string | null>("champions");

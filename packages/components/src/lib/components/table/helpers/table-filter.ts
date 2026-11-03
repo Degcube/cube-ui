@@ -1,6 +1,6 @@
 import { WritableSignal, computed, linkedSignal } from "@angular/core";
-import { columnMatchMode, compactFilters, filterRows, resolveColumnFilter } from "./table.helpers";
-import { TABLE_GLOBAL_FILTER_KEY, TableColumn, TableColumnFilter, TableFilterMatchMode, TableFilters, TableState } from "./table.types";
+import { columnMatchMode, compactFilters, filterRows, resolveColumnFilter } from "../table.helpers";
+import { TABLE_GLOBAL_FILTER_KEY, TableColumn, TableColumnFilter, TableFilterMatchMode, TableFilters, TableState } from "../table.types";
 
 export interface TableFilterOptions<T extends object> {
   filters: WritableSignal<TableFilters>;
@@ -9,23 +9,19 @@ export interface TableFilterOptions<T extends object> {
   columns: () => readonly TableColumn<T>[];
   /** Fields the global filter is matched against, every column field when empty. */
   globalFields: () => readonly string[];
-  /** Runs after `set()`, `setGlobal()` or `clear()` changed `filters`. */
+  /** Runs after `set()`, `setGlobal()` or `clear()` changed `filters`, not after `reset()`. */
   onChange: () => void;
 }
 
 export type TableFilterInputType = "text" | "number" | "date";
 
 export class TableFilterState<T extends object> {
-  /** Value of the global filter as it is applied, empty without one. */
   public readonly appliedGlobal = computed<string>(() => {
     const value = this._config.filters()[TABLE_GLOBAL_FILTER_KEY]?.value;
 
     return typeof value === "string" ? value : "";
   });
-  /**
-   * Text of the search box, reaches `filters.global` after the delay. Follows every change of the applied filter.
-   * Clearing has to set it as well: text still waiting for the delay leaves the applied filter unchanged, so nothing would reset it.
-   */
+  /** Clearing has to set it as well: text still waiting for the delay leaves the applied filter unchanged, so the link would not reset it. */
   public readonly globalText = linkedSignal<string>(() => this.appliedGlobal());
   public readonly isFiltered = computed<boolean>(() => Object.keys(this.compact()).length > 0);
 
@@ -36,7 +32,7 @@ export class TableFilterState<T extends object> {
     this._config = config;
   }
 
-  /** Sets, or with an empty value clears, the filter of one field. The match mode falls back to the active one, then to the column's. */
+  /** An empty value clears the filter. The match mode falls back to the active one, then to the column's. */
   public set(field: string, value: unknown, matchMode?: TableFilterMatchMode, immediate = false): void {
     const { filters, columns } = this._config;
     const mode = matchMode ?? filters()[field]?.matchMode ?? columnMatchMode(columns().find((column) => column.field === field));
@@ -64,13 +60,12 @@ export class TableFilterState<T extends object> {
     this.set(TABLE_GLOBAL_FILTER_KEY, value, matchMode, immediate);
   }
 
-  /** Drops every filter, pending ones included, and reports the change. */
   public clear(): void {
     this.reset();
     this._config.onChange();
   }
 
-  /** Drops every filter, pending ones included, without reporting it. */
+  /** Like `clear()` without `onChange`, for callers that report the change themselves. */
   public reset(): void {
     this.dispose();
     this.globalText.set("");
@@ -81,12 +76,10 @@ export class TableFilterState<T extends object> {
     return filterRows(rows, this._config.filters(), this._config.globalFields(), this._config.columns());
   }
 
-  /** The filters without the entries whose value is empty. */
   public compact(): TableFilters {
     return compactFilters(this._config.filters());
   }
 
-  /** The applied global filter for a lazy load event: `null` when blank. */
   public globalValue(): string | null {
     const global = this.appliedGlobal();
 
@@ -103,7 +96,6 @@ export class TableFilterState<T extends object> {
     return type === "numeric" ? "number" : type === "date" ? "date" : "text";
   }
 
-  /** Text shown in the filter control of a column: dates as `yyyy-mm-dd`, nothing for an empty filter. */
   public inputValue(column: TableColumn<T>): string {
     const value = this._config.filters()[column.field]?.value;
 
@@ -116,7 +108,7 @@ export class TableFilterState<T extends object> {
     return String(value);
   }
 
-  /** Takes the text of a filter control, converts it to the column's type and sets the filter. Boolean filters apply at once. */
+  /** Boolean filters come from a select, so they skip the typing delay. */
   public fromInput(column: TableColumn<T>, target: HTMLInputElement | HTMLSelectElement): void {
     const config = this.config(column);
     let value: unknown = target.value;
@@ -138,7 +130,7 @@ export class TableFilterState<T extends object> {
       this._config.filters.set(this.revive(state.filters));
   }
 
-  /** Dates are serialized as ISO strings; restores them for date columns. */
+  /** Saved state holds dates as ISO strings. */
   public revive(filters: TableFilters): TableFilters {
     const result: TableFilters = {};
 
@@ -152,7 +144,6 @@ export class TableFilterState<T extends object> {
     return result;
   }
 
-  /** Cancels the filters still waiting for the delay. */
   public dispose(): void {
     this._timers.forEach((timer) => clearTimeout(timer));
     this._timers.clear();

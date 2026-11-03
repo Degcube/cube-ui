@@ -80,7 +80,7 @@ export function setFieldValue<T extends object>(row: T, field: string, value: un
   current[parts[parts.length - 1]] = value;
 }
 
-/** Row identity used by selection and expansion. Falls back to the row object itself when no key is configured. */
+/** Falls back to the row object itself when no key is configured. */
 export function getRowKey<T extends object>(row: T, dataKey: TableDataKey<T> | null): string | number | T {
   if (dataKey === null)
     return row;
@@ -93,7 +93,6 @@ export function getRowKey<T extends object>(row: T, dataKey: TableDataKey<T> | n
   return typeof value === "number" ? value : String(value);
 }
 
-/** Default text of a raw cell value: dates as `toLocaleDateString()`, null/undefined empty. */
 export function formatCellValue(value: unknown): string {
   if (value === null || value === undefined)
     return "";
@@ -393,21 +392,4 @@ export function toCSV<T extends object>(rows: readonly T[], columns: readonly Ta
   );
 
   return [header, ...body].join("\r\n");
-}
-
-/** Offers `csv` as a file download named `<filename>.csv`, with a UTF-8 BOM so spreadsheet apps read the encoding. Does nothing without a document or object URLs. */
-export function downloadCsv(csv: string, filename: string): void {
-  if (typeof document === "undefined" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function")
-    return;
-
-  const blob = new Blob(["﻿", csv], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-
-  link.href = URL.createObjectURL(blob);
-  link.download = `${filename}.csv`;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(link.href);
 }
