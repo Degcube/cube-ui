@@ -238,17 +238,19 @@
               </button>
             </td>
           }
-          @for (column of layout.visible(); track column.field) {
+          @let editingField = cellEdit.editingField(row);
+          @for (view of columnViews(); track view.column.field) {
+            @let column = view.column;
             <td
               class="cube-table__td"
               [attr.role]="cellRole()"
-              [attr.tabindex]="isEditable(column) ? -1 : null"
+              [attr.tabindex]="view.editable ? -1 : null"
               [class.cube-table__td--frozen-left]="column.frozen === 'left'"
               [class.cube-table__td--frozen-right]="column.frozen === 'right'"
               [class.cube-table__td--align-center]="column.align === 'center'"
               [class.cube-table__td--align-right]="column.align === 'right'"
-              [class.cube-table__td--editable]="isEditable(column)"
-              [class.cube-table__td--editing]="cellEdit.isEditing(row, column)"
+              [class.cube-table__td--editable]="view.editable"
+              [class.cube-table__td--editing]="editingField === column.field"
               [style]="layout.styles().get(column)"
               (click)="onCellClick(row, i, column, $event)"
               (keydown)="onCellKeydown(row, i, column, $event)"
@@ -257,11 +259,11 @@
                 <span class="cube-table__td-label">{{ column.header }}</span>
               }
               <span class="cube-table__td-content">
-                @if (cellEdit.isEditing(row, column) && editorTemplate(column); as editor) {
+                @if (editingField === column.field && view.editorTemplate; as editor) {
                   <span class="cube-table__editor">
                     <ng-container [ngTemplateOutlet]="editor" [ngTemplateOutletContext]="editorContext(row, i, column)" />
                   </span>
-                } @else if (cellTemplate(column); as template) {
+                } @else if (view.cellTemplate; as template) {
                   <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="cellContext(row, i, column)" />
                 } @else {
                   {{ cellText(row, column) }}

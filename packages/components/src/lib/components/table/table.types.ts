@@ -240,6 +240,13 @@ export interface TableEmptyContext {
   columnCount: number;
 }
 
+export interface TableColumnView<T> {
+  column: TableColumn<T>;
+  editable: boolean;
+  cellTemplate: TemplateRef<TableCellContext<T>> | undefined;
+  editorTemplate: TemplateRef<TableEditorContext<T>> | undefined;
+}
+
 export interface EditingCell {
   key: string;
   field: string;

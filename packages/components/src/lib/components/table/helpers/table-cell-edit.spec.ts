@@ -96,6 +96,20 @@ describe("TableCellEditState", () => {
     });
   });
 
+  describe("editingField()", () => {
+    it("editor open in the row: returns its field", () => {
+      state.begin(row, 0, nameColumn);
+
+      expect(state.editingField(row)).toBe("name");
+    });
+
+    it("editor open in another row: returns null", () => {
+      state.begin(row, 0, nameColumn);
+
+      expect(state.editingField(other)).toBeNull();
+    });
+  });
+
   describe("discard()", () => {
     it("open editor: closes it and keeps the row as it is", () => {
       state.begin(row, 0, nameColumn);

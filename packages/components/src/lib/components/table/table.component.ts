@@ -59,6 +59,7 @@ import {
   TableColumn,
   TableColumnReorderEvent,
   TableColumnResizeEvent,
+  TableColumnView,
   TableDataKey,
   TableEditMode,
   TableEditorContext,
@@ -418,6 +419,19 @@ export class TableComponent<T extends object> implements OnInit {
   );
   protected readonly editorTemplates = computed<Map<string, TemplateRef<TableEditorContext<T>>>>(
     () => new Map(this._editorTemplateDirectives().map((directive) => [directive.field(), directive.template])),
+  );
+  /** Resolved once per column instead of once per cell. */
+  protected readonly columnViews = computed<TableColumnView<T>[]>(() =>
+    this.layout.visible().map((column) => {
+      const editorTemplate = this.editorTemplate(column);
+
+      return {
+        column,
+        editable: this.editMode() === "cell" && column.editable !== false && editorTemplate !== undefined,
+        cellTemplate: this.cellTemplate(column),
+        editorTemplate,
+      };
+    }),
   );
   protected readonly expansionTemplate = computed<TemplateRef<TableRowContext<T>> | undefined>(() => this._expansionTemplateDirective()?.template);
   protected readonly rowTogglerTemplate = computed<TemplateRef<TableRowContext<T>> | undefined>(() => this._rowTogglerTemplateDirective()?.template);

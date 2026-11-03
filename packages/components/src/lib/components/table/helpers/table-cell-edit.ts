@@ -29,6 +29,13 @@ export class TableCellEditState<T extends object> {
     return editing !== null && editing.field === column.field && editing.key === this._config.key(row);
   }
 
+  /** Lets a row look up its key once for all of its cells. */
+  public editingField(row: T): string | null {
+    const editing = this.editing();
+
+    return editing !== null && editing.key === this._config.key(row) ? editing.field : null;
+  }
+
   /** An edit still open is dropped without an event, so complete it first if it should be reported. */
   public begin(row: T, rowIndex: number, column: TableColumn<T>): TableCellEditEvent<T> {
     const field = column.field;
