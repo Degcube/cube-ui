@@ -52,10 +52,10 @@
               <cube-checkbox
                 class="cube-table__checkbox cube-table__header-checkbox"
                 ariaLabel="Select all rows"
-                [disabled]="selectAllCandidates().length === 0"
-                [indeterminate]="someSelected() && !allSelected()"
-                [checked]="allSelected()"
-                (change)="onHeaderCheckboxChange(!allSelected())" />
+                [disabled]="rowSelection.candidates().length === 0"
+                [indeterminate]="rowSelection.someSelected() && !rowSelection.allSelected()"
+                [checked]="rowSelection.allSelected()"
+                (change)="onHeaderCheckboxChange(!rowSelection.allSelected())" />
             </th>
           }
           @if (hasTogglerColumn()) {
@@ -184,7 +184,7 @@
           [class.cube-table__tr--stripe]="striped() && !even"
           [class.cube-table__tr--selected]="selectionMode() !== null && isSelected(row)"
           [class.cube-table__tr--expanded]="isRowExpanded(row)"
-          [class.cube-table__tr--unselectable]="selectionMode() !== null && !isRowSelectable(row)"
+          [class.cube-table__tr--unselectable]="selectionMode() !== null && !rowSelection.isSelectable(row)"
           [style]="rowStyles(row, i)"
           [attr.tabindex]="selectionMode() !== null ? 0 : null"
           [attr.aria-selected]="selectionMode() !== null ? isSelected(row) : null"
@@ -197,7 +197,7 @@
               <cube-checkbox
                 class="cube-table__checkbox cube-table__row-checkbox"
                 [ariaLabel]="'Select row ' + (rowIndexOf(i) + 1)"
-                [disabled]="!isRowSelectable(row)"
+                [disabled]="!rowSelection.isSelectable(row)"
                 [checked]="isSelected(row)"
                 (change)="onRowCheckboxChange(row, i, !isSelected(row))" />
             </td>
