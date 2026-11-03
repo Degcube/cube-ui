@@ -78,6 +78,20 @@ describe("TableStateStore", () => {
       expect(warn).toHaveBeenCalledWith("Saved state ignored", { stateKey: "champions" });
     });
 
+    it("entry that is no object: logs it and returns null", () => {
+      sessionStorage.setItem("champions", "[1, 2]");
+
+      expect(store.load()).toBeNull();
+      expect(warn).toHaveBeenCalledWith("Saved state ignored", { stateKey: "champions" });
+    });
+
+    it("entry with parts of the wrong shape: returns only the valid parts", () => {
+      sessionStorage.setItem("champions", JSON.stringify({ first: -1, rows: 5, sortOrder: 2, multiSortMeta: "name", columnOrder: ["name", 3] }));
+
+      expect(store.load()).toEqual({ rows: 5, columnOrder: ["name"] });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it("storage access that throws: returns null", () => {
       jest.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
         throw new Error("Blocked");

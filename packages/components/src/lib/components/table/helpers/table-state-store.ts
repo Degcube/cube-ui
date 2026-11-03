@@ -1,4 +1,5 @@
 import { ILogger } from "../../../interfaces/logging";
+import { sanitizeTableState } from "../table.helpers";
 import { TableState, TableStateStorage } from "../table.types";
 
 export interface TableStateStoreOptions {
@@ -22,15 +23,21 @@ export class TableStateStore<T extends object> {
     if (!storage || key === null)
       return null;
 
-    try {
-      const raw = storage.getItem(key);
+    let raw: string | null;
+    let state: TableState<T> | null;
 
-      return raw === null ? null : (JSON.parse(raw) as TableState<T>);
+    try {
+      raw = storage.getItem(key);
+      state = raw === null ? null : sanitizeTableState<T>(JSON.parse(raw));
     } catch {
+      raw = "";
+      state = null;
+    }
+
+    if (raw !== null && state === null)
       this._config.logger.warn("Saved state ignored", { stateKey: key });
 
-      return null;
-    }
+    return state;
   }
 
   /** Returns whether the state reached the storage. */

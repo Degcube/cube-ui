@@ -7,7 +7,10 @@ import {
   TableFilterMatchMode,
   TableFilterType,
   TableFilters,
+  TableSelection,
   TableSortMeta,
+  TableSortOrder,
+  TableState,
 } from "./table.types";
 
 export const DEFAULT_FILTER_MATCH_MODES: Readonly<Record<TableFilterType, TableFilterMatchMode>> = {
@@ -20,6 +23,21 @@ export const DEFAULT_FILTER_MATCH_MODES: Readonly<Record<TableFilterType, TableF
 const TEXT_MATCH_MODES: ReadonlySet<TableFilterMatchMode> = new Set<TableFilterMatchMode>(["contains", "startsWith", "endsWith"]);
 /** Shared because `localeCompare` with options builds a collator per call, which dominates sorting long string columns. */
 const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+const FILTER_MATCH_MODES: ReadonlySet<unknown> = new Set<TableFilterMatchMode>([
+  "contains",
+  "startsWith",
+  "endsWith",
+  "equals",
+  "notEquals",
+  "lt",
+  "lte",
+  "gt",
+  "gte",
+  "in",
+  "dateIs",
+  "dateBefore",
+  "dateAfter",
+]);
 const FORMULA_START = /^[=+\-@\t\r]/;
 const PLAIN_NUMBER = /^[+-]?\d+([.,]\d+)*%?$/;
 
@@ -402,4 +420,78 @@ export function toCSV<T extends object>(rows: readonly T[], columns: readonly Ta
   );
 
   return [header, ...body].join("\r\n");
+}
+
+/**
+ * Keeps the parts of saved state that have the expected shape and drops the rest, so an entry written by an older version or edited by hand
+ * cannot break sorting or filtering. `null` for anything that is no object.
+ */
+export function sanitizeTableState<T extends object>(raw: unknown): TableState<T> | null {
+  if (!isRecord(raw))
+    return null;
+
+  const state: TableState<T> = {};
+  const { first, rows, sortField, sortOrder, multiSortMeta, filters, columnWidths, columnOrder, selection, expandedRowKeys } = raw;
+
+  if (isCount(first))
+    state.first = first;
+
+  if (isCount(rows) && rows > 0)
+    state.rows = rows;
+
+  if (sortField === null || typeof sortField === "string")
+    state.sortField = sortField;
+
+  if (isSortOrder(sortOrder))
+    state.sortOrder = sortOrder;
+
+  if (Array.isArray(multiSortMeta))
+    state.multiSortMeta = multiSortMeta.filter(
+      (meta): meta is TableSortMeta => isRecord(meta) && typeof meta["field"] === "string" && isSortOrder(meta["order"]),
+    );
+
+  if (isRecord(filters))
+    state.filters = Object.fromEntries(Object.entries(filters).filter((entry): entry is [string, TableFilters[string]] => isFilterMeta(entry[1])));
+
+  if (isRecord(columnWidths))
+    state.columnWidths = Object.fromEntries(Object.entries(columnWidths).filter((entry): entry is [string, number] => isWidth(entry[1])));
+
+  if (Array.isArray(columnOrder))
+    state.columnOrder = columnOrder.filter((field): field is string => typeof field === "string");
+
+  if (isSelection<T>(selection))
+    state.selection = selection;
+
+  if (isRecord(expandedRowKeys))
+    state.expandedRowKeys = Object.fromEntries(Object.entries(expandedRowKeys).filter((entry): entry is [string, boolean] => entry[1] === true));
+
+  return state;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isWidth(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function isSortOrder(value: unknown): value is TableSortOrder {
+  return value === 1 || value === -1 || value === 0;
+}
+
+function isFilterMeta(value: unknown): value is TableFilters[string] {
+  return isRecord(value) && "value" in value && FILTER_MATCH_MODES.has(value["matchMode"]);
+}
+
+function isRow<T extends object>(value: unknown): value is T {
+  return isRecord(value);
+}
+
+function isSelection<T extends object>(value: unknown): value is TableSelection<T> {
+  return value === null || isRow<T>(value) || (Array.isArray(value) && value.every((row) => isRow<T>(row)));
 }

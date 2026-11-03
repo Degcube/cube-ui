@@ -14,6 +14,7 @@ import {
   setFieldValue,
   sortRows,
   toCSV,
+  sanitizeTableState,
   toSafeId,
 } from "./table.helpers";
 
@@ -489,5 +490,56 @@ describe("toCSV()", () => {
       `Ahri;52.1%;${csvCell(rows[0].released.toLocaleDateString(), ";")};10`,
       `Zed;49.5%;${csvCell(rows[1].released.toLocaleDateString(), ";")};30`,
     ]);
+  });
+});
+
+describe("sanitizeTableState()", () => {
+  it("valid state: keeps every part", () => {
+    const state = {
+      first: 10,
+      rows: 5,
+      sortField: "name",
+      sortOrder: -1,
+      multiSortMeta: [{ field: "name", order: 1 }],
+      filters: { name: { value: "a", matchMode: "contains" } },
+      columnWidths: { name: 120 },
+      columnOrder: ["name", "score"],
+      selection: [{ id: 1 }],
+      expandedRowKeys: { "1": true },
+    };
+
+    expect(sanitizeTableState(state)).toEqual(state);
+  });
+
+  it("no object: returns null", () => {
+    expect(sanitizeTableState(null)).toBeNull();
+    expect(sanitizeTableState([1])).toBeNull();
+    expect(sanitizeTableState("state")).toBeNull();
+  });
+
+  it("parts of the wrong shape: drops them", () => {
+    const state = sanitizeTableState({
+      first: 1.5,
+      rows: 0,
+      sortField: 3,
+      sortOrder: 2,
+      multiSortMeta: [{ field: "name", order: 1 }, { field: 1, order: 1 }, "score"],
+      filters: { name: { value: "a", matchMode: "fuzzy" }, role: { value: "Mid", matchMode: "equals" }, score: 3 },
+      columnWidths: { name: -4, score: 80, role: "wide" },
+      columnOrder: "name",
+      selection: [{ id: 1 }, 2],
+      expandedRowKeys: { "1": true, "2": "yes" },
+    });
+
+    expect(state).toEqual({
+      multiSortMeta: [{ field: "name", order: 1 }],
+      filters: { role: { value: "Mid", matchMode: "equals" } },
+      columnWidths: { score: 80 },
+      expandedRowKeys: { "1": true },
+    });
+  });
+
+  it("null sort field and null selection: keeps them", () => {
+    expect(sanitizeTableState({ sortField: null, selection: null })).toEqual({ sortField: null, selection: null });
   });
 });

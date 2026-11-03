@@ -1691,6 +1691,15 @@ describe("TableComponent", () => {
       expect(query(".expansion")!.textContent).toBe("Games of Ornn: 300");
     });
 
+    it("table created with a saved single row in multiple mode: leaves the selection empty", async () => {
+      sessionStorage.setItem("champions-selection", JSON.stringify({ selection: { id: 2 } }));
+
+      await createSelectableTable();
+
+      expect(host.selection()).toBeNull();
+      expect(queryAll(".cube-table__tr--selected")).toHaveLength(0);
+    });
+
     it("no dataKey: leaves selection and expansion out", async () => {
       await createSelectableTable();
 

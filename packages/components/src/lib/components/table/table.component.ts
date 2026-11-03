@@ -881,7 +881,7 @@ export class TableComponent<T extends object> implements OnInit {
     this.layout.restore(state);
 
     if (this.dataKey() !== null) {
-      if (state.selection !== undefined)
+      if (state.selection !== undefined && Array.isArray(state.selection) === (this.selectionMode() === "multiple"))
         this.selection.set(state.selection);
 
       if (state.expandedRowKeys)
