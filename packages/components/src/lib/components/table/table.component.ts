@@ -45,7 +45,8 @@ import { TableFilterState } from "./table-filter";
 import { TableRowIdentity } from "./table-row-identity";
 import { TableSelectionChange, TableSelectionState } from "./table-selection";
 import { TableSortState } from "./table-sort";
-import { cellText, getFieldValue, toCSV } from "./table.helpers";
+import { TableStateStore } from "./table-state-store";
+import { cellText, downloadCsv, getFieldValue, toCSV } from "./table.helpers";
 import {
   TableCellContext,
   TableCellEditEvent,
@@ -402,6 +403,7 @@ export class TableComponent<T extends object> implements OnInit {
   private readonly _footerTemplateDirective = contentChild<TableFooterTemplateDirective<T>>(TableFooterTemplateDirective);
   private readonly _rowElements = viewChildren<ElementRef<HTMLTableRowElement>>("rowEl");
   private readonly _headerCells = viewChildren<ElementRef<HTMLTableCellElement>>("headerCell");
+  private readonly _store = new TableStateStore<T>({ key: this.stateKey, storage: this.stateStorage, logger: this._logger });
 
   constructor() {
     // Responsive "stack" layout: media queries cannot read the breakpoint input, so a MediaQueryList toggles the host
@@ -465,10 +467,7 @@ export class TableComponent<T extends object> implements OnInit {
 
   /** Persists the current state under `stateKey` and emits `stateSave` if that worked. */
   public saveState(): void {
-    const storage = this._storage();
-    const key = this.stateKey();
-
-    if (!storage || key === null)
+    if (this.stateKey() === null)
       return;
 
     const state: TableState<T> = {
@@ -484,16 +483,8 @@ export class TableComponent<T extends object> implements OnInit {
       state.expandedRowKeys = this.expandedRowKeys();
     }
 
-    try {
-      storage.setItem(key, JSON.stringify(state));
-    } catch {
-      // Storage full or blocked: the table keeps working without persistence.
-      this._logger.warn("State not saved", { stateKey: key });
-
-      return;
-    }
-
-    this.stateSave.emit(state);
+    if (this._store.save(state))
+      this.stateSave.emit(state);
   }
 
   /** Sets the global filter (`filters.global`, applied after `filterDelay`, immediately when `immediate` is true). */
@@ -541,10 +532,7 @@ export class TableComponent<T extends object> implements OnInit {
 
   /** Removes the persisted state under `stateKey` and leaves the table as it is. */
   public clearState(): void {
-    const key = this.stateKey();
-
-    if (key !== null)
-      this._storage()?.removeItem(key);
+    this._store.clear();
   }
 
   /** Expands or collapses a row and emits `rowExpand` / `rowCollapse`. */
@@ -561,18 +549,7 @@ export class TableComponent<T extends object> implements OnInit {
     const rows = options.selectionOnly ? this.rowSelection.asArray() : this.processedRows();
     const csv = toCSV(rows, this.layout.visible(), delimiter);
 
-    if (typeof document !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-      const blob = new Blob(["﻿", csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-
-      link.href = URL.createObjectURL(blob);
-      link.download = `${options.filename ?? "export"}.csv`;
-      link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-    }
+    downloadCsv(csv, options.filename ?? "export");
 
     return csv;
   }
@@ -891,34 +868,8 @@ export class TableComponent<T extends object> implements OnInit {
       target.emit(event);
   }
 
-  private _storage(): Storage | null {
-    if (typeof window === "undefined")
-      return null;
-
-    try {
-      return this.stateStorage() === "local" ? window.localStorage : window.sessionStorage;
-    } catch {
-      return null;
-    }
-  }
-
   private _restoreState(): void {
-    const storage = this._storage();
-    const key = this.stateKey();
-
-    if (!storage || key === null)
-      return;
-
-    let state: TableState<T> | null = null;
-
-    try {
-      const raw = storage.getItem(key);
-
-      state = raw === null ? null : (JSON.parse(raw) as TableState<T>);
-    } catch {
-      this._logger.warn("Saved state ignored", { stateKey: key });
-      state = null;
-    }
+    const state = this._store.load();
 
     if (state === null)
       return;
