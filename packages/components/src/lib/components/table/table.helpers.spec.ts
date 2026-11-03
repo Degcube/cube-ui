@@ -1,6 +1,7 @@
 import { TableColumn } from "./table.types";
 import {
   cellText,
+  columnCells,
   columnMatchMode,
   compactFilters,
   compareValues,
@@ -547,5 +548,34 @@ describe("sanitizeTableState()", () => {
 
   it("null sort field and null selection: keeps them", () => {
     expect(sanitizeTableState({ sortField: null, selection: null })).toEqual({ sortField: null, selection: null });
+  });
+});
+
+describe("columnCells()", () => {
+  const table = (): HTMLTableElement => {
+    const element = document.createElement("table");
+
+    element.innerHTML = `
+      <thead><tr><th>Select</th><th id="name">Name</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td>x</td><td id="ahri">Ahri</td><td>Mid</td></tr>
+        <tr><td colspan="3">Expansion</td></tr>
+        <tr><td colspan="2">Total</td><td>Sum</td></tr>
+        <tr><td>x</td><td id="zed">Zed</td><td>Mid</td></tr>
+      </tbody>`;
+
+    return element;
+  };
+
+  it("header cell: returns the cells at its position in every row, skipping cells that span columns", () => {
+    const element = table();
+
+    expect(columnCells(element.querySelector<HTMLElement>("#name")!).map((cell) => cell.id || cell.textContent)).toEqual(["name", "ahri", "zed"]);
+  });
+
+  it("cell outside a table: returns the cell alone", () => {
+    const cell = document.createElement("div");
+
+    expect(columnCells(cell)).toEqual([cell]);
   });
 });

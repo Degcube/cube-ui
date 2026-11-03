@@ -15,10 +15,11 @@ const scoreColumn: TableColumn<Row> = { field: "score", header: "Score", frozen:
 const noteColumn: TableColumn<Row> = { field: "note", header: "Note", hidden: true };
 const all = [idColumn, nameColumn, scoreColumn, noteColumn];
 
-const cell = (offsetWidth: number): HTMLElement => {
+/** A header cell squeezed to 0px reports `contentWidth`, as the automatic table layout keeps a column as wide as its content. */
+const cell = (offsetWidth: number, contentWidth = 0): HTMLElement => {
   const element = document.createElement("th");
 
-  Object.defineProperty(element, "offsetWidth", { value: offsetWidth });
+  Object.defineProperty(element, "offsetWidth", { get: (): number => (element.style.width === "0px" ? contentWidth : offsetWidth) });
 
   return element;
 };
@@ -63,7 +64,7 @@ describe("TableColumnLayout", () => {
     it("resized column: pins width, min and max to the resized width", () => {
       layout.widths.set({ name: 120 });
 
-      expect(layout.styles().get(nameColumn)).toEqual({ width: "120px", "min-width": "120px", "max-width": "120px", "text-align": "right" });
+      expect(layout.styles().get(nameColumn)).toEqual({ width: "120px", "min-width": "120px", "text-align": "right" });
     });
 
     it("nothing changed: returns the same map", () => {
@@ -90,6 +91,39 @@ describe("TableColumnLayout", () => {
       layout.moveResize(-100);
 
       expect(layout.widths()).toEqual({ name: 80 });
+    });
+
+    it("content wider than the minimum: stops at the content width and leaves the cell style as it was", () => {
+      const header = cell(100, 95);
+
+      header.style.width = "100px";
+      layout.startResize(nameColumn, header, 10);
+
+      layout.moveResize(-100);
+
+      expect(layout.widths()).toEqual({ name: 95 });
+      expect(header.style.cssText).toBe("width: 100px;");
+    });
+
+    it("column cells holding a grown width: stops at their content, not at that width, and restores their styles", () => {
+      const table = document.createElement("table");
+
+      table.innerHTML = `
+        <thead><tr><th style="width: 150px; min-width: 150px"></th></tr></thead>
+        <tbody><tr><td style="width: 150px; min-width: 150px"></td></tr><tr><td colspan="2"></td></tr></tbody>`;
+
+      const header = table.querySelector("th")!;
+      const body = table.querySelector("td")!;
+      const squeezed = (element: HTMLElement): boolean => element.style.width === "0px" && element.style.minWidth === "0px";
+
+      Object.defineProperty(header, "offsetWidth", { get: (): number => (squeezed(header) && squeezed(body) ? 70 : 150) });
+      layout.widths.set({ score: 150 });
+      layout.startResize(scoreColumn, header, 0);
+
+      layout.moveResize(-500);
+
+      expect(layout.widths()).toEqual({ score: 70 });
+      expect(body.style.cssText).toBe("width: 150px; min-width: 150px;");
     });
 
     it("column without a minimum: stops at 40px", () => {
@@ -125,6 +159,16 @@ describe("TableColumnLayout", () => {
   });
 
   describe("resizeByKey()", () => {
+    it("chosen width below what the content needs now: counts from the content width", () => {
+      layout.widths.set({ score: 50 });
+
+      expect(layout.resizeByKey(scoreColumn, cell(70, 70), "ArrowRight", false)).toEqual({ column: scoreColumn, width: 80, delta: 10 });
+    });
+
+    it("content wider than the minimum: stops at the content width", () => {
+      expect(layout.resizeByKey(scoreColumn, cell(100, 70), "ArrowLeft", true)).toEqual({ column: scoreColumn, width: 70, delta: -30 });
+    });
+
     it("arrow keys: 10px per press, 50px with Shift, counted from the rendered width", () => {
       expect(layout.resizeByKey(nameColumn, cell(100), "ArrowRight", false)).toEqual({ column: nameColumn, width: 110, delta: 10 });
       expect(layout.resizeByKey(nameColumn, cell(100), "ArrowLeft", true)).toEqual({ column: nameColumn, width: 80, delta: -30 });
@@ -204,6 +248,14 @@ describe("TableColumnLayout", () => {
     it("never measured: returns null", () => {
       expect(layout.currentWidth(nameColumn)).toBeNull();
     });
+
+    it("chosen width below what the content needs now: returns the content width", () => {
+      layout.widths.set({ name: 50 });
+
+      layout.measure([cell(60), cell(90, 90), cell(120)], [idColumn, nameColumn, scoreColumn], true);
+
+      expect(layout.currentWidth(nameColumn)).toBe(90);
+    });
   });
 
   describe("measure()", () => {
@@ -213,6 +265,14 @@ describe("TableColumnLayout", () => {
       expect(layout.headerWidths()).toEqual({ id: 60, name: 100 });
       expect(layout.minWidths()).toEqual({ id: 40, name: 80, score: 40 });
       expect(layout.tableWidth()).toBe(190);
+    });
+
+    it("chosen width below what the content needs now: keeps the chosen width", () => {
+      layout.widths.set({ name: 50, score: 120 });
+
+      layout.measure([cell(60), cell(90, 90), cell(120)], [idColumn, nameColumn, scoreColumn], true);
+
+      expect(layout.widths()).toEqual({ name: 50, score: 120 });
     });
 
     it("not resizable: leaves the handle values alone", () => {
@@ -273,6 +333,43 @@ describe("TableColumnLayout", () => {
 
       expect(emptied).toEqual({});
       expect(layout.frozenOffsets()).toBe(emptied);
+    });
+  });
+
+  describe("freeze()", () => {
+    it("stretched table: sets every visible column to its rendered width and sizes the table", () => {
+      layout.freeze([cell(30), cell(60), cell(356), cell(120)], [idColumn, nameColumn, scoreColumn]);
+
+      expect(layout.widths()).toEqual({ id: 60, name: 356, score: 120 });
+      expect(layout.sized()).toBe(true);
+    });
+
+    it("sized table: keeps the stored widths, which may be ahead of the render, and adds the missing ones", () => {
+      layout.widths.set({ name: 110 });
+
+      layout.freeze([cell(60), cell(100), cell(120)], [idColumn, nameColumn, scoreColumn]);
+
+      expect(layout.widths()).toEqual({ id: 60, name: 110, score: 120 });
+    });
+
+    it("cell without a rendered width: leaves its column alone", () => {
+      layout.freeze([cell(0), cell(100), cell(50)], [idColumn, nameColumn, scoreColumn]);
+
+      expect(layout.widths()).toEqual({ name: 100, score: 50 });
+    });
+  });
+
+  describe("sized()", () => {
+    it("by default: is false", () => {
+      expect(layout.sized()).toBe(false);
+    });
+
+    it("after reset(): is false again", () => {
+      layout.widths.set({ name: 120 });
+
+      layout.reset();
+
+      expect(layout.sized()).toBe(false);
     });
   });
 

@@ -39,6 +39,7 @@
 <div class="cube-table__wrapper" [style.max-height]="scrollHeight() === 'flex' ? null : scrollHeight()">
   <table
     class="cube-table__table"
+    [class.cube-table__table--sized]="layout.sized()"
     [attr.role]="isGrid() ? 'grid' : 'table'"
     [attr.aria-multiselectable]="selectionMode() === 'multiple' ? true : null"
     [attr.aria-label]="ariaLabel() || null"

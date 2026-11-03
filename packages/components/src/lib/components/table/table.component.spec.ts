@@ -1348,6 +1348,12 @@ describe("TableComponent", () => {
     });
 
     const resizer = (index: number): HTMLElement => headers()[index].querySelector<HTMLElement>(".cube-table__resizer")!;
+    /** Squeezed to 0px a cell reports 0, so its content sets no lower limit. */
+    const mockCellWidth = (width: number): void => {
+      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement): number {
+        return this.style.width === "0px" ? 0 : width;
+      });
+    };
     const press = (index: number, clientX: number, button = 0): MouseEvent => {
       const event = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, clientX, button });
 
@@ -1366,6 +1372,16 @@ describe("TableComponent", () => {
       element.dispatchEvent(new Event("lostpointercapture"));
     };
 
+    it("press on a handle: gives every column its rendered width and stops stretching the table", async () => {
+      mockCellWidth(100);
+
+      press(1, 200);
+      await fixture.whenStable();
+
+      expect(query("table")!.classList).toContain("cube-table__table--sized");
+      expect(headers().map((header) => header.style.width)).toEqual(["100px", "100px", "100px", "100px", "100px"]);
+    });
+
     it("by default: exposes the resizer as a separator without a width jsdom cannot measure", () => {
       expect(resizer(0).getAttribute("role")).toBe("separator");
       expect(resizer(0).getAttribute("tabindex")).toBe("0");
@@ -1374,7 +1390,7 @@ describe("TableComponent", () => {
     });
 
     it("measured header cells: announces the width, the minimum and the table width", async () => {
-      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+      mockCellWidth(100);
       host.resizable.set(false);
       await fixture.whenStable();
       host.resizable.set(true);
@@ -1386,7 +1402,7 @@ describe("TableComponent", () => {
     });
 
     it("arrow keys: resize by 10px, with Shift by 50px, never below minWidth", async () => {
-      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+      mockCellWidth(100);
 
       keydown(resizer(0), "ArrowRight");
       await fixture.whenStable();
@@ -1445,7 +1461,16 @@ describe("TableComponent", () => {
       ]);
 
       await fixture.whenStable();
-      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+      // A browser renders a column at least as wide as its minWidth, and a squeezed cell reports only its content.
+      const rendered = new Map<HTMLElement, number>([
+        [headers()[0], 125],
+        [headers()[1], 165],
+      ]);
+
+      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement): number {
+        return this.style.width === "0px" ? 0 : (rendered.get(this) ?? 100);
+      });
+
       jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 160 } as DOMRect);
 
       keydown(resizer(0), "ArrowLeft");
@@ -1956,6 +1981,21 @@ describe("TableComponent", () => {
       await fixture.whenStable();
       sortEventsBefore = host.sortEvents.length;
       table = fixture.debugElement.children[0].componentInstance as TableComponent<Champion>;
+    });
+
+    it("resized columns: stretches the table again", async () => {
+      host.resizable.set(true);
+      await fixture.whenStable();
+      jest.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+      keydown(query<HTMLElement>(".cube-table__resizer")!, "ArrowRight");
+      await fixture.whenStable();
+      expect(query("table")!.classList).toContain("cube-table__table--sized");
+
+      table.reset();
+      await fixture.whenStable();
+
+      expect(query("table")!.classList).not.toContain("cube-table__table--sized");
+      expect(query<HTMLElement>(".cube-table__resizer")!.closest("th")!.style.width).toBe("");
     });
 
     it("open cell edit: completes it", async () => {

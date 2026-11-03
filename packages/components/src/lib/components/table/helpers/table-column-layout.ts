@@ -1,5 +1,5 @@
 import { WritableSignal, computed, signal, untracked } from "@angular/core";
-import { resolveCssLength } from "../table.helpers";
+import { columnCells, resolveCssLength } from "../table.helpers";
 import { ResizeSession, TableColumn, TableColumnReorderEvent, TableColumnResizeEvent, TableState } from "../table.types";
 
 const FALLBACK_MIN_WIDTH = 40;
@@ -13,7 +13,10 @@ export interface TableColumnLayoutOptions<T extends object> {
 export type TableColumnLayoutSnapshot = Pick<TableState, "columnWidths" | "columnOrder">;
 
 export class TableColumnLayout<T extends object> {
-  /** A column without an entry keeps the `width` of its definition. */
+  /**
+   * The widths in px the user chose, per field. Content that needs more room shows wider without changing them, so the chosen width
+   * returns once the content is narrow again. A column without an entry keeps the `width` of its definition.
+   */
   public readonly widths = signal<Record<string, number>>({});
   public readonly frozenOffsets = signal<Record<string, number>>({});
   /** The toggler column sticks right of the checkbox column. */
@@ -44,6 +47,11 @@ export class TableColumnLayout<T extends object> {
   });
   public readonly visible = computed<TableColumn<T>[]>(() => this.ordered().filter((column) => !column.hidden));
   public readonly hasFrozen = computed<boolean>(() => this.visible().some((column) => column.frozen));
+  /**
+   * A stretched table hands space a column gives up back to every column, the resized one included, so resized tables are as wide as
+   * their columns instead.
+   */
+  public readonly sized = computed<boolean>(() => Object.keys(this.widths()).length > 0);
   /** One style object per visible column, shared by all its cells, so `[style]` skips them until a column, width or offset changes. */
   public readonly styles = computed<Map<TableColumn<T>, Record<string, string>>>(() => new Map(this.visible().map((column) => [column, this._style(column)])));
 
@@ -56,7 +64,9 @@ export class TableColumnLayout<T extends object> {
 
   /** `null` while the header has not been measured with a width yet. */
   public currentWidth(column: TableColumn<T>): number | null {
-    return this.widths()[column.field] ?? this.headerWidths()[column.field] ?? null;
+    const chosen = this.widths()[column.field];
+
+    return chosen === undefined ? (this.headerWidths()[column.field] ?? null) : Math.max(chosen, this.minWidths()[column.field] ?? 0);
   }
 
   /** A resize still running ends first, and its result is returned for the caller to report. */
@@ -95,8 +105,10 @@ export class TableColumnLayout<T extends object> {
 
   public resizeByKey(column: TableColumn<T>, cell: HTMLElement, key: "ArrowLeft" | "ArrowRight", shift: boolean): TableColumnResizeEvent<T> | null {
     const step = KEYBOARD_RESIZE_STEP * (shift ? 5 : 1) * (key === "ArrowLeft" ? -1 : 1);
-    const startWidth = this.widths()[column.field] ?? cell.offsetWidth;
-    const width = Math.max(this._minWidth(column, cell), startWidth + step);
+    const minWidth = this._minWidth(column, cell);
+    // The visible width, computed rather than read: presses can come faster than renders.
+    const startWidth = Math.max(this.widths()[column.field] ?? cell.offsetWidth, minWidth);
+    const width = Math.max(minWidth, startWidth + step);
 
     if (width === startWidth)
       return null;
@@ -196,6 +208,26 @@ export class TableColumnLayout<T extends object> {
     this.widths.set({});
   }
 
+  /**
+   * Gives every visible column its rendered width before a resize, so the table can stop stretching without any column moving. `cells`
+   * starts with the checkbox and toggler cells like in `measure()`. A sized table renders its stored widths, which are ahead of the
+   * rendered ones while key presses come faster than renders, so there only columns without a width get one.
+   */
+  public freeze(cells: readonly HTMLElement[], columns: readonly TableColumn<T>[]): void {
+    const dataCells = cells.slice(cells.length - columns.length);
+    const widths = { ...untracked(this.widths) };
+    const sized = untracked(this.sized);
+
+    columns.forEach((column, index) => {
+      const cell = dataCells[index];
+
+      if (cell !== undefined && cell.offsetWidth > 0 && (!sized || widths[column.field] === undefined))
+        widths[column.field] = cell.offsetWidth;
+    });
+
+    this._setIfChanged(this.widths, widths);
+  }
+
   public snapshot(): TableColumnLayoutSnapshot {
     return { columnWidths: this.widths(), columnOrder: this._order() ?? undefined };
   }
@@ -245,7 +277,6 @@ export class TableColumnLayout<T extends object> {
     if (width !== undefined) {
       style["width"] = `${width}px`;
       style["min-width"] = `${width}px`;
-      style["max-width"] = `${width}px`;
     } else {
       if (column.width)
         style["width"] = column.width;
@@ -266,6 +297,31 @@ export class TableColumnLayout<T extends object> {
   }
 
   private _minWidth(column: TableColumn<T>, cell: HTMLElement): number {
-    return resolveCssLength(column.minWidth, cell) ?? FALLBACK_MIN_WIDTH;
+    return Math.max(resolveCssLength(column.minWidth, cell) ?? FALLBACK_MIN_WIDTH, this._contentWidth(cell));
+  }
+
+  /**
+   * The automatic table layout never makes a column narrower than the widest unbreakable content of its cells, the full header label
+   * and icons included, so a smaller width would only be stored, not shown. Every cell of the column carries the width of the last
+   * resize, so all of them are squeezed for one synchronous read, which leaves only their content. The styles are back before anything
+   * paints. A `max-width` would let a cell undercut its content, so the squeeze lifts it.
+   */
+  private _contentWidth(header: HTMLElement): number {
+    const cells = columnCells(header);
+    const styles = cells.map((cell) => cell.style.cssText);
+
+    for (const cell of cells) {
+      cell.style.width = "0px";
+      cell.style.minWidth = "0px";
+      cell.style.maxWidth = "none";
+    }
+
+    const width = header.offsetWidth;
+
+    cells.forEach((cell, index) => {
+      cell.style.cssText = styles[index];
+    });
+
+    return width;
   }
 }

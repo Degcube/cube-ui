@@ -88,8 +88,11 @@
     table-layout: cube.token(table, layout, auto);
   }
 
+  &__table--sized {
+    width: auto;
+  }
+
   &--resizing &__table {
-    table-layout: fixed;
     user-select: none;
   }
 

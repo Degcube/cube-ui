@@ -258,7 +258,9 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly scrollHeight = input<string | null>(null);
   /**
    * Adds a resize handle to each header cell: drag it, or press the arrow keys for 10px steps, 50px with Shift.
-   * A column stops at its `minWidth`, or at 40px without one.
+   * A column stops at its `minWidth`, or at 40px without one, and never gets narrower than its content. From the first resize on, every
+   * column keeps a fixed width and the table is as wide as its columns, scrolling sideways when they need more room. `reset()` stretches
+   * it again.
    */
   public readonly resizableColumns = input<boolean>(false);
   /** Makes the header cells draggable to reorder the columns. There is no keyboard way to do it. */
@@ -478,7 +480,8 @@ export class TableComponent<T extends object> implements OnInit {
       read: (onCleanup) => {
         const cells = this._headerCells().map((cell) => cell.nativeElement);
         const columns = this.layout.visible();
-        const resizable = this.resizableColumns();
+        // Measuring the content limits forces a layout per column, too much for every frame of a drag, so a drag pauses it.
+        const resizable = this.resizableColumns() && this.layout.resizing() === null;
 
         this.layout.measure(cells, columns, resizable);
 
@@ -864,6 +867,7 @@ export class TableComponent<T extends object> implements OnInit {
     event.stopPropagation();
     const cell = (event.target as HTMLElement).closest("th")!;
 
+    this._freezeColumns();
     this._afterResize(this.layout.startResize(column, cell, event.clientX));
   }
 
@@ -883,6 +887,7 @@ export class TableComponent<T extends object> implements OnInit {
 
     event.preventDefault();
     event.stopPropagation();
+    this._freezeColumns();
     this._afterResize(this.layout.resizeByKey(column, cell, event.key, event.shiftKey));
   }
 
@@ -921,6 +926,13 @@ export class TableComponent<T extends object> implements OnInit {
 
   protected onColumnDragEnd(): void {
     this.layout.dragEnd();
+  }
+
+  private _freezeColumns(): void {
+    this.layout.freeze(
+      this._headerCells().map((cell) => cell.nativeElement),
+      this.layout.visible(),
+    );
   }
 
   private _afterResize(change: TableColumnResizeEvent<T> | null): void {

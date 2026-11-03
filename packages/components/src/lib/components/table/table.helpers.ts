@@ -139,6 +139,34 @@ export function toSafeId(key: string | number): string {
   return String(key).replace(/[^A-Za-z0-9_-]/g, (char) => `_${char.charCodeAt(0).toString(16)}_`);
 }
 
+/** Every cell in the column of `cell`, from the header to the body. Cells spanning several columns, such as an expansion row, belong to none. */
+export function columnCells(cell: HTMLElement): HTMLElement[] {
+  const table = cell.closest("table");
+  const row = cell.parentElement;
+
+  if (!(cell instanceof HTMLTableCellElement) || !(row instanceof HTMLTableRowElement) || table === null)
+    return [cell];
+
+  const position = columnPosition(row, cell);
+
+  return Array.from(table.rows)
+    .map((candidate) => Array.from(candidate.cells).find((other) => other.colSpan === 1 && columnPosition(candidate, other) === position))
+    .filter((other): other is HTMLTableCellElement => other !== undefined);
+}
+
+function columnPosition(row: HTMLTableRowElement, cell: HTMLTableCellElement): number {
+  let position = 0;
+
+  for (const other of Array.from(row.cells)) {
+    if (other === cell)
+      return position;
+
+    position += other.colSpan;
+  }
+
+  return -1;
+}
+
 /**
  * Pixel value of a CSS length ("120px", "10rem", "20%"): pixel lengths are parsed, everything else is measured
  * by applying it to a probe element inside `context`. Returns null when it cannot be resolved.
