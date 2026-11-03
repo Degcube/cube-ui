@@ -532,8 +532,11 @@ export class TableComponent<T extends object> implements OnInit {
     this._store.clear();
   }
 
-  /** Expands or collapses a row and emits `rowExpand` / `rowCollapse`. */
-  public toggleRow(row: T, rowIndex = this.rowIndexOf(this.renderedRows().indexOf(row))): void {
+  /**
+   * Expands or collapses a row and emits `rowExpand` / `rowCollapse`. The row is found through `dataKey`, so a copy works too. `rowIndex`
+   * defaults to the row index in the table, also for a row on another page, and is `-1` for a row the table does not hold.
+   */
+  public toggleRow(row: T, rowIndex = this._rowIndexOfRow(row)): void {
     const expanded = this.expansion.toggle(row);
 
     this.saveState();
@@ -851,6 +854,17 @@ export class TableComponent<T extends object> implements OnInit {
 
     this.saveState();
     (change.kind === "select" ? this.rowSelect : this.rowUnselect).emit({ row: change.row, rowIndex: this.rowIndexOf(change.index), type: change.type });
+  }
+
+  private _rowIndexOfRow(row: T): number {
+    const key = this.identity.key(row);
+    const matches = (candidate: T): boolean => this.identity.key(candidate) === key;
+    const rendered = this.renderedRows().findIndex(matches);
+
+    if (rendered !== -1)
+      return this.rowIndexOf(rendered);
+
+    return this.lazy() ? -1 : this.processedRows().findIndex(matches);
   }
 
   private _focusRow(index: number): void {

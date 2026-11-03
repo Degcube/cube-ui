@@ -1211,6 +1211,28 @@ describe("TableComponent", () => {
       expect(host.expandedRowKeys()).toEqual({});
       expect(host.collapseEvents).toEqual([{ row, rowIndex: 1 }]);
     });
+
+    it("copy of a row on another page: reports the row index in the data set", async () => {
+      const table = fixture.debugElement.children[0].componentInstance as TableComponent<Champion>;
+
+      host.paginator.set(true);
+      host.rows.set(2);
+      await fixture.whenStable();
+
+      table.toggleRow({ ...host.value()[4] });
+      await fixture.whenStable();
+      expect(host.expandedRowKeys()).toEqual({ "5": true });
+      expect(host.expandEvents).toEqual([{ row: expect.objectContaining({ id: 5 }), rowIndex: 4 }]);
+    });
+
+    it("row the table does not hold: reports row index -1", async () => {
+      const table = fixture.debugElement.children[0].componentInstance as TableComponent<Champion>;
+      const stranger: Champion = { ...host.value()[0], id: 42 };
+
+      table.toggleRow(stranger);
+      await fixture.whenStable();
+      expect(host.expandEvents).toEqual([{ row: stranger, rowIndex: -1 }]);
+    });
   });
 
   describe("[dataKey]", () => {
