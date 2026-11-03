@@ -1570,6 +1570,32 @@ describe("TableComponent", () => {
       expect(host.editEvents).toHaveLength(0);
     });
 
+    it("edited row paged away: completes the edit", async () => {
+      host.paginator.set(true);
+      host.rows.set(2);
+      await fixture.whenStable();
+      nameCell(1).click();
+      await fixture.whenStable();
+
+      query<HTMLButtonElement>(".cube-paginator__next")!.click();
+      await fixture.whenStable();
+
+      expect(query(".cube-table__td--editing")).toBeNull();
+      expect(host.editEvents).toEqual([expect.objectContaining({ field: "name", rowIndex: 1 })]);
+    });
+
+    it("edited row removed from value: closes the editor without an event", async () => {
+      nameCell(0).click();
+      await fixture.whenStable();
+
+      host.value.set(host.value().slice(1));
+      await fixture.whenStable();
+
+      expect(query(".name-editor")).toBeNull();
+      expect(host.editEvents).toHaveLength(0);
+      expect(host.cancelEvents).toHaveLength(0);
+    });
+
     it("focus leaving the cell: commits the edit", async () => {
       nameCell(1).click();
       await fixture.whenStable();
@@ -1810,6 +1836,19 @@ describe("TableComponent", () => {
       await fixture.whenStable();
       sortEventsBefore = host.sortEvents.length;
       table = fixture.debugElement.children[0].componentInstance as TableComponent<Champion>;
+    });
+
+    it("open cell edit: completes it", async () => {
+      host.editMode.set("cell");
+      await fixture.whenStable();
+      query<HTMLTableCellElement>(".cube-table__td--editable")!.click();
+      await fixture.whenStable();
+
+      table.reset();
+      await fixture.whenStable();
+
+      expect(query(".name-editor")).toBeNull();
+      expect(host.editEvents).toHaveLength(1);
     });
 
     it("changed table: restores the untouched table and reports it", async () => {

@@ -58,6 +58,11 @@ export class TableCellEditState<T extends object> {
     return { ...context, value: this._snapshot };
   }
 
+  /** Closes the editor without an event, for a row that left the table. */
+  public discard(): void {
+    this._close();
+  }
+
   private _close(): EditContext<T> | null {
     const context = this._context;
 

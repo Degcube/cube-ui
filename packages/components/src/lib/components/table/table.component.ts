@@ -12,11 +12,13 @@ import {
   computed,
   contentChild,
   contentChildren,
+  effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
   viewChildren,
 } from "@angular/core";
 import { PointerDragDirective } from "../../directives/pointer-drag/pointer-drag.directive";
@@ -445,6 +447,24 @@ export class TableComponent<T extends object> implements OnInit {
       },
     });
 
+    // Paging, filtering or a new `value` can take the edited row out of the body, which would leave the edit open with no editor shown.
+    effect(() => {
+      const editing = this.cellEdit.editing();
+
+      if (editing === null || this.renderedRows().some((row) => this.identity.stringKey(row) === editing.key))
+        return;
+
+      untracked(() => {
+        const held = [...this.frozenValue(), ...this.value()].some((row) => this.identity.stringKey(row) === editing.key);
+
+        if (held) {
+          this._completeEdit();
+        } else {
+          this.cellEdit.discard();
+        }
+      });
+    });
+
     this._destroyRef.onDestroy(() => this.filtering.dispose());
   }
 
@@ -510,8 +530,9 @@ export class TableComponent<T extends object> implements OnInit {
     this.sort(null, 0);
   }
 
-  /** Resets sort, filters, page, selection, expansion, column layout and the persisted state. */
+  /** Completes an open cell edit, then resets sort, filters, page, selection, expansion, column layout and the persisted state. */
   public reset(): void {
+    this._completeEdit();
     this.filtering.reset();
     this.sorting.reset();
     this.first.set(0);

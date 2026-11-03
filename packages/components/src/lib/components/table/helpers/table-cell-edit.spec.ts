@@ -95,4 +95,17 @@ describe("TableCellEditState", () => {
       expect(row.name).toBe("Ahri");
     });
   });
+
+  describe("discard()", () => {
+    it("open editor: closes it and keeps the row as it is", () => {
+      state.begin(row, 0, nameColumn);
+      row.name = "Ahri 2";
+
+      state.discard();
+
+      expect(state.editing()).toBeNull();
+      expect(state.complete()).toBeNull();
+      expect(row.name).toBe("Ahri 2");
+    });
+  });
 });
