@@ -103,6 +103,7 @@ const CHAMPIONS: Champion[] = [
     (rowExpand)="expandEvents.push($event)"
     (rowCollapse)="collapseEvents.push($event)"
     (columnResize)="resizeEvents.push($event)"
+    (cellEditInit)="initEvents.push($event)"
     (cellEditComplete)="editEvents.push($event)"
     (cellEditCancel)="cancelEvents.push($event)"
     (stateSave)="savedStates.push($event)"
@@ -183,6 +184,7 @@ class HostComponent {
   public readonly headerToggles: boolean[] = [];
   public readonly expandEvents: TableRowExpandEvent<Champion>[] = [];
   public readonly collapseEvents: TableRowExpandEvent<Champion>[] = [];
+  public readonly initEvents: TableCellEditEvent<Champion>[] = [];
   public readonly editEvents: TableCellEditEvent<Champion>[] = [];
   public readonly cancelEvents: TableCellEditEvent<Champion>[] = [];
 }
@@ -358,7 +360,10 @@ describe("TableComponent", () => {
   describe("[value]", () => {
     it("by default: renders a row per record and reports the count", () => {
       expect(bodyRows()).toHaveLength(7);
-      expect(query("table")!.getAttribute("aria-rowcount")).toBe("7");
+      expect(query("table")!.getAttribute("aria-rowcount")).toBe("9");
+      expect(query("table")!.getAttribute("role")).toBe("table");
+      expect(bodyRows()[0].getAttribute("aria-rowindex")).toBe("3");
+      expect(bodyRows()[0].getAttribute("tabindex")).toBeNull();
     });
 
     it("date: renders the same text as the CSV export", async () => {
@@ -477,7 +482,9 @@ describe("TableComponent", () => {
       expect(bodyRows()).toHaveLength(6);
       expect(bodyRows()[0].classList).toContain("cube-table__tr--frozen");
       expect(names()).toEqual(["Total", "Zed", "Thresh", "Ornn", "Lux", "Lee Sin"]);
-      expect(bodyRows()[1].getAttribute("aria-rowindex")).toBe("1");
+      expect(bodyRows()[0].getAttribute("aria-rowindex")).toBe("3");
+      expect(bodyRows()[1].getAttribute("aria-rowindex")).toBe("4");
+      expect(query("table")!.getAttribute("aria-rowcount")).toBe("10");
       expect(query(".cube-paginator__report")!.textContent!.trim()).toBe("1 - 5 of 7");
     });
 
@@ -496,7 +503,7 @@ describe("TableComponent", () => {
       query<HTMLButtonElement>(".cube-paginator__next")!.click();
       await fixture.whenStable();
       expect(names()).toEqual(["Total", "Jinx", "Ahri"]);
-      expect(bodyRows()[1].getAttribute("aria-rowindex")).toBe("6");
+      expect(bodyRows()[1].getAttribute("aria-rowindex")).toBe("9");
     });
   });
 
@@ -819,7 +826,7 @@ describe("TableComponent", () => {
       await fixture.whenStable();
       expect(bodyRows()).toHaveLength(2);
       expect(names()).toEqual(["Lee Sin", "Lux"]);
-      expect(bodyRows()[0].getAttribute("aria-rowindex")).toBe("6");
+      expect(bodyRows()[0].getAttribute("aria-rowindex")).toBe("8");
       expect(host.first()).toBe(5);
       expect(host.pageEvents).toEqual([{ first: 5, rows: 5, page: 1, pageCount: 2 }]);
     });
@@ -926,8 +933,12 @@ describe("TableComponent", () => {
       await fixture.whenStable();
     });
 
-    it("by default: makes the rows focusable", () => {
+    it("by default: makes the table a grid with the first row as its only tab stop", () => {
+      expect(query("table")!.getAttribute("role")).toBe("grid");
+      expect(query("table")!.getAttribute("aria-multiselectable")).toBeNull();
       expect(bodyRows()[0].getAttribute("tabindex")).toBe("0");
+      expect(bodyRows()[1].getAttribute("tabindex")).toBe("-1");
+      expect(bodyRows()[0].querySelector(".cube-table__td")!.getAttribute("role")).toBe("gridcell");
     });
 
     it("row click: selects the row and emits (rowSelect) with its index and the type", async () => {
@@ -1139,6 +1150,8 @@ describe("TableComponent", () => {
 
     it("arrow keys and End: move the focus between the rows", async () => {
       expect(document.activeElement).toBe(bodyRows()[1]);
+      expect(bodyRows()[1].getAttribute("tabindex")).toBe("0");
+      expect(bodyRows()[0].getAttribute("tabindex")).toBe("-1");
 
       keydown(bodyRows()[1], "ArrowDown");
       keydown(bodyRows()[2], "ArrowUp");
@@ -1568,6 +1581,48 @@ describe("TableComponent", () => {
       expect(host.value()[1].name).toBe("Zed");
       expect(host.cancelEvents).toHaveLength(1);
       expect(host.editEvents).toHaveLength(0);
+    });
+
+    it("Enter on a focused cell: opens the editor and focuses it", async () => {
+      nameCell(0).focus();
+      keydown(nameCell(0), "Enter");
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(query(".name-editor"));
+      expect(nameCell(0).getAttribute("tabindex")).toBe("-1");
+      expect(host.initEvents).toHaveLength(1);
+    });
+
+    it("Escape in an editor opened by F2: restores the value and focuses the cell", async () => {
+      nameCell(1).focus();
+      keydown(nameCell(1), "F2");
+      await fixture.whenStable();
+      setInput(query<HTMLInputElement>(".name-editor")!, "Changed");
+      await fixture.whenStable();
+
+      keydown(query<HTMLInputElement>(".name-editor")!, "Escape");
+      await fixture.whenStable();
+
+      expect(host.value()[1].name).toBe("Zed");
+      expect(document.activeElement).toBe(nameCell(1));
+    });
+
+    it("arrow keys: move from the row into the editable cells and between them", async () => {
+      expect(query("table")!.getAttribute("role")).toBe("grid");
+
+      bodyRows()[0].focus();
+      keydown(bodyRows()[0], "ArrowRight");
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(nameCell(0));
+
+      keydown(nameCell(0), "ArrowDown");
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(nameCell(1));
+      expect(bodyRows()[1].getAttribute("tabindex")).toBe("0");
+
+      keydown(nameCell(1), "ArrowLeft");
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(bodyRows()[1]);
     });
 
     it("edited row paged away: completes the edit", async () => {

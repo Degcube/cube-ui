@@ -36,7 +36,12 @@
 }
 
 <div class="cube-table__wrapper" [style.max-height]="scrollHeight() === 'flex' ? null : scrollHeight()">
-  <table class="cube-table__table" role="table" [attr.aria-label]="ariaLabel() || null" [attr.aria-rowcount]="totalCount()">
+  <table
+    class="cube-table__table"
+    [attr.role]="isGrid() ? 'grid' : 'table'"
+    [attr.aria-multiselectable]="selectionMode() === 'multiple' ? true : null"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-rowcount]="ariaRowCount()">
     @if (caption()) {
       <caption class="cube-table__sr-caption">
         {{
@@ -46,7 +51,7 @@
     }
     @if (hasHeader()) {
       <thead class="cube-table__thead">
-        <tr class="cube-table__tr cube-table__header-row">
+        <tr class="cube-table__tr cube-table__header-row" role="row" aria-rowindex="1">
           @if (hasCheckboxColumn()) {
             <th #headerCell class="cube-table__th cube-table__th--checkbox cube-table__th--frozen-left" scope="col" role="columnheader">
               <cube-checkbox
@@ -141,7 +146,7 @@
           }
         </tr>
         @if (hasFilterRow()) {
-          <tr class="cube-table__tr cube-table__filter-row">
+          <tr class="cube-table__tr cube-table__filter-row" role="row" aria-rowindex="2">
             @if (hasCheckboxColumn()) {
               <th class="cube-table__th cube-table__th--checkbox cube-table__th--frozen-left cube-table__filter-cell"></th>
             }
@@ -188,6 +193,7 @@
         <tr
           #rowEl
           class="cube-table__tr cube-table__body-row"
+          role="row"
           [class]="rowClasses(row, i)"
           [class.cube-table__tr--frozen]="isFrozenRow(i)"
           [class.cube-table__tr--stripe]="striped() && !even"
@@ -195,14 +201,15 @@
           [class.cube-table__tr--expanded]="isRowExpanded(row)"
           [class.cube-table__tr--unselectable]="selectionMode() !== null && !rowSelection.isSelectable(row)"
           [style]="rowStyles(row, i)"
-          [attr.tabindex]="selectionMode() !== null ? 0 : null"
+          [attr.tabindex]="isGrid() ? (i === tabRow() ? 0 : -1) : null"
           [attr.aria-selected]="selectionMode() !== null ? isSelected(row) : null"
           [attr.aria-expanded]="hasTogglerColumn() ? isRowExpanded(row) : null"
-          [attr.aria-rowindex]="rowIndexOf(i) + 1"
+          [attr.aria-rowindex]="ariaRowIndex(i)"
+          (focusin)="activeRow.set(i)"
           (click)="onRowClick(row, i, $event)"
           (keydown)="onRowKeydown(row, i, $event)">
           @if (hasCheckboxColumn()) {
-            <td class="cube-table__td cube-table__td--checkbox cube-table__td--frozen-left">
+            <td class="cube-table__td cube-table__td--checkbox cube-table__td--frozen-left" [attr.role]="cellRole()">
               <cube-checkbox
                 class="cube-table__checkbox cube-table__row-checkbox"
                 [ariaLabel]="'Select row ' + (rowIndexOf(i) + 1)"
@@ -212,7 +219,7 @@
             </td>
           }
           @if (hasTogglerColumn()) {
-            <td class="cube-table__td cube-table__td--toggler cube-table__td--frozen-left" [style.left.px]="layout.togglerOffset()">
+            <td class="cube-table__td cube-table__td--toggler cube-table__td--frozen-left" [attr.role]="cellRole()" [style.left.px]="layout.togglerOffset()">
               <button
                 type="button"
                 class="cube-table__row-toggler"
@@ -231,6 +238,8 @@
           @for (column of layout.visible(); track column.field) {
             <td
               class="cube-table__td"
+              [attr.role]="cellRole()"
+              [attr.tabindex]="isEditable(column) ? -1 : null"
               [class.cube-table__td--frozen-left]="column.frozen === 'left'"
               [class.cube-table__td--frozen-right]="column.frozen === 'right'"
               [class.cube-table__td--align-center]="column.align === 'center'"
@@ -239,7 +248,7 @@
               [class.cube-table__td--editing]="cellEdit.isEditing(row, column)"
               [style]="layout.styles().get(column)"
               (click)="onCellClick(row, i, column, $event)"
-              (keydown)="onCellKeydown(row, column, $event)"
+              (keydown)="onCellKeydown(row, i, column, $event)"
               (focusout)="onCellFocusout(row, column, $event)">
               @if (stacked()) {
                 <span class="cube-table__td-label">{{ column.header }}</span>
@@ -259,15 +268,15 @@
           }
         </tr>
         @if (isRowExpanded(row) && expansionTemplate(); as template) {
-          <tr class="cube-table__tr cube-table__expansion" [id]="expansionId(row)">
-            <td class="cube-table__td cube-table__expansion-cell" [attr.colspan]="columnCount()">
+          <tr class="cube-table__tr cube-table__expansion" role="row" [id]="expansionId(row)">
+            <td class="cube-table__td cube-table__expansion-cell" [attr.role]="cellRole()" [attr.colspan]="columnCount()">
               <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="rowContext(row, i)" />
             </td>
           </tr>
         }
       } @empty {
-        <tr class="cube-table__tr cube-table__empty">
-          <td class="cube-table__td cube-table__empty-cell" [attr.colspan]="columnCount() || 1">
+        <tr class="cube-table__tr cube-table__empty" role="row">
+          <td class="cube-table__td cube-table__empty-cell" [attr.role]="cellRole()" [attr.colspan]="columnCount() || 1">
             @if (emptyTemplate(); as template) {
               <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="emptyContext()" />
             } @else {

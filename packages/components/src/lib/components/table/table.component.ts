@@ -4,10 +4,12 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   OnInit,
   OutputEmitterRef,
   TemplateRef,
   ViewEncapsulation,
+  afterNextRender,
   afterRenderEffect,
   computed,
   contentChild,
@@ -83,6 +85,8 @@ import {
   TableStateStorage,
 } from "./table.types";
 
+const EDITOR_FOCUS_TARGET = ".cube-table__editor input, .cube-table__editor select, .cube-table__editor textarea, .cube-table__editor [tabindex]";
+
 let nextId = 0;
 
 @Component({
@@ -108,6 +112,7 @@ let nextId = 0;
 export class TableComponent<T extends object> implements OnInit {
   private readonly _logger = inject(LoggerService).scoped("table");
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _injector = inject(Injector);
 
   /** Rows to show. Filtered, sorted and paged on the client, or rendered exactly as given with `lazy`. */
   public readonly value = input<T[]>([]);
@@ -197,7 +202,7 @@ export class TableComponent<T extends object> implements OnInit {
 
   /**
    * What a click, Space or Enter on a row does: `single` keeps one selected row and unselects it on a second click, `multiple` toggles each row
-   * and Shift adds a range. `null` turns selection off and takes the rows out of the tab order.
+   * and Shift adds a range. `null` turns selection off and, without `editMode`, takes the rows out of the tab order.
    */
   public readonly selectionMode = input<TableSelectionMode>(null);
   /** Selected row or `null` with `selectionMode` `single`, list of rows with `multiple`. Rows are matched through `dataKey`. */
@@ -252,8 +257,9 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly rowStyle = input<((row: T, index: number) => Record<string, string> | undefined) | null>(null);
 
   /**
-   * `cell` opens the `cubeTableEditor` template on a click on a cell, unless the column has `editable: false`. The template writes to the row itself.
-   * Enter or focus leaving the cell ends the edit, Escape restores the old value. `null` turns editing off.
+   * `cell` opens the `cubeTableEditor` template on a click on a cell, or on Enter or F2 on a focused cell, unless the column has `editable: false`.
+   * ArrowRight on a focused row reaches its editable cells, the arrow keys move between them. The template writes to the row itself.
+   * Enter or focus leaving the cell ends the edit, Escape restores the old value, both return the focus to the cell. `null` turns editing off.
    */
   public readonly editMode = input<TableEditMode>(null);
 
@@ -345,6 +351,11 @@ export class TableComponent<T extends object> implements OnInit {
   protected readonly columnCount = computed(() => this.layout.visible().length + (this.hasCheckboxColumn() ? 1 : 0) + (this.hasTogglerColumn() ? 1 : 0));
   protected readonly hasFilterRow = computed(() => this.layout.visible().some((column) => !!column.filter));
   protected readonly hasHeader = computed(() => this.layout.visible().length > 0);
+  /** Rows that can be selected or edited make the body a grid with a single tab stop and arrow key navigation. */
+  protected readonly isGrid = computed(() => this.selectionMode() !== null || this.editMode() !== null);
+  protected readonly cellRole = computed(() => (this.isGrid() ? "gridcell" : "cell"));
+  protected readonly headerRowCount = computed(() => (this.hasHeader() ? (this.hasFilterRow() ? 2 : 1) : 0));
+  protected readonly activeRow = signal<number>(0);
   protected readonly processedRows = computed<T[]>(() => {
     if (this.lazy())
       return this.value();
@@ -364,6 +375,8 @@ export class TableComponent<T extends object> implements OnInit {
   });
   protected readonly frozenCount = computed<number>(() => this.frozenValue().length);
   protected readonly renderedRows = computed<T[]>(() => (this.frozenCount() === 0 ? this.pageRows() : [...this.frozenValue(), ...this.pageRows()]));
+  protected readonly tabRow = computed<number>(() => Math.min(this.activeRow(), this.renderedRows().length - 1));
+  protected readonly ariaRowCount = computed<number>(() => this.headerRowCount() + this.frozenCount() + this.totalCount());
   protected readonly emptyContext = computed<TableEmptyContext>(() => ({
     $implicit: this.filtering.isFiltered(),
     filtered: this.filtering.isFiltered(),
@@ -595,6 +608,11 @@ export class TableComponent<T extends object> implements OnInit {
     return `${this.isFrozenRow(index) ? "frozen" : "data"}-${this.identity.stringKey(row)}`;
   }
 
+  /** Header rows come first, the frozen rows count once although they repeat on every page. */
+  protected ariaRowIndex(index: number): number {
+    return this.headerRowCount() + (this.isFrozenRow(index) ? index : this.frozenCount() + this.rowIndexOf(index)) + 1;
+  }
+
   protected isFrozenRow(index: number): boolean {
     return index < this.frozenCount();
   }
@@ -707,6 +725,16 @@ export class TableComponent<T extends object> implements OnInit {
         event.preventDefault();
         this._focusRow(this.renderedRows().length - 1);
         break;
+      case "ArrowRight": {
+        const cell = this._editableCells(index)[0];
+
+        if (cell === undefined)
+          return;
+
+        event.preventDefault();
+        cell.focus();
+        break;
+      }
       case " ":
       case "Enter":
         if (this.selectionMode() === null)
@@ -748,22 +776,40 @@ export class TableComponent<T extends object> implements OnInit {
       return;
 
     event.stopPropagation();
-    this._completeEdit();
-    this.cellEditInit.emit(this.cellEdit.begin(row, this.rowIndexOf(index), column));
+    this._beginEdit(row, index, column, event.currentTarget as HTMLElement);
   }
 
-  protected onCellKeydown(row: T, column: TableColumn<T>, event: KeyboardEvent): void {
-    if (!this.cellEdit.isEditing(row, column))
+  protected onCellKeydown(row: T, index: number, column: TableColumn<T>, event: KeyboardEvent): void {
+    const cell = event.currentTarget as HTMLElement;
+
+    if (this.cellEdit.isEditing(row, column)) {
+      this._onEditorKeydown(cell, event);
+
+      return;
+    }
+
+    if (event.target !== cell || !this.isEditable(column))
       return;
 
-    if (event.key === "Enter") {
-      event.preventDefault();
-      event.stopPropagation();
-      this._completeEdit();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      this._emitEdit(this.cellEditCancel, this.cellEdit.cancel());
+    switch (event.key) {
+      case "Enter":
+      case "F2":
+        event.preventDefault();
+        this._beginEdit(row, index, column, cell);
+        break;
+      case "ArrowLeft":
+      case "ArrowRight":
+        event.preventDefault();
+        this._focusCellBeside(cell, index, event.key === "ArrowLeft" ? -1 : 1);
+        break;
+      case "ArrowUp":
+      case "ArrowDown": {
+        const target = Math.max(0, Math.min(index + (event.key === "ArrowUp" ? -1 : 1), this.renderedRows().length - 1));
+
+        event.preventDefault();
+        this._editableCells(target)[this._editableCells(index).indexOf(cell)]?.focus();
+        break;
+      }
     }
   }
 
@@ -894,6 +940,46 @@ export class TableComponent<T extends object> implements OnInit {
     const clamped = Math.max(0, Math.min(index, rows.length - 1));
 
     rows[clamped]?.nativeElement.focus();
+  }
+
+  private _beginEdit(row: T, index: number, column: TableColumn<T>, cell: HTMLElement): void {
+    this._completeEdit();
+    this.cellEditInit.emit(this.cellEdit.begin(row, this.rowIndexOf(index), column));
+    afterNextRender({ write: () => cell.querySelector<HTMLElement>(EDITOR_FOCUS_TARGET)?.focus() }, { injector: this._injector });
+  }
+
+  private _onEditorKeydown(cell: HTMLElement, event: KeyboardEvent): void {
+    if (event.key !== "Enter" && event.key !== "Escape")
+      return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.key === "Enter") {
+      this._completeEdit();
+    } else {
+      this._emitEdit(this.cellEditCancel, this.cellEdit.cancel());
+    }
+
+    cell.focus();
+  }
+
+  private _editableCells(rowIndex: number): HTMLElement[] {
+    const row = this._rowElements()[rowIndex]?.nativeElement;
+
+    return row ? Array.from(row.querySelectorAll<HTMLElement>(":scope > .cube-table__td--editable")) : [];
+  }
+
+  /** Leaving the first editable cell to the left goes back to the row. */
+  private _focusCellBeside(cell: HTMLElement, rowIndex: number, step: -1 | 1): void {
+    const cells = this._editableCells(rowIndex);
+    const position = cells.indexOf(cell) + step;
+
+    if (position < 0) {
+      this._focusRow(rowIndex);
+    } else {
+      cells[position]?.focus();
+    }
   }
 
   private _completeEdit(): void {
