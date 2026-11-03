@@ -39,19 +39,18 @@ import {
   TableRowTogglerTemplateDirective,
   TableSummaryTemplateDirective,
 } from "./table-templates.directive";
+import { TableRowIdentity } from "./table-row-identity";
 import {
   cellText,
   columnMatchMode,
   compactFilters,
   filterRows,
   getFieldValue,
-  getRowKey,
   resolveColumnFilter,
   resolveCssLength,
   setFieldValue,
   sortRows,
   toCSV,
-  toSafeId,
 } from "./table.helpers";
 import {
   EditingCell,
@@ -320,6 +319,7 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly stateRestore = output<TableState<T>>();
 
   protected readonly id = `cube-table-${nextId++}`;
+  protected readonly identity = new TableRowIdentity<T>({ id: this.id, dataKey: this.dataKey });
   protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
   protected readonly appliedGlobalFilter = computed<string>(() => {
     const value = this.filters()[TABLE_GLOBAL_FILTER_KEY]?.value;
@@ -394,7 +394,7 @@ export class TableComponent<T extends object> implements OnInit {
     const selection = this.selection();
     const rows = selection === null ? [] : Array.isArray(selection) ? selection : [selection];
 
-    return new Set(rows.map((row) => this.rowKey(row)));
+    return new Set(rows.map((row) => this.identity.key(row)));
   });
   /** Rows the header checkbox acts on. */
   protected readonly selectAllCandidates = computed<T[]>(() => {
@@ -406,12 +406,12 @@ export class TableComponent<T extends object> implements OnInit {
     const candidates = this.selectAllCandidates();
     const keys = this.selectedKeys();
 
-    return candidates.length > 0 && candidates.every((row) => keys.has(this.rowKey(row)));
+    return candidates.length > 0 && candidates.every((row) => keys.has(this.identity.key(row)));
   });
   protected readonly someSelected = computed(() => {
     const keys = this.selectedKeys();
 
-    return this.selectAllCandidates().some((row) => keys.has(this.rowKey(row)));
+    return this.selectAllCandidates().some((row) => keys.has(this.identity.key(row)));
   });
   protected readonly frozenOffsets = signal<Record<string, number>>({});
   protected readonly columnWidths = signal<Record<string, number>>({});
@@ -464,9 +464,6 @@ export class TableComponent<T extends object> implements OnInit {
     return [...columns].sort((a, b) => index(a) - index(b));
   });
   private readonly _filterTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  /** Identity of rows without a `dataKey`: a stable id per row object (survives sorting and prepending). */
-  private readonly _rowIds = new WeakMap<T, number>();
-  private _nextRowId = 0;
   private _editSnapshot: unknown = undefined;
   private _editContext: { row: T; rowIndex: number; column: TableColumn<T> } | null = null;
   private _anchorKey: string | number | T | null = null;
@@ -524,11 +521,11 @@ export class TableComponent<T extends object> implements OnInit {
   }
 
   public isRowExpanded(row: T): boolean {
-    return !!this.expandedRowKeys()[this.expansionKey(row)];
+    return !!this.expandedRowKeys()[this.identity.stringKey(row)];
   }
 
   public isSelected(row: T): boolean {
-    return this.selectedKeys().has(this.rowKey(row));
+    return this.selectedKeys().has(this.identity.key(row));
   }
 
   /** Persists the current state under `stateKey` and emits `stateSave` if that worked. */
@@ -653,7 +650,7 @@ export class TableComponent<T extends object> implements OnInit {
 
   /** Expands or collapses a row and emits `rowExpand` / `rowCollapse`. */
   public toggleRow(row: T, rowIndex = this.rowIndexOf(this.renderedRows().indexOf(row))): void {
-    const key = this.expansionKey(row);
+    const key = this.identity.stringKey(row);
     const next = { ...this.expandedRowKeys() };
     const expanded = !!next[key];
 
@@ -704,20 +701,8 @@ export class TableComponent<T extends object> implements OnInit {
     };
   }
 
-  protected rowKey(row: T): string | number | T {
-    return getRowKey(row, this.dataKey());
-  }
-
-  /** String key of a row (`dataKey`, else a per-object id) used by `expandedRowKeys` and the cell editor. */
-  protected expansionKey(row: T): string {
-    const dataKey = this.dataKey();
-
-    return dataKey === null ? String(this._rowId(row)) : String(getRowKey(row, dataKey));
-  }
-
-  /** Element id of the expansion row (safe for `id` / `aria-controls`). */
   protected expansionId(row: T): string {
-    return `${this.id}-expansion-${toSafeId(this.expansionKey(row))}`;
+    return this.identity.elementId(row, "expansion");
   }
 
   protected isFrozenRow(index: number): boolean {
@@ -864,7 +849,7 @@ export class TableComponent<T extends object> implements OnInit {
   protected isEditing(row: T, column: TableColumn<T>): boolean {
     const editing = this.editingCell();
 
-    return editing !== null && editing.field === column.field && editing.key === this.expansionKey(row);
+    return editing !== null && editing.field === column.field && editing.key === this.identity.stringKey(row);
   }
 
   protected isEditable(column: TableColumn<T>): boolean {
@@ -950,11 +935,11 @@ export class TableComponent<T extends object> implements OnInit {
 
   protected onHeaderCheckboxChange(checked: boolean): void {
     const candidates = this.selectAllCandidates();
-    const keys = new Set(candidates.map((row) => this.rowKey(row)));
+    const keys = new Set(candidates.map((row) => this.identity.key(row)));
     const current = this._selectionArray();
     const next = checked
-      ? [...current, ...candidates.filter((row) => !this.selectedKeys().has(this.rowKey(row)))]
-      : current.filter((row) => !keys.has(this.rowKey(row)));
+      ? [...current, ...candidates.filter((row) => !this.selectedKeys().has(this.identity.key(row)))]
+      : current.filter((row) => !keys.has(this.identity.key(row)));
 
     this.selection.set(next);
     this.saveState();
@@ -983,7 +968,7 @@ export class TableComponent<T extends object> implements OnInit {
     event.stopPropagation();
     this._completeEdit();
     this._editSnapshot = this.cellValue(row, column);
-    this.editingCell.set({ key: this.expansionKey(row), field: column.field });
+    this.editingCell.set({ key: this.identity.stringKey(row), field: column.field });
     this.cellEditInit.emit({ row, rowIndex: this.rowIndexOf(index), field: column.field, value: this._editSnapshot });
     this._editContext = { row, rowIndex: this.rowIndexOf(index), column };
   }
@@ -1153,17 +1138,6 @@ export class TableComponent<T extends object> implements OnInit {
     return style;
   }
 
-  private _rowId(row: T): number {
-    let id = this._rowIds.get(row);
-
-    if (id === undefined) {
-      id = this._nextRowId++;
-      this._rowIds.set(row, id);
-    }
-
-    return id;
-  }
-
   private _measureFrozenOffsets(cells: readonly ElementRef<HTMLTableCellElement>[], columns: readonly TableColumn<T>[]): void {
     if (!columns.some((column) => column.frozen)) {
       if (Object.keys(untracked(this.frozenOffsets)).length > 0)
@@ -1296,13 +1270,15 @@ export class TableComponent<T extends object> implements OnInit {
 
     const rows = this.renderedRows();
     // The last clicked row may have moved or left the page since, so its index from back then says nothing.
-    const anchor = shiftKey ? rows.findIndex((candidate) => this.rowKey(candidate) === this._anchorKey) : -1;
+    const anchor = shiftKey ? rows.findIndex((candidate) => this.identity.key(candidate) === this._anchorKey) : -1;
 
     if (anchor >= 0) {
       const [start, end] = anchor < index ? [anchor, index] : [index, anchor];
       const range = rows.slice(start, end + 1).filter((candidate) => this.isRowSelectable(candidate));
       const base =
-        this.metaKeySelection() && !metaKey ? [] : this._selectionArray().filter((candidate) => !range.some((r) => this.rowKey(r) === this.rowKey(candidate)));
+        this.metaKeySelection() && !metaKey
+          ? []
+          : this._selectionArray().filter((candidate) => !range.some((r) => this.identity.key(r) === this.identity.key(candidate)));
 
       this._setSelection([...base, ...range]);
       this.rowSelect.emit({ row, rowIndex, type: "row" });
@@ -1310,7 +1286,7 @@ export class TableComponent<T extends object> implements OnInit {
       return;
     }
 
-    this._anchorKey = this.rowKey(row);
+    this._anchorKey = this.identity.key(row);
 
     if (this.metaKeySelection() && !metaKey) {
       if (selected && this._selectionArray().length === 1) {
@@ -1329,11 +1305,11 @@ export class TableComponent<T extends object> implements OnInit {
 
   private _toggleInMultiple(row: T, index: number, type: "row" | "checkbox"): void {
     const rowIndex = this.rowIndexOf(index);
-    const key = this.rowKey(row);
+    const key = this.identity.key(row);
     const current = this._selectionArray();
 
     if (this.isSelected(row)) {
-      this._setSelection(current.filter((candidate) => this.rowKey(candidate) !== key));
+      this._setSelection(current.filter((candidate) => this.identity.key(candidate) !== key));
       this.rowUnselect.emit({ row, rowIndex, type });
     } else {
       this._setSelection([...current, row]);

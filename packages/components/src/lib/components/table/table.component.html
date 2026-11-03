@@ -175,7 +175,7 @@
       </thead>
     }
     <tbody class="cube-table__tbody">
-      @for (row of renderedRows(); track rowKey(row); let i = $index; let even = $even) {
+      @for (row of renderedRows(); track identity.key(row); let i = $index; let even = $even) {
         <tr
           #rowEl
           class="cube-table__tr cube-table__body-row"
