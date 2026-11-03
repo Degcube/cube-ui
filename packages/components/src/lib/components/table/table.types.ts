@@ -216,6 +216,22 @@ export interface TableState<T extends object = object> {
   expandedRowKeys?: Record<string, boolean>;
 }
 
+/** Built-in texts of the table. `{column}` stands for the column header, `{index}` for the 1-based row index. */
+export interface TableAriaLabels {
+  selectAll: string;
+  selectRow: string;
+  expandColumn: string;
+  expandRow: string;
+  collapseRow: string;
+  filter: string;
+  /** First option of a boolean filter when the column filter has no `placeholder`. */
+  filterAll: string;
+  filterTrue: string;
+  filterFalse: string;
+  resizeColumn: string;
+  loading: string;
+}
+
 export interface TableEmptyContext {
   /** True when a filter is active, whether or not it is what emptied the table. */
   $implicit: boolean;

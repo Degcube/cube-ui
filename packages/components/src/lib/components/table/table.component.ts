@@ -30,7 +30,7 @@ import { LoggerService } from "../../services/logger.service";
 import { CheckboxComponent } from "../checkbox/checkbox.component";
 import { IconComponent } from "../icon/icon.component";
 import { PaginatorComponent } from "../paginator/paginator.component";
-import { PaginatorState } from "../paginator/paginator.types";
+import { PaginatorAriaLabels, PaginatorState } from "../paginator/paginator.types";
 import {
   TableCaptionTemplateDirective,
   TableCellTemplateDirective,
@@ -53,6 +53,7 @@ import { TableSortState } from "./helpers/table-sort";
 import { TableStateStore } from "./helpers/table-state-store";
 import { cellText, getFieldValue, toCSV } from "./table.helpers";
 import {
+  TableAriaLabels,
   TableCellContext,
   TableCellEditEvent,
   TableColumn,
@@ -85,6 +86,19 @@ import {
   TableStateStorage,
 } from "./table.types";
 
+const DEFAULT_ARIA_LABELS: TableAriaLabels = {
+  selectAll: "Select all rows",
+  selectRow: "Select row {index}",
+  expandColumn: "Expand",
+  expandRow: "Expand row",
+  collapseRow: "Collapse row",
+  filter: "Filter {column}",
+  filterAll: "All",
+  filterTrue: "Yes",
+  filterFalse: "No",
+  resizeColumn: "Resize column {column}",
+  loading: "Loading",
+};
 const EDITOR_FOCUS_TARGET = ".cube-table__editor input, .cube-table__editor select, .cube-table__editor textarea, .cube-table__editor [tabindex]";
 
 let nextId = 0;
@@ -140,6 +154,10 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly caption = input<string>("");
   /** Accessible label on the `<table>`, for tables without a `caption`. Empty sets none. */
   public readonly ariaLabel = input<string>("");
+  /** Overrides for the built-in texts, the visible boolean filter options included. `{column}` is replaced by the column header, `{index}` by the row index from 1. */
+  public readonly ariaLabels = input<Partial<TableAriaLabels>>({});
+  /** Overrides for the texts of the paginator, passed on as its `ariaLabels`. */
+  public readonly paginatorAriaLabels = input<Partial<PaginatorAriaLabels>>({});
 
   /**
    * What a header click sorts by: `single` one column through `sortField` and `sortOrder`, `multiple` several through `multiSortMeta`,
@@ -344,6 +362,7 @@ export class TableComponent<T extends object> implements OnInit {
   protected readonly layout = new TableColumnLayout<T>({ columns: this.columns, reorderable: this.reorderableColumns });
   protected readonly cellEdit = new TableCellEditState<T>({ key: (row: T): string => this.identity.stringKey(row) });
   protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
+  protected readonly labels = computed<TableAriaLabels>(() => ({ ...DEFAULT_ARIA_LABELS, ...this.ariaLabels() }));
   protected readonly stacked = signal<boolean>(false);
 
   protected readonly hasCheckboxColumn = computed(() => this.selectionMode() === "multiple" && this.showCheckboxColumn());

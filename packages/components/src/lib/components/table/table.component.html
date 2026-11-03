@@ -32,6 +32,7 @@
     [showCurrentPageReport]="showCurrentPageReport()"
     [currentPageReportTemplate]="currentPageReportTemplate()"
     [alwaysShow]="alwaysShowPaginator()"
+    [ariaLabels]="paginatorAriaLabels()"
     (pageChange)="onPage($event)" />
 }
 
@@ -56,7 +57,7 @@
             <th #headerCell class="cube-table__th cube-table__th--checkbox cube-table__th--frozen-left" scope="col" role="columnheader">
               <cube-checkbox
                 class="cube-table__checkbox cube-table__header-checkbox"
-                ariaLabel="Select all rows"
+                [ariaLabel]="labels().selectAll"
                 [disabled]="rowSelection.candidates().length === 0"
                 [indeterminate]="rowSelection.someSelected() && !rowSelection.allSelected()"
                 [checked]="rowSelection.allSelected()"
@@ -70,7 +71,7 @@
               scope="col"
               role="columnheader"
               [style.left.px]="layout.togglerOffset()">
-              <span class="cube-table__sr-only">Expand</span>
+              <span class="cube-table__sr-only">{{ labels().expandColumn }}</span>
             </th>
           }
           @for (column of layout.visible(); track column.field; let colIndex = $index) {
@@ -135,7 +136,7 @@
                   tabindex="0"
                   aria-orientation="vertical"
                   cubePointerDrag
-                  [attr.aria-label]="'Resize column ' + column.header"
+                  [attr.aria-label]="labels().resizeColumn.replace('{column}', column.header)"
                   [attr.aria-valuenow]="layout.currentWidth(column)"
                   [attr.aria-valuemin]="layout.minWidths()[column.field]"
                   [attr.aria-valuemax]="layout.tableWidth() || null"
@@ -167,19 +168,19 @@
                   @if (filtering.config(column).type === "boolean") {
                     <select
                       class="cube-table__filter-select"
-                      [attr.aria-label]="'Filter ' + column.header"
+                      [attr.aria-label]="labels().filter.replace('{column}', column.header)"
                       [value]="filtering.inputValue(column)"
                       (change)="onFilterInput(column, $event)">
-                      <option value="">{{ filtering.config(column).placeholder || "All" }}</option>
-                      <option value="true">Yes</option>
-                      <option value="false">No</option>
+                      <option value="">{{ filtering.config(column).placeholder || labels().filterAll }}</option>
+                      <option value="true">{{ labels().filterTrue }}</option>
+                      <option value="false">{{ labels().filterFalse }}</option>
                     </select>
                   } @else {
                     <input
                       class="cube-table__filter-input"
                       [type]="filtering.inputType(column)"
                       [placeholder]="filtering.config(column).placeholder ?? ''"
-                      [attr.aria-label]="'Filter ' + column.header"
+                      [attr.aria-label]="labels().filter.replace('{column}', column.header)"
                       [value]="filtering.inputValue(column)"
                       (input)="onFilterInput(column, $event)" />
                   }
@@ -214,7 +215,7 @@
             <td class="cube-table__td cube-table__td--checkbox cube-table__td--frozen-left" [attr.role]="cellRole()">
               <cube-checkbox
                 class="cube-table__checkbox cube-table__row-checkbox"
-                [ariaLabel]="'Select row ' + (rowIndexOf(i) + 1)"
+                [ariaLabel]="labels().selectRow.replace('{index}', '' + (rowIndexOf(i) + 1))"
                 [disabled]="!rowSelection.isSelectable(row)"
                 [checked]="isSelected(row)"
                 (change)="onRowCheckboxChange(row, i, !isSelected(row))" />
@@ -227,7 +228,7 @@
                 class="cube-table__row-toggler"
                 [attr.aria-expanded]="isRowExpanded(row)"
                 [attr.aria-controls]="expansionId(row)"
-                [attr.aria-label]="isRowExpanded(row) ? 'Collapse row' : 'Expand row'"
+                [attr.aria-label]="isRowExpanded(row) ? labels().collapseRow : labels().expandRow"
                 (click)="onTogglerClick(row, i, $event)">
                 @if (rowTogglerTemplate(); as template) {
                   <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="rowContext(row, i)" />
@@ -297,7 +298,7 @@
     }
   </table>
   @if (loading()) {
-    <div class="cube-table__loading" role="status" aria-live="polite" aria-label="Loading">
+    <div class="cube-table__loading" role="status" aria-live="polite" [attr.aria-label]="labels().loading">
       <cube-icon class="cube-table__loading-icon" [name]="loadingIcon()" [spin]="true" />
     </div>
   }
@@ -318,5 +319,6 @@
     [showCurrentPageReport]="showCurrentPageReport()"
     [currentPageReportTemplate]="currentPageReportTemplate()"
     [alwaysShow]="alwaysShowPaginator()"
+    [ariaLabels]="paginatorAriaLabels()"
     (pageChange)="onPage($event)" />
 }

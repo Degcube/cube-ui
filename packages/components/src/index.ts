@@ -192,6 +192,7 @@ export type {
   TableFilters,
   TableFooterContext,
   TableHeaderCheckboxToggleEvent,
+  TableAriaLabels,
   TableHeaderContext,
   TableLazyLoadEvent,
   TablePaginatorPosition,

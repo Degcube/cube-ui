@@ -1,7 +1,7 @@
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormsModule } from "@angular/forms";
-import { PaginatorState } from "../paginator/paginator.types";
+import { PaginatorAriaLabels, PaginatorState } from "../paginator/paginator.types";
 import { TableComponent } from "./table.component";
 import {
   TableCellTemplateDirective,
@@ -11,6 +11,7 @@ import {
   TableFooterTemplateDirective,
 } from "./table-templates.directive";
 import {
+  TableAriaLabels,
   TableCellEditEvent,
   TableColumn,
   TableColumnResizeEvent,
@@ -64,6 +65,8 @@ const CHAMPIONS: Champion[] = [
     [dataKey]="dataKey()"
     [scrollHeight]="scrollHeight()"
     [loading]="loading()"
+    [ariaLabels]="ariaLabels()"
+    [paginatorAriaLabels]="paginatorAriaLabels()"
     [sortMode]="sortMode()"
     [(sortField)]="sortField"
     [(sortOrder)]="sortOrder"
@@ -150,6 +153,8 @@ class HostComponent {
     { field: "free", header: "Free", filter: { type: "boolean" } },
   ]);
   public readonly loading = signal(false);
+  public readonly ariaLabels = signal<Partial<TableAriaLabels>>({});
+  public readonly paginatorAriaLabels = signal<Partial<PaginatorAriaLabels>>({});
   public readonly sortMode = signal<TableSortMode>("single");
   public readonly sortField = signal<string | null>(null);
   public readonly sortOrder = signal<TableSortOrder>(0);
@@ -1671,6 +1676,53 @@ describe("TableComponent", () => {
       await fixture.whenStable();
       expect(query(".name-editor")).toBeNull();
       expect(host.editEvents).toHaveLength(1);
+    });
+  });
+
+  describe("[ariaLabels]", () => {
+    it("by default: uses the English texts", async () => {
+      host.selectionMode.set("multiple");
+      host.showCheckboxColumn.set(true);
+      host.loading.set(true);
+      await fixture.whenStable();
+
+      expect(query(".cube-table__header-checkbox input")!.getAttribute("aria-label")).toBe("Select all rows");
+      expect(bodyRows()[1].querySelector(".cube-table__row-checkbox input")!.getAttribute("aria-label")).toBe("Select row 2");
+      expect(queryAll(".cube-table__filter-input")[0].getAttribute("aria-label")).toBe("Filter Name");
+      expect(queryAll(".cube-table__filter-select option").map((option) => option.textContent!.trim())).toEqual(["All", "Yes", "No"]);
+      expect(query(".cube-table__loading")!.getAttribute("aria-label")).toBe("Loading");
+    });
+
+    it("overrides: replaces the texts and fills in the column and the row index", async () => {
+      host.ariaLabels.set({
+        selectRow: "Zeile {index} auswählen",
+        filter: "{column} filtern",
+        filterAll: "Alle",
+        filterTrue: "Ja",
+        filterFalse: "Nein",
+        expandRow: "Aufklappen",
+      });
+
+      host.selectionMode.set("multiple");
+      host.showCheckboxColumn.set(true);
+      host.showRowToggler.set(true);
+      await fixture.whenStable();
+
+      expect(bodyRows()[0].querySelector(".cube-table__row-checkbox input")!.getAttribute("aria-label")).toBe("Zeile 1 auswählen");
+      expect(queryAll(".cube-table__filter-input")[0].getAttribute("aria-label")).toBe("Name filtern");
+      expect(queryAll(".cube-table__filter-select option").map((option) => option.textContent!.trim())).toEqual(["Alle", "Ja", "Nein"]);
+      expect(bodyRows()[0].querySelector(".cube-table__row-toggler")!.getAttribute("aria-label")).toBe("Aufklappen");
+      expect(query(".cube-table__header-checkbox input")!.getAttribute("aria-label")).toBe("Select all rows");
+    });
+  });
+
+  describe("[paginatorAriaLabels]", () => {
+    it("overrides: reach the paginator", async () => {
+      host.paginator.set(true);
+      host.paginatorAriaLabels.set({ next: "Weiter" });
+      await fixture.whenStable();
+
+      expect(query(".cube-paginator__next")!.getAttribute("aria-label")).toBe("Weiter");
     });
   });
 
