@@ -90,6 +90,12 @@ describe("getRowKey()", () => {
   it("no data key: returns the row itself", () => {
     expect(getRowKey(rows[0], null)).toBe(rows[0]);
   });
+
+  it("key field without a value: returns the row itself", () => {
+    const row = { ...rows[0], id: undefined };
+
+    expect(getRowKey(row, "id")).toBe(row);
+  });
 });
 
 describe("resolveColumnFilter()", () => {

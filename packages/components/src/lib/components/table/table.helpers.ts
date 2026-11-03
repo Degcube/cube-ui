@@ -101,7 +101,7 @@ export function setFieldValue<T extends object>(row: T, field: string, value: un
   current[parts[parts.length - 1]] = value;
 }
 
-/** Falls back to the row object itself when no key is configured. */
+/** Falls back to the row object itself without a key or when the key field of the row is empty, so such rows never share a key. */
 export function getRowKey<T extends object>(row: T, dataKey: TableDataKey<T> | null): string | number | T {
   if (dataKey === null)
     return row;
@@ -110,6 +110,9 @@ export function getRowKey<T extends object>(row: T, dataKey: TableDataKey<T> | n
     return dataKey(row);
 
   const value = getFieldValue(row, dataKey);
+
+  if (value === null || value === undefined)
+    return row;
 
   return typeof value === "number" ? value : String(value);
 }

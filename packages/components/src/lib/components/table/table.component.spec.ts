@@ -467,6 +467,17 @@ describe("TableComponent", () => {
       expect(query(".cube-paginator__report")!.textContent!.trim()).toBe("1 - 5 of 7");
     });
 
+    it("row that is also in value: renders it in both places without a duplicate track key", async () => {
+      const warn = jest.spyOn(console, "warn").mockImplementation();
+      const zed = host.value().find((row) => row.name === "Zed")!;
+
+      host.frozenValue.set([zed]);
+      await fixture.whenStable();
+
+      expect(names().slice(0, 2)).toEqual(["Zed", "Zed"]);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it("next page: keeps the frozen rows on top", async () => {
       query<HTMLButtonElement>(".cube-paginator__next")!.click();
       await fixture.whenStable();

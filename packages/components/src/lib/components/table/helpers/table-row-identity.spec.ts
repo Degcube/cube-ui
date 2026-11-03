@@ -60,6 +60,13 @@ describe("TableRowIdentity", () => {
 
       expect(identity.stringKey(rows[0])).toBe("1");
     });
+
+    it("dataKey field without a value: returns an internal key per object that no key value can take", () => {
+      const sparse = new TableRowIdentity<{ id?: number }>({ id: "cube-table-0", dataKey: signal<TableDataKey<{ id?: number }> | null>("id") });
+
+      expect(sparse.stringKey({})).toBe("#0");
+      expect(sparse.stringKey({})).toBe("#1");
+    });
   });
 
   describe("elementId()", () => {

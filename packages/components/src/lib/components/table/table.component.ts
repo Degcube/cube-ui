@@ -565,6 +565,11 @@ export class TableComponent<T extends object> implements OnInit {
     return this.identity.elementId(row, "expansion");
   }
 
+  /** A row of `frozenValue` may also be in `value`, so the two groups track apart. */
+  protected trackRow(index: number, row: T): string {
+    return `${this.isFrozenRow(index) ? "frozen" : "data"}-${this.identity.stringKey(row)}`;
+  }
+
   protected isFrozenRow(index: number): boolean {
     return index < this.frozenCount();
   }

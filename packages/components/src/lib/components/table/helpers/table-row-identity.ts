@@ -23,8 +23,13 @@ export class TableRowIdentity<T extends object> {
 
   public stringKey(row: T): string {
     const dataKey = this._config.dataKey();
+    const key = getRowKey(row, dataKey);
 
-    return dataKey === null ? String(this._id(row)) : String(getRowKey(row, dataKey));
+    if (typeof key !== "object")
+      return String(key);
+
+    // With a dataKey the plain number could equal the key of another row.
+    return dataKey === null ? String(this._id(row)) : `#${this._id(row)}`;
   }
 
   public elementId(row: T, part: string): string {
