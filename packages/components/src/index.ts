@@ -87,7 +87,17 @@ export {
   startOfDay,
   withTime,
 } from "./lib/components/date-picker/date-picker.helpers";
-export * from "./lib/components/table/table.helpers";
+export {
+  cellText,
+  compareValues,
+  filterRows,
+  getFieldValue,
+  getRowKey,
+  matchesFilter,
+  setFieldValue,
+  sortRows,
+  toCSV,
+} from "./lib/components/table/table.helpers";
 export * from "./lib/components/input-number/number-format";
 export { DEFAULT_REDACT_KEYS, formatLogEntry } from "./lib/helpers/diagnostics-utils";
 export * from "./lib/helpers/icons";
