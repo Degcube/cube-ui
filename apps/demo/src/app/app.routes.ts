@@ -19,6 +19,12 @@ export const appRoutes: Routes = [
         loadComponent: () => import("./pages/theming/theming.page").then((m) => m.ThemingPage),
         resolve: { sources: () => import("./pages/theming/theming.page.sources").then((m) => m.SOURCES) },
       },
+      {
+        path: "texts",
+        title: "Texts and languages",
+        loadComponent: () => import("./pages/texts/texts.page").then((m) => m.TextsPage),
+        resolve: { sources: () => import("./pages/texts/texts.page.sources").then((m) => m.SOURCES) },
+      },
     ],
   },
   {

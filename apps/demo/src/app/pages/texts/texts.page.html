@@ -1,0 +1,57 @@
+<div class="page">
+  <header class="page__header">
+    <h1>Texts and languages</h1>
+    <p>
+      Every text a component brings along, visible or read out by a screen reader, comes from <code>TextsService</code>. English and German ship with the
+      library, English is the default. The service holds the texts in a signal, so a change shows on the page at once. This demo itself stays English: only the
+      texts of the components switch.
+    </p>
+  </header>
+
+  <section class="card">
+    <h2>Language</h2>
+    <p class="hint">
+      <code>TextsService.use("de")</code> switches at runtime, <code>provideCubeTexts(&#123; language: "de" &#125;)</code> at start. A tag with a region builds
+      on its language: <code>de-AT</code> reads <code>de</code>. Dates and numbers follow the <code>locale</code> input of their component, which here is bound
+      to the language.
+    </p>
+    <cube-select-button ariaLabel="Language" [options]="languages()" [ngModel]="texts.language()" [allowEmpty]="false" (selectionChange)="use($event)" />
+
+    <div class="row">
+      <cube-select label="Select" [options]="roles" [clearable]="true" [filter]="true" />
+      <cube-multi-select label="Multi select" [options]="roles" [filter]="true" />
+      <cube-password label="Password" [toggleMask]="true" />
+      <cube-toggle-button ariaLabel="Newsletter" />
+      <cube-rating [clearable]="true" [ngModel]="3" />
+    </div>
+    <div class="row">
+      <cube-date-picker [inline]="true" [showButtonBar]="true" [locale]="texts.language()" />
+    </div>
+    <cube-paginator [totalRecords]="120" [showCurrentPageReport]="true" [rowsPerPageOptions]="[10, 20, 50]" [locale]="texts.language()" />
+  </section>
+
+  <section class="card">
+    <h2>Change a text</h2>
+    <p class="hint">
+      <code>register(language, texts)</code> takes any part of the texts and leaves the rest alone, also for the two languages that ship. A text set on a
+      component, such as <code>placeholder</code>, still wins over it.
+    </p>
+    <div class="row">
+      <cube-input-text label="Placeholder of every select" placeholder="Please choose…" [(ngModel)]="placeholder" />
+      <button cubeButton variant="primary" (click)="renamePlaceholder()">Apply</button>
+      <cube-select ariaLabel="Role" [options]="roles" />
+      <cube-select ariaLabel="Role with its own placeholder" placeholder="Set on the component" [options]="roles" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Add a language</h2>
+    <p class="hint">
+      The same call adds a language. This French set covers only a part of the texts: whatever a language leaves out stays English, here most of the date
+      picker.
+    </p>
+    <div class="row">
+      <button cubeButton [disabled]="hasFrench()" (click)="addFrench()">Add French and switch to it</button>
+    </div>
+  </section>
+</div>

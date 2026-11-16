@@ -36,6 +36,12 @@
   overflow-y: auto;
 }
 
+.sidebar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .brand {
   font-size: 1.25rem;
   font-weight: 700;

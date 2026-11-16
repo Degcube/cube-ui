@@ -10,7 +10,13 @@
       }
     }
   </nav>
-  <button cubeButton variant="ghost" size="sm" (click)="toggleTheme()">{{ theme() === "dark" ? "Light" : "Dark" }} theme</button>
+  <div class="sidebar__actions">
+    <button cubeButton variant="ghost" size="sm" (click)="toggleTheme()">{{ theme() === "dark" ? "Light" : "Dark" }} theme</button>
+    <!-- Named in the language it switches to, so someone who cannot read the current one still finds it. -->
+    <button cubeButton variant="ghost" size="sm" [attr.lang]="otherLanguage()" (click)="switchLanguage()">
+      {{ otherLanguage() === "de" ? "Deutsch" : "English" }}
+    </button>
+  </div>
 </aside>
 
 <main #main class="content" id="main" tabindex="-1">
