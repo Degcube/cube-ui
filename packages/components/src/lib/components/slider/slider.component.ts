@@ -1,7 +1,20 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, output, signal, viewChild, viewChildren } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  ViewEncapsulation,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+  viewChildren,
+} from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
 import { PointerDragDirective } from "../../directives/pointer-drag/pointer-drag.directive";
-import { clamp, sliderKeyTarget, snapInRange } from "../../helpers/math";
+import { clamp, steppedKeyTarget, snapInRange } from "../../helpers/math";
+import { TextsService } from "../../services/texts.service";
 import { SliderOrientation, SliderValue } from "./slider.types";
 
 let nextId = 0;
@@ -23,6 +36,8 @@ let nextId = 0;
   },
 })
 export class SliderComponent extends FormControlBase<SliderValue> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Value at the left end of the track, or the bottom when vertical. A lower form value sits at that end, while the form keeps it until the next change. */
   public readonly min = input<number>(0);
   /** Value at the right end of the track, or the top when vertical. A higher form value sits at that end, while the form keeps it until the next change. */
@@ -72,6 +87,8 @@ export class SliderComponent extends FormControlBase<SliderValue> {
 
   private readonly _track = viewChild.required<ElementRef<HTMLElement>>("track");
   private readonly _handles = viewChildren<ElementRef<HTMLElement>>("handle");
+  /** A press on two handles at the same value: the first move decides which one follows, as only one of them can go that way. */
+  private _undecided = false;
 
   constructor() {
     super(0);
@@ -87,7 +104,7 @@ export class SliderComponent extends FormControlBase<SliderValue> {
     if (!this.range())
       return label || null;
 
-    return `${label && !this.ariaLabelledBy() ? `${label} ` : ""}${index === 0 ? "start" : "end"}`.trim();
+    return `${label && !this.ariaLabelledBy() ? `${label} ` : ""}${index === 0 ? this.texts().slider.start : this.texts().slider.end}`.trim();
   }
 
   /** A `range` handle lists itself as well: `aria-labelledby` would otherwise replace its `aria-label` and leave both handles with one name. */
@@ -104,20 +121,47 @@ export class SliderComponent extends FormControlBase<SliderValue> {
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>(".cube-slider__handle") : null;
     const handleIndex = target ? this._handles().findIndex((ref) => ref.nativeElement === target) : -1;
     const pointerValue = this._valueFromPointer(event);
-    const index = handleIndex >= 0 ? this.handleIndexes()[handleIndex] : this._nearestHandle(pointerValue);
+    const [start, end] = this.values();
+    const overlapping = this.range() && start === end;
+    const index = handleIndex >= 0 && !overlapping ? this.handleIndexes()[handleIndex] : this._nearestHandle(pointerValue);
+
+    if (index === null) {
+      this._undecided = true;
+      target?.focus();
+
+      return;
+    }
 
     if (handleIndex < 0)
       this._setHandle(index, pointerValue);
 
-    this.dragging.set(index);
-    this._handles()[this.handleIndexes().indexOf(index)]?.nativeElement.focus();
+    this._grab(index);
   }
 
   protected onTrackDragMove(event: PointerEvent): void {
-    this._setHandle(this.dragging()!, this._valueFromPointer(event));
+    if (this.isDisabled())
+      return;
+
+    const pointerValue = this._valueFromPointer(event);
+
+    if (this._undecided) {
+      const index = this._nearestHandle(pointerValue);
+
+      if (index === null)
+        return;
+
+      this._undecided = false;
+      this._grab(index);
+    }
+
+    const dragging = this.dragging();
+
+    if (dragging !== null)
+      this._setHandle(dragging, pointerValue);
   }
 
   protected onTrackDragEnd(): void {
+    this._undecided = false;
     this.dragging.set(null);
     this.markTouched();
     this.slideEnd.emit(this.value());
@@ -127,7 +171,7 @@ export class SliderComponent extends FormControlBase<SliderValue> {
     if (this.isDisabled())
       return;
 
-    const next = sliderKeyTarget(event.key, this.values()[index], this.min(), this.max(), this.step());
+    const next = steppedKeyTarget(event.key, this.values()[index], this.min(), this.max(), this.step());
 
     if (next === null)
       return;
@@ -160,13 +204,21 @@ export class SliderComponent extends FormControlBase<SliderValue> {
       this.updateValue(next);
   }
 
-  private _nearestHandle(value: number): number {
+  private _grab(index: number): void {
+    this.dragging.set(index);
+    this._handles()[this.handleIndexes().indexOf(index)]?.nativeElement.focus();
+  }
+
+  /** `null` for a value on two handles at the same position: neither is nearer, and each can only move to its own side. */
+  private _nearestHandle(value: number): number | null {
     if (!this.range())
       return 1;
 
     const [start, end] = this.values();
 
-    // Ties go to the end handle so both handles stay reachable when they overlap at the minimum.
+    if (start === end)
+      return value < start ? 0 : value > end ? 1 : null;
+
     return Math.abs(value - start) < Math.abs(value - end) ? 0 : 1;
   }
 

@@ -9,11 +9,11 @@ export function rescale(value: number, from: readonly [number, number], to: read
   return span === 0 ? to[0] : to[0] + ((value - from[0]) / span) * (to[1] - to[0]);
 }
 
+/** String() writes numbers below 1e-6 with an exponent: "2.5e-7" has one digit in the mantissa and seven more from the exponent. */
 function decimalPlaces(value: number): number {
-  const text = String(value);
-  const index = text.indexOf(".");
+  const [mantissa, exponent = "0"] = String(value).split("e");
 
-  return index === -1 ? 0 : text.length - index - 1;
+  return Math.max(0, (mantissa.split(".")[1]?.length ?? 0) - Number(exponent));
 }
 
 /** Rounds to the nearest multiple of `step` counted from `min`, without floating-point noise: `snapToStep(0.30000000000000004, 0.1, 0)` is `0.3`. */
@@ -58,4 +58,25 @@ export function sliderKeyTarget(key: string, current: number, min: number, max: 
     default:
       return null;
   }
+}
+
+/**
+ * `sliderKeyTarget()` for a control whose values lie on steps counted from `min`: an arrow key moves to the next step in its
+ * direction. A value between two steps, such as a `max` that is no multiple of the step, would otherwise skip the step beside it.
+ */
+export function steppedKeyTarget(key: string, current: number, min: number, max: number, step: number): number | null {
+  const direction = key === "ArrowRight" || key === "ArrowUp" ? 1 : key === "ArrowLeft" || key === "ArrowDown" ? -1 : null;
+
+  return direction === null || step <= 0 ? sliderKeyTarget(key, current, min, max, step) : neighbourStep(current, min, step, direction);
+}
+
+function neighbourStep(current: number, min: number, step: number, direction: 1 | -1): number {
+  const steps = (current - min) / step;
+  const nearest = Math.round(steps);
+
+  // Float noise such as 0.2 / 0.1 = 2.0000000000000004 still counts as a value on a step.
+  if (Math.abs(steps - nearest) < 1e-9)
+    return current + direction * step;
+
+  return min + (direction === 1 ? Math.ceil(steps) : Math.floor(steps)) * step;
 }

@@ -164,6 +164,17 @@ describe("SliderComponent", () => {
       expect(host.control.value).toBe(61);
     });
 
+    it("ArrowLeft from a max that is no multiple of the step: moves to the last step below it", async () => {
+      host.step.set(30);
+      host.control.setValue(100);
+      await fixture.whenStable();
+
+      keydown(handles()[0], "ArrowLeft");
+      await fixture.whenStable();
+
+      expect(host.control.value).toBe(90);
+    });
+
     it("max that is no multiple of the step: still reaches the max", async () => {
       host.step.set(30);
       await fixture.whenStable();
@@ -230,6 +241,17 @@ describe("SliderComponent", () => {
   });
 
   describe("pointer drag", () => {
+    it("control disabled during a drag: stops following the pointer", async () => {
+      pointer("pointerdown", 100);
+      host.control.disable();
+      await fixture.whenStable();
+
+      pointer("pointermove", 160);
+
+      expect(host.control.value).toBe(50);
+      pointer("pointerup", 160);
+    });
+
     it("press on the track: jumps to the pointer", () => {
       pointer("pointerdown", 100);
       expect(host.control.value).toBe(50);
@@ -336,6 +358,39 @@ describe("SliderComponent", () => {
       pointer("pointermove", 180);
       expect(host.control.value).toEqual([61, 61]);
       pointer("pointerup", 180);
+    });
+
+    it("press on two handles at the maximum, then a move to the left: moves the start handle", async () => {
+      host.control.setValue([100, 100]);
+      await fixture.whenStable();
+
+      pointer("pointerdown", 200, handles()[1]);
+      expect(host.control.value).toEqual([100, 100]);
+
+      pointer("pointermove", 120);
+      expect(host.control.value).toEqual([60, 100]);
+      pointer("pointerup", 120);
+    });
+
+    it("press on the track left of two handles at the same value: moves the start handle there", async () => {
+      host.control.setValue([60, 60]);
+      await fixture.whenStable();
+
+      pointer("pointerdown", 40);
+
+      expect(host.control.value).toEqual([20, 60]);
+      pointer("pointerup", 40);
+    });
+
+    it("press on two handles at the same value, then a move to the right: moves the end handle", async () => {
+      host.control.setValue([60, 60]);
+      await fixture.whenStable();
+
+      pointer("pointerdown", 120, handles()[0]);
+      pointer("pointermove", 160);
+
+      expect(host.control.value).toEqual([60, 80]);
+      pointer("pointerup", 160);
     });
   });
 });

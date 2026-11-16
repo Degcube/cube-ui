@@ -1,4 +1,4 @@
-import { rescale, snapInRange, sliderKeyTarget } from "./math";
+import { rescale, sliderKeyTarget, snapInRange, snapToStep, steppedKeyTarget } from "./math";
 
 describe("sliderKeyTarget()", () => {
   const target = (key: string, step = 2, page?: number): number | null => sliderKeyTarget(key, 50, 10, 90, step, page);
@@ -47,6 +47,29 @@ describe("sliderKeyTarget()", () => {
   });
 });
 
+describe("steppedKeyTarget()", () => {
+  it("arrow key from a value on a step: moves by one step", () => {
+    expect(steppedKeyTarget("ArrowRight", 50, 10, 90, 2)).toBe(52);
+    expect(steppedKeyTarget("ArrowDown", 50, 10, 90, 2)).toBe(48);
+    expect(steppedKeyTarget("ArrowRight", 0.2, 0, 1, 0.1)).toBe(0.2 + 0.1);
+  });
+
+  it("arrow key from a value between two steps: moves to the step beside it", () => {
+    expect(steppedKeyTarget("ArrowLeft", 100, 0, 100, 30)).toBe(90);
+    expect(steppedKeyTarget("ArrowRight", 100, 0, 100, 30)).toBe(120);
+    expect(steppedKeyTarget("ArrowRight", 5, 0, 10, 2)).toBe(6);
+    expect(steppedKeyTarget("ArrowDown", 5, 0, 10, 2)).toBe(4);
+    expect(steppedKeyTarget("ArrowUp", 90, 10, 90, 7)).toBe(94);
+  });
+
+  it("non-positive step or another slider key: answers like sliderKeyTarget()", () => {
+    expect(steppedKeyTarget("ArrowUp", 5.5, 0, 10, 0)).toBe(6.5);
+    expect(steppedKeyTarget("End", 5, 0, 10, 2)).toBe(10);
+    expect(steppedKeyTarget("PageUp", 5, 0, 100, 2)).toBe(25);
+    expect(steppedKeyTarget("Enter", 5, 0, 10, 2)).toBeNull();
+  });
+});
+
 describe("rescale()", () => {
   it.each<[number, number]>([
     [0, 100],
@@ -63,6 +86,17 @@ describe("rescale()", () => {
 
   it("source range without length: returns the start of the target range", () => {
     expect(rescale(7, [3, 3], [10, 20])).toBe(10);
+  });
+});
+
+describe("snapToStep()", () => {
+  it("step with decimals: rounds without float noise", () => {
+    expect(snapToStep(0.30000000000000004, 0.1, 0)).toBe(0.3);
+  });
+
+  it("step below 1e-6, which String() writes with an exponent: keeps its decimals", () => {
+    expect(snapToStep(5e-7, 1e-7, 0)).toBe(5e-7);
+    expect(snapToStep(7.4e-7, 2.5e-7, 0)).toBe(7.5e-7);
   });
 });
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, signal, viewChild } from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
 import { PointerDragDirective } from "../../directives/pointer-drag/pointer-drag.directive";
-import { clamp, rescale, snapInRange, sliderKeyTarget } from "../../helpers/math";
+import { clamp, rescale, snapInRange, steppedKeyTarget } from "../../helpers/math";
 import { MID, SIZE, arcPath, radians } from "./knob.helpers";
 
 /** The dial runs clockwise from bottom left to bottom right and leaves a sixth of the circle open at the bottom. */
@@ -81,7 +81,7 @@ export class KnobComponent extends FormControlBase<number> {
     if (!this.interactive())
       return;
 
-    const next = sliderKeyTarget(event.key, this.clampedValue(), this.min(), this.max(), this.step());
+    const next = steppedKeyTarget(event.key, this.clampedValue(), this.min(), this.max(), this.step());
 
     if (next === null)
       return;
@@ -93,7 +93,7 @@ export class KnobComponent extends FormControlBase<number> {
   protected updateFromPointer(event: PointerEvent): void {
     const rect = this._svg().nativeElement.getBoundingClientRect();
 
-    if (rect.width === 0 || rect.height === 0)
+    if (rect.width === 0 || rect.height === 0 || !this.interactive())
       return;
 
     // Pointer position in viewBox units, relative to the centre, with y pointing up.

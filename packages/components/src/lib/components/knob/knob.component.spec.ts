@@ -200,6 +200,16 @@ describe("KnobComponent", () => {
   });
 
   describe("pointer drag", () => {
+    it("control disabled during a drag: stops following the pointer", async () => {
+      pointer("pointerdown", 50, 0);
+      host.control.disable();
+      await fixture.whenStable();
+
+      pointer("pointermove", 100, 50);
+
+      expect(host.control.value).toBe(50);
+    });
+
     it("press: jumps to the pointer", () => {
       // Top centre is the middle of the 300° sweep.
       pointer("pointerdown", 50, 0);
