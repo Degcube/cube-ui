@@ -12,8 +12,8 @@
         <input
           type="search"
           class="cube-table__global-filter-input"
-          [placeholder]="globalFilterPlaceholder()"
-          [attr.aria-label]="globalFilterPlaceholder()"
+          [placeholder]="globalFilterPlaceholder() ?? texts().common.filterPlaceholder"
+          [attr.aria-label]="globalFilterPlaceholder() ?? texts().common.filterPlaceholder"
           [value]="filtering.globalText()"
           (input)="onGlobalFilterInput($event)" />
       </div>
@@ -137,7 +137,7 @@
                   tabindex="0"
                   aria-orientation="vertical"
                   cubePointerDrag
-                  [attr.aria-label]="labels().resizeColumn.replace('{column}', column.header)"
+                  [attr.aria-label]="labels().resizeColumn | cubeText: { column: column.header }"
                   [attr.aria-valuenow]="layout.currentWidth(column)"
                   [attr.aria-valuemin]="layout.minWidths()[column.field]"
                   [attr.aria-valuemax]="layout.tableWidth() || null"
@@ -169,7 +169,7 @@
                   @if (filtering.config(column).type === "boolean") {
                     <select
                       class="cube-table__filter-select"
-                      [attr.aria-label]="labels().filter.replace('{column}', column.header)"
+                      [attr.aria-label]="labels().filter | cubeText: { column: column.header }"
                       [value]="filtering.inputValue(column)"
                       (change)="onFilterInput(column, $event)">
                       <option value="">{{ filtering.config(column).placeholder || labels().filterAll }}</option>
@@ -181,7 +181,7 @@
                       class="cube-table__filter-input"
                       [type]="filtering.inputType(column)"
                       [placeholder]="filtering.config(column).placeholder ?? ''"
-                      [attr.aria-label]="labels().filter.replace('{column}', column.header)"
+                      [attr.aria-label]="labels().filter | cubeText: { column: column.header }"
                       [value]="filtering.inputValue(column)"
                       (input)="onFilterInput(column, $event)" />
                   }
@@ -216,7 +216,7 @@
             <td class="cube-table__td cube-table__td--checkbox cube-table__td--frozen-left" [attr.role]="cellRole()">
               <cube-checkbox
                 class="cube-table__checkbox cube-table__row-checkbox"
-                [ariaLabel]="labels().selectRow.replace('{index}', '' + (rowIndexOf(i) + 1))"
+                [ariaLabel]="labels().selectRow | cubeText: { index: rowIndexOf(i) + 1 }"
                 [disabled]="!rowSelection.isSelectable(row)"
                 [checked]="isSelected(row)"
                 (change)="onRowCheckboxChange(row, i, !isSelected(row))" />

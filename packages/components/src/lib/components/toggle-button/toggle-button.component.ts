@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input } from "@angular/core";
 import { ToggleControlBase } from "../../base/toggle-control.base";
 import { CubeIconName } from "../../helpers/icons";
+import { TextsService } from "../../services/texts.service";
 import { ButtonComponent } from "../button/button.component";
 import { ButtonIconPosition } from "../button/button.types";
 
@@ -20,10 +21,12 @@ import { ButtonIconPosition } from "../button/button.types";
   },
 })
 export class ToggleButtonComponent extends ToggleControlBase<boolean> {
-  /** Button text while on. Empty leaves only the icon, which then needs `ariaLabel`. */
-  public readonly onLabel = input<string>("Yes");
-  /** Button text while off. Empty leaves only the icon, which then needs `ariaLabel`. */
-  public readonly offLabel = input<string>("No");
+  protected readonly texts = inject(TextsService).texts;
+
+  /** Button text while on. Empty leaves only the icon, which then needs `ariaLabel`. `null` takes the text of the current language from `TextsService`. */
+  public readonly onLabel = input<string | null>(null);
+  /** Button text while off. Empty leaves only the icon, which then needs `ariaLabel`. `null` takes the text of the current language from `TextsService`. */
+  public readonly offLabel = input<string | null>(null);
   /** Icon while on. `null` shows none. */
   public readonly onIcon = input<CubeIconName | null>(null);
   /** Icon while off. `null` shows none. */
@@ -37,7 +40,9 @@ export class ToggleButtonComponent extends ToggleControlBase<boolean> {
   /** Lets the user switch the button off again. With `false` it stays on once it is on, and only the form can turn it off. */
   public readonly allowEmpty = input<boolean>(true);
 
-  protected readonly currentLabel = computed(() => (this.value() ? this.onLabel() : this.offLabel()));
+  protected readonly currentLabel = computed(() =>
+    this.value() ? (this.onLabel() ?? this.texts().toggleButton.on) : (this.offLabel() ?? this.texts().toggleButton.off),
+  );
   protected readonly currentIcon = computed<CubeIconName | null>(() => (this.value() ? this.onIcon() : this.offIcon()));
   protected readonly hostClasses = computed(() => `cube-toggle-button cube-toggle-button--${this.size()}`);
 

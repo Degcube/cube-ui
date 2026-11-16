@@ -1,5 +1,5 @@
 @if (visible()) {
-  <nav class="cube-paginator__nav" aria-label="Pagination">
+  <nav class="cube-paginator__nav" [attr.aria-label]="labels().navigation">
     @if (leftTemplate(); as template) {
       <span class="cube-paginator__left"><ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="templateContext()" /></span>
     }

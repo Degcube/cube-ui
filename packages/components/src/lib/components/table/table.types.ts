@@ -224,7 +224,6 @@ export interface TableAriaLabels {
   expandRow: string;
   collapseRow: string;
   filter: string;
-  /** First option of a boolean filter when the column filter has no `placeholder`. */
   filterAll: string;
   filterTrue: string;
   filterFalse: string;

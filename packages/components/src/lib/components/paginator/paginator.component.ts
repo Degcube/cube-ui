@@ -1,21 +1,25 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, TemplateRef, ViewEncapsulation, computed, contentChild, effect, input, model, output } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  ViewEncapsulation,
+  computed,
+  contentChild,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+} from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { SelectOption } from "../../interfaces/select-option";
+import { CubeTexts } from "../../interfaces/texts";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { SelectComponent } from "../select/select.component";
 import { PaginatorLeftTemplateDirective, PaginatorRightTemplateDirective } from "./paginator-templates.directive";
 import { PaginatorAriaLabels, PaginatorJumpToPage, PaginatorState, PaginatorTemplateContext } from "./paginator.types";
-
-const DEFAULT_ARIA_LABELS: PaginatorAriaLabels = {
-  first: "First page",
-  previous: "Previous page",
-  next: "Next page",
-  last: "Last page",
-  page: "Page {page}",
-  rowsPerPage: "Rows per page",
-  jumpToPage: "Jump to page",
-};
 
 let nextId = 0;
 
@@ -32,6 +36,8 @@ let nextId = 0;
   },
 })
 export class PaginatorComponent {
+  private readonly _texts = inject(TextsService).texts;
+
   /** Records across all pages, decides the page count. `0` leaves no pages and keeps `first`, as the records may still be loading. */
   public readonly totalRecords = input<number>(0);
   /** Records per page, below 1 it counts as 1. The rows select writes it back, and a smaller page count pulls `first` onto the last page. */
@@ -54,8 +60,9 @@ export class PaginatorComponent {
   /**
    * Text of the page report with the tokens `{first}`, `{last}`, `{totalRecords}`, `{currentPage}`, `{totalPages}` and `{rows}`.
    * Numbers are formatted with `locale`, and only the first occurrence of a token is replaced.
+   * `null` takes the text of the current language from `TextsService`.
    */
-  public readonly currentPageReportTemplate = input<string>("{first} - {last} of {totalRecords}");
+  public readonly currentPageReportTemplate = input<string | null>(null);
   /** Adds a way to jump to a page: `input` is a number field that commits on change or Enter, `dropdown` lists every page, `null` adds nothing. */
   public readonly jumpToPage = input<PaginatorJumpToPage>(null);
   /** Keeps the paginator visible with a single page. */
@@ -76,7 +83,7 @@ export class PaginatorComponent {
   protected readonly visible = computed<boolean>(() => this.alwaysShow() || this.pageCount() > 1);
   protected readonly isFirst = computed<boolean>(() => this.page() <= 0);
   protected readonly isLast = computed<boolean>(() => this.page() >= this.pageCount() - 1);
-  protected readonly labels = computed<PaginatorAriaLabels>(() => ({ ...DEFAULT_ARIA_LABELS, ...this.ariaLabels() }));
+  protected readonly labels = computed<CubeTexts["paginator"]>(() => ({ ...this._texts().paginator, ...this.ariaLabels() }));
   /** Current state: payload of `pageChange` and context of the left/right templates. */
   protected readonly state = computed<PaginatorState>(() => ({ first: this.first(), rows: this.rows(), page: this.page(), pageCount: this.pageCount() }));
   protected readonly templateContext = computed<PaginatorTemplateContext>(() => ({ $implicit: this.state(), state: this.state() }));
@@ -96,7 +103,7 @@ export class PaginatorComponent {
 
     const format = (value: number): string => this._numberFormat().format(value);
 
-    return this.currentPageReportTemplate()
+    return (this.currentPageReportTemplate() ?? this.labels().report)
       .replace("{first}", format(first))
       .replace("{last}", format(last))
       .replace("{totalRecords}", format(total))
@@ -140,9 +147,9 @@ export class PaginatorComponent {
     effect(() => this.pageControl.setValue(this.page()));
   }
 
-  /** Navigates to a zero based page index (clamped) and emits `pageChange`. */
+  /** Navigates to a zero based page index (clamped, a fraction rounded down) and emits `pageChange`. */
   public changePage(page: number): void {
-    const target = Math.max(0, Math.min(page, Math.max(0, this.pageCount() - 1)));
+    const target = Math.max(0, Math.min(Math.floor(page), Math.max(0, this.pageCount() - 1)));
     const first = target * Math.max(1, this.rows());
 
     if (first === this.first())

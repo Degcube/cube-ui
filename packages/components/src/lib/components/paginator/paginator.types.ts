@@ -11,6 +11,7 @@ export interface PaginatorState {
 export type PaginatorJumpToPage = "input" | "dropdown" | null;
 
 export interface PaginatorAriaLabels {
+  navigation: string;
   first: string;
   previous: string;
   next: string;

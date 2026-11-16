@@ -33,7 +33,7 @@ export interface DialogOptions<TData = unknown> {
   modal?: boolean;
   /** Shows the close (×) button (default true). */
   closable?: boolean;
-  /** Accessible name of the close button (default "Close"). */
+  /** Accessible name of the close button (default: the `common.close` text of the language in use). */
   closeLabel?: string;
   closeOnEscape?: boolean;
   closeOnBackdropClick?: boolean;

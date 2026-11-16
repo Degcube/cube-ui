@@ -303,6 +303,15 @@ describe("PaginatorComponent", () => {
       expect(host.first()).toBe(60);
     });
 
+    it("fractional page: jumps to the start of the page it lies on and corrects the input", async () => {
+      input.value = "2.5";
+      input.dispatchEvent(new Event("change"));
+      await fixture.whenStable();
+
+      expect(host.first()).toBe(10);
+      expect(input.value).toBe("2");
+    });
+
     it("page beyond the last one: jumps to the last page and corrects the input", async () => {
       input.value = "99";
       input.dispatchEvent(new Event("change"));

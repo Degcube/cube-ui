@@ -52,7 +52,16 @@ export * from "./lib/directives/key-filter/key-filter.directive";
 export * from "./lib/directives/overlay-panel/overlay-panel.directive";
 
 export * from "./lib/components/color-picker/color";
-export * from "./lib/components/editor/html-sanitizer";
+export {
+  EDITOR_ALLOWED_ATTRIBUTES,
+  EDITOR_ALLOWED_TAGS,
+  type EditorAllowedAttributes,
+  type EditorAllowedTag,
+  type HtmlSanitizerOptions,
+  htmlToText,
+  isSafeUrl,
+  sanitizeHtml,
+} from "./lib/components/editor/html-sanitizer";
 export type {
   DateConstraints,
   DateLocaleNames,
@@ -114,7 +123,24 @@ export {
 export * from "./lib/helpers/option-navigator";
 export * from "./lib/helpers/overlay";
 export * from "./lib/helpers/provide-diagnostics";
-export * from "./lib/helpers/tree-model";
+export * from "./lib/helpers/provide-texts";
+export { CUBE_TEXTS_DE, CUBE_TEXTS_EN, formatText } from "./lib/helpers/texts";
+export {
+  type FlattenTreeOptions,
+  type TreeFilterState,
+  type TreeIndex,
+  type TreeMatcher,
+  type TreePropagation,
+  ancestorKeys,
+  buildTreeFilterState,
+  collectPartialKeys,
+  defaultTreeMatcher,
+  flattenTree,
+  indexTree,
+  isExpandableNode,
+  nodesInTreeOrder,
+  toggleTreeSelection,
+} from "./lib/helpers/tree-model";
 export * from "./lib/helpers/tree-view";
 
 export type {
@@ -142,6 +168,7 @@ export type {
 } from "./lib/interfaces/logging";
 export * from "./lib/interfaces/menu-item";
 export * from "./lib/interfaces/select-option";
+export * from "./lib/interfaces/texts";
 export * from "./lib/interfaces/toast-message";
 export * from "./lib/interfaces/tree-node";
 export * from "./lib/components/autocomplete/autocomplete.types";
@@ -225,6 +252,7 @@ export * from "./lib/services/error-handler.service";
 export * from "./lib/services/logger.service";
 export * from "./lib/services/memory-log-sink.service";
 export * from "./lib/services/notification.service";
+export * from "./lib/services/texts.service";
 
 export { clamp, snapToStep } from "./lib/helpers/math";
 

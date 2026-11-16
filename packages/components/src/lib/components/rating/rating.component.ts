@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, signal, viewChildren } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, inject, input, signal, viewChildren } from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
 import { CubeIconName } from "../../helpers/icons";
 import { clamp } from "../../helpers/math";
+import { formatText } from "../../helpers/texts";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 
 @Component({
@@ -20,6 +22,8 @@ import { IconComponent } from "../icon/icon.component";
   },
 })
 export class RatingComponent extends FormControlBase<number | null> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Count of stars, which is also the highest value a click can select. Fractions are rounded down, `0` or less renders none. */
   public readonly stars = input<number>(5);
   /** Shows a clear button in front of the stars and enables Backspace/Delete. */
@@ -30,14 +34,13 @@ export class RatingComponent extends FormControlBase<number | null> {
   public readonly onIcon = input<CubeIconName>("star");
   /** Icon of the stars above the value or the hovered star, drawn as an outline. */
   public readonly offIcon = input<CubeIconName>("star");
-  /** Accessible name for the star group. An empty string leaves it unnamed. */
-  public readonly ariaLabel = input<string>("Rating");
-  /** Accessible name and tooltip of the clear button. Only used with `clearable`. */
-  public readonly clearAriaLabel = input<string>("Clear rating");
+  /** Accessible name for the star group. An empty string leaves it unnamed. `null` takes the text of the current language from `TextsService`. */
+  public readonly ariaLabel = input<string | null>(null);
+  /** Accessible name and tooltip of the clear button. Only used with `clearable`. `null` takes the text of the current language from `TextsService`. */
+  public readonly clearAriaLabel = input<string | null>(null);
 
   protected readonly hoverValue = signal<number | null>(null);
   protected readonly starValues = computed<number[]>(() => Array.from({ length: Math.max(0, Math.floor(this.stars())) }, (_, i) => i + 1));
-  /** Value used for the visual state: the hovered star while hovering, the selected value otherwise. */
   protected readonly previewValue = computed<number | null>(() => this.hoverValue() ?? this.value());
   protected readonly interactive = computed<boolean>(() => !this.isDisabled() && !this.readonly());
 
@@ -72,7 +75,7 @@ export class RatingComponent extends FormControlBase<number | null> {
   }
 
   protected starLabel(star: number): string {
-    return `${star} ${star === 1 ? "star" : "stars"}`;
+    return formatText(star === 1 ? this.texts().rating.star : this.texts().rating.stars, { count: star });
   }
 
   protected select(star: number): void {

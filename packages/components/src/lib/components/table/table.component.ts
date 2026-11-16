@@ -26,7 +26,9 @@ import {
 import { PointerDragDirective } from "../../directives/pointer-drag/pointer-drag.directive";
 import { CubeIconName } from "../../helpers/icons";
 import { CubeSize } from "../../interfaces/cube-size";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
 import { LoggerService } from "../../services/logger.service";
+import { TextsService } from "../../services/texts.service";
 import { CheckboxComponent } from "../checkbox/checkbox.component";
 import { IconComponent } from "../icon/icon.component";
 import { PaginatorComponent } from "../paginator/paginator.component";
@@ -87,26 +89,13 @@ import {
   TableStateStorage,
 } from "./table.types";
 
-const DEFAULT_ARIA_LABELS: TableAriaLabels = {
-  selectAll: "Select all rows",
-  selectRow: "Select row {index}",
-  expandColumn: "Expand",
-  expandRow: "Expand row",
-  collapseRow: "Collapse row",
-  filter: "Filter {column}",
-  filterAll: "All",
-  filterTrue: "Yes",
-  filterFalse: "No",
-  resizeColumn: "Resize column {column}",
-  loading: "Loading",
-};
 const EDITOR_FOCUS_TARGET = ".cube-table__editor input, .cube-table__editor select, .cube-table__editor textarea, .cube-table__editor [tabindex]";
 
 let nextId = 0;
 
 @Component({
   selector: "cube-table",
-  imports: [NgTemplateOutlet, CheckboxComponent, IconComponent, PaginatorComponent, PointerDragDirective],
+  imports: [FormatTextPipe, NgTemplateOutlet, CheckboxComponent, IconComponent, PaginatorComponent, PointerDragDirective],
   templateUrl: "./table.component.html",
   styleUrl: "./table.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,6 +114,7 @@ let nextId = 0;
   },
 })
 export class TableComponent<T extends object> implements OnInit {
+  protected readonly texts = inject(TextsService).texts;
   private readonly _logger = inject(LoggerService).scoped("table");
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _injector = inject(Injector);
@@ -144,10 +134,10 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly loading = input<boolean>(false);
   /** Icon that spins in the `loading` overlay. */
   public readonly loadingIcon = input<CubeIconName>("loader");
-  /** Text of the single body row shown with nothing to render and no active filter. A `cubeTableEmpty` template replaces it. */
-  public readonly emptyMessage = input<string>("No records found");
-  /** Takes the place of `emptyMessage` while a filter is active and no row is left, even if `value` itself is empty. `cubeTableEmpty` overrides both. */
-  public readonly emptyFilterMessage = input<string>("No records match the filters");
+  /** Text of the single body row shown with nothing to render and no active filter. A `cubeTableEmpty` template replaces it. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
+  /** Takes the place of `emptyMessage` while a filter is active and no row is left, even if `value` itself is empty. `cubeTableEmpty` overrides both. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyFilterMessage = input<string | null>(null);
   /**
    * Accessible caption (`<caption>`), also shown in the header bar.
    * A `cubeTableCaption` template replaces it in the header bar only, next to the global filter.
@@ -180,8 +170,8 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly globalFilterFields = input<string[]>([]);
   /** Adds a search box to the header bar. Its text lands in `filters.global` as `contains` after `filterDelay`. */
   public readonly showGlobalFilter = input<boolean>(false);
-  /** Placeholder and accessible label of the search box. Only used with `showGlobalFilter`. */
-  public readonly globalFilterPlaceholder = input<string>("Search…");
+  /** Placeholder and accessible label of the search box. Only used with `showGlobalFilter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly globalFilterPlaceholder = input<string | null>(null);
   /**
    * Active filters by field as `{ value, matchMode }`; the reserved key `global` holds the global filter. Entries with an empty value are ignored.
    * A change from outside filters the rows, but neither returns to the first page nor emits `filtered` or `lazyLoad`.
@@ -365,7 +355,7 @@ export class TableComponent<T extends object> implements OnInit {
   protected readonly layout = new TableColumnLayout<T>({ columns: this.columns, reorderable: this.reorderableColumns });
   protected readonly cellEdit = new TableCellEditState<T>({ key: (row: T): string => this.identity.stringKey(row) });
   protected readonly hostClasses = computed(() => `cube-table cube-table--${this.size()}`);
-  protected readonly labels = computed<TableAriaLabels>(() => ({ ...DEFAULT_ARIA_LABELS, ...this.ariaLabels() }));
+  protected readonly labels = computed<TableAriaLabels>(() => ({ ...this.texts().table, ...this.ariaLabels() }));
   protected readonly stacked = signal<boolean>(false);
 
   protected readonly hasCheckboxColumn = computed(() => this.selectionMode() === "multiple" && this.showCheckboxColumn());
@@ -404,7 +394,11 @@ export class TableComponent<T extends object> implements OnInit {
     filtered: this.filtering.isFiltered(),
     columnCount: this.columnCount(),
   }));
-  protected readonly emptyText = computed<string>(() => (this.filtering.isFiltered() ? this.emptyFilterMessage() : this.emptyMessage()));
+  protected readonly emptyText = computed<string>(() =>
+    this.filtering.isFiltered()
+      ? (this.emptyFilterMessage() ?? this.texts().table.emptyFilterMessage)
+      : (this.emptyMessage() ?? this.texts().table.emptyMessage),
+  );
   protected readonly footerContext = computed<TableFooterContext<T>>(() => ({
     $implicit: this.layout.visible(),
     columns: this.layout.visible(),

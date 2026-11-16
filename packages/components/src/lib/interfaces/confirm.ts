@@ -46,14 +46,14 @@ export interface ConfirmDialogOptions extends Pick<
 }
 
 export interface ConfirmOptions extends ConfirmDialogOptions {
-  /** Accept button: a label, or a full button config. Defaults: "Yes", variant by severity (`primary` / `warning` / `danger`). */
+  /** Accept button: a label, or a full button config. Defaults: the `confirm.accept` text of the language in use, variant by severity (`primary` / `warning` / `danger`). */
   accept?: string | ConfirmButton;
-  /** Reject button: a label, or a full button config. Defaults: "No", neutral variant. */
+  /** Reject button: a label, or a full button config. Defaults: the `confirm.reject` text of the language in use, neutral variant. */
   reject?: string | ConfirmButton;
 }
 
 export interface AlertOptions extends ConfirmDialogOptions {
-  /** The only button. Defaults: "OK", variant by severity. */
+  /** The only button. Defaults: the `confirm.ok` text of the language in use, variant by severity. */
   ok?: string | ConfirmButton;
 }
 
@@ -62,7 +62,7 @@ export interface ChooseOptions<T> extends ConfirmDialogOptions {
   choices: readonly ConfirmChoice<T>[];
 }
 
-/** Application-wide defaults, set once with `ConfirmService.configure()` (labels are the i18n hook). */
+/** Application-wide defaults, set once with `ConfirmService.configure()`. A label left out follows the language in use. */
 export interface ConfirmDefaults extends Pick<DialogOptions, "position" | "width" | "closable" | "closeLabel" | "closeOnEscape" | "closeOnBackdropClick"> {
   acceptLabel?: string;
   rejectLabel?: string;

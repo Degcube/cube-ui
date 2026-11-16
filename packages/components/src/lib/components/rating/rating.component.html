@@ -3,8 +3,8 @@
   <button
     type="button"
     class="cube-rating__clear"
-    [attr.aria-label]="clearAriaLabel()"
-    [title]="clearAriaLabel()"
+    [attr.aria-label]="clearAriaLabel() ?? texts().rating.clear"
+    [title]="clearAriaLabel() ?? texts().rating.clear"
     [disabled]="!interactive() || value() === null"
     (click)="clear()">
     <cube-icon name="x" />
@@ -16,7 +16,7 @@
 <div
   class="cube-rating__group"
   role="radiogroup"
-  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-label]="(ariaLabel() ?? texts().rating.label) || null"
   [attr.aria-readonly]="readonly() || null"
   [attr.aria-disabled]="isDisabled() || null"
   (keydown)="onKeydown($event)"
