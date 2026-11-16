@@ -2,20 +2,22 @@
   <span class="cube-editor__label" [id]="id + '-label'">{{ label() }}</span>
 }
 <div class="cube-editor__frame">
-  <div class="cube-editor__toolbar" role="toolbar" aria-label="Formatting" [attr.aria-controls]="id + '-content'">
+  <div class="cube-editor__toolbar" role="toolbar" [attr.aria-label]="texts().editor.toolbar" [attr.aria-controls]="id + '-content'">
     @for (item of toolbar(); track $index) {
       @if (item === "separator") {
         <span class="cube-editor__separator" role="separator" aria-orientation="vertical"></span>
       } @else if (item === "heading") {
         <select
           class="cube-editor__heading"
-          aria-label="Block format"
+          [attr.aria-label]="texts().editor.blockFormat"
           [value]="blockFormat()"
           [disabled]="!isEditable()"
           (mousedown)="$event.stopPropagation()"
           (change)="onBlockFormatChange($event)">
           @for (format of blockFormats; track format) {
-            <option [value]="format" [selected]="format === blockFormat()">{{ format === "p" ? "Paragraph" : "Heading " + format.slice(1) }}</option>
+            <option [value]="format" [selected]="format === blockFormat()">
+              {{ format === "p" ? texts().editor.paragraph : (texts().editor.heading | cubeText: { level: format.slice(1) }) }}
+            </option>
           }
         </select>
       } @else if (isButton(item)) {
@@ -24,25 +26,25 @@
           type="button"
           class="cube-editor__tool"
           [class.cube-editor__tool--active]="isActive(item)"
-          [attr.aria-label]="tools[item].label"
-          [attr.title]="tools[item].label"
+          [attr.aria-label]="texts().editor[item]"
+          [attr.title]="texts().editor[item]"
           [attr.aria-pressed]="item === 'clearFormat' ? null : isActive(item)"
           [disabled]="!isEditable()"
           (mousedown)="$event.preventDefault()"
           (click)="runTool(item)">
-          <cube-icon [name]="tools[item].icon" />
+          <cube-icon [name]="toolIcons[item]" />
         </button>
       }
     }
 
     @if (linkOpen()) {
-      <div #linkDialog class="cube-editor__link" role="dialog" aria-label="Insert link" (focusout)="onLinkFocusOut($event)">
+      <div #linkDialog class="cube-editor__link" role="dialog" [attr.aria-label]="texts().editor.insertLink" (focusout)="onLinkFocusOut($event)">
         <input
           #linkInput
           type="url"
           class="cube-editor__link-input"
           placeholder="https://example.com"
-          aria-label="Link URL"
+          [attr.aria-label]="texts().editor.linkUrl"
           autocomplete="off"
           [value]="linkUrl()"
           [attr.aria-invalid]="linkInvalid() || null"
@@ -52,14 +54,20 @@
         <button
           type="button"
           class="cube-editor__tool"
-          aria-label="Apply link"
-          title="Apply"
+          [attr.aria-label]="texts().editor.applyLink"
+          [attr.title]="texts().editor.apply"
           [disabled]="linkInvalid()"
           (mousedown)="$event.preventDefault()"
           (click)="applyLink()">
           <cube-icon name="check" />
         </button>
-        <button type="button" class="cube-editor__tool" aria-label="Cancel" title="Cancel" (mousedown)="$event.preventDefault()" (click)="closeLink(); focus()">
+        <button
+          type="button"
+          class="cube-editor__tool"
+          [attr.aria-label]="texts().editor.cancel"
+          [attr.title]="texts().editor.cancel"
+          (mousedown)="$event.preventDefault()"
+          (click)="closeLink(); focus()">
           <cube-icon name="x" />
         </button>
       </div>
@@ -82,7 +90,7 @@
     [attr.aria-placeholder]="placeholder() || null"
     [attr.data-placeholder]="placeholder() || null"
     [style.height]="height() || null"
-    (input)="onInput()"
+    (input)="onInput($event)"
     (focus)="onFocus()"
     (blur)="onBlur()"
     (keydown)="onKeydown($event)"

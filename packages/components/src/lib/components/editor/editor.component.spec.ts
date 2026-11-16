@@ -263,6 +263,76 @@ describe("EditorComponent", () => {
       expect(host.lastChange).toEqual({ htmlValue: "<p>Hello <i>world</i></p>", textValue: "Hello world" });
     });
 
+    it("markup the engine inserted by itself, as a drop does: sanitizes the editing area too and keeps the caret behind it", () => {
+      content.innerHTML = '<p>Hi <img src="x.png"><span style="color: red">there</span> you</p>';
+
+      const range = document.createRange();
+
+      range.setStartAfter(content.querySelector("span")!);
+      range.collapse(true);
+      document.getSelection()!.removeAllRanges();
+      document.getSelection()!.addRange(range);
+
+      content.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromDrop" }));
+
+      const caret = document.getSelection()!;
+
+      expect(content.innerHTML).toBe("<p>Hi <span>there</span> you</p>");
+      expect(host.control.value).toBe("<p>Hi <span>there</span> you</p>");
+      expect(caret.isCollapsed).toBe(true);
+      expect(caret.anchorNode?.nodeValue).toBe(" you");
+      expect(caret.anchorOffset).toBe(0);
+    });
+
+    it("markup the engine inserted, with the caret in a part that is dropped: moves the caret to the end", () => {
+      content.innerHTML = "<p>Hi</p><template>gone</template>";
+
+      const range = document.createRange();
+
+      range.setStart(content.querySelector("template")!, 0);
+      range.collapse(true);
+      document.getSelection()!.removeAllRanges();
+      document.getSelection()!.addRange(range);
+
+      content.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+
+      const caret = document.getSelection()!;
+
+      expect(content.innerHTML).toBe("<p>Hi</p>");
+      expect(caret.isCollapsed).toBe(true);
+      expect(caret.anchorNode).toBe(content);
+      expect(caret.anchorOffset).toBe(1);
+    });
+
+    it("markup the engine inserted while the selection is elsewhere: sanitizes the editing area without touching the selection", () => {
+      content.innerHTML = '<p>Hi <img src="x.png"></p>';
+      document.getSelection()!.removeAllRanges();
+
+      content.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromDrop" }));
+
+      expect(content.innerHTML).toBe("<p>Hi </p>");
+      expect(document.getSelection()!.rangeCount).toBe(0);
+    });
+
+    it("clean markup the engine inserted: keeps the rendered nodes", () => {
+      content.innerHTML = "<p>Hi <b>there</b></p>";
+
+      const paragraph = content.firstChild;
+
+      content.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+
+      expect(content.firstChild).toBe(paragraph);
+    });
+
+    it("unsafe markup that was typed: leaves the editing area to the next write of the value", () => {
+      content.innerHTML = '<p>Hi <img src="x.png"></p>';
+
+      content.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
+
+      expect(content.querySelector("img")).not.toBeNull();
+      expect(host.control.value).toBe("<p>Hi </p>");
+    });
+
     it("blank markup: counts as an empty value", () => {
       type("<p>x</p>");
       expect(host.control.valid).toBe(true);
@@ -366,6 +436,8 @@ describe("EditorComponent", () => {
       await fixture.whenStable();
 
       expect(exec).toHaveBeenCalledWith("unlink", false, undefined);
+      // The native command only unlinks what is selected, and the caret alone selects nothing.
+      expect(document.getSelection()?.toString()).toBe("old");
     });
   });
 
@@ -403,6 +475,27 @@ describe("EditorComponent", () => {
 
       expect(exec).toHaveBeenCalledWith("insertHTML", false, '<a href="https://cube.example">https://cube.example</a>');
       expect(fixture.nativeElement.querySelector(".cube-editor__link")).toBeNull();
+    });
+
+    it("Enter in the link popover with the caret in a link: changes that link instead of inserting one inside it", async () => {
+      const exec = mockExec();
+
+      host.control.setValue('<p><a href="https://old.example">old</a></p>');
+      await fixture.whenStable();
+      await selectInside("a", 1);
+
+      tools()[2].click();
+      await fixture.whenStable();
+      const input: HTMLInputElement = fixture.nativeElement.querySelector(".cube-editor__link-input");
+
+      input.value = "https://new.example";
+      input.dispatchEvent(new Event("input"));
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+
+      expect(exec).toHaveBeenCalledWith("createLink", false, "https://new.example");
+      expect(exec).not.toHaveBeenCalledWith("insertHTML", false, expect.anything());
+      expect(document.getSelection()?.toString()).toBe("old");
     });
 
     it("Enter in the link popover with a selection: wraps the restored selection in a link", async () => {

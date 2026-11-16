@@ -37,6 +37,12 @@ describe("sanitizeHtml()", () => {
     expect(sanitizeHtml(`<p>safe</p><${tag} data-x="1">payload</${tag}>`)).toBe(expected);
   });
 
+  it("form whose controls are named like DOM properties: unwraps it like any other unknown tag", () => {
+    const html = '<form><input name="tagName"><input name="attributes"><input name="childNodes"><input name="nodeType"><b>kept</b></form>after';
+
+    expect(sanitizeHtml(html)).toBe("<b>kept</b>after");
+  });
+
   it("on* handlers and unknown attributes: strips them", () => {
     expect(sanitizeHtml('<p onclick="alert(1)" class="x" id="y" data-foo="bar">text</p>')).toBe("<p>text</p>");
     expect(sanitizeHtml('<b onmouseover="alert(1)">bold</b>')).toBe("<b>bold</b>");

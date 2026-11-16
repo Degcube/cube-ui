@@ -16,17 +16,12 @@ import {
   viewChild,
 } from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
+import { CubeIconName } from "../../helpers/icons";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { escapeHtml } from "./editor.helpers";
-import {
-  EditorBlockFormat,
-  EditorCommand,
-  EditorSelectionChangeEvent,
-  EditorTextChangeEvent,
-  EditorTool,
-  EditorToolbarButton,
-  EditorToolbarItem,
-} from "./editor.types";
+import { EditorBlockFormat, EditorCommand, EditorSelectionChangeEvent, EditorTextChangeEvent, EditorToolbarButton, EditorToolbarItem } from "./editor.types";
 import { isBlankHtml, isSafeUrl, sanitizeHtml } from "./html-sanitizer";
 
 export const DEFAULT_EDITOR_TOOLBAR: readonly EditorToolbarItem[] = [
@@ -49,18 +44,18 @@ export const DEFAULT_EDITOR_TOOLBAR: readonly EditorToolbarItem[] = [
   "clearFormat",
 ];
 
-const TOOLS: Readonly<Record<EditorToolbarButton, EditorTool>> = {
-  bold: { icon: "bold", label: "Bold" },
-  italic: { icon: "italic", label: "Italic" },
-  underline: { icon: "underline", label: "Underline" },
-  strike: { icon: "strikethrough", label: "Strikethrough" },
-  orderedList: { icon: "list-ordered", label: "Numbered list" },
-  bulletList: { icon: "list", label: "Bullet list" },
-  link: { icon: "link", label: "Link" },
-  alignLeft: { icon: "align-left", label: "Align left" },
-  alignCenter: { icon: "align-center", label: "Align center" },
-  alignRight: { icon: "align-right", label: "Align right" },
-  clearFormat: { icon: "remove-format", label: "Clear formatting" },
+const TOOL_ICONS: Readonly<Record<EditorToolbarButton, CubeIconName>> = {
+  bold: "bold",
+  italic: "italic",
+  underline: "underline",
+  strike: "strikethrough",
+  orderedList: "list-ordered",
+  bulletList: "list",
+  link: "link",
+  alignLeft: "align-left",
+  alignCenter: "align-center",
+  alignRight: "align-right",
+  clearFormat: "remove-format",
 };
 
 const TOGGLE_COMMANDS: Readonly<Record<Exclude<EditorToolbarButton, "link" | "clearFormat">, EditorCommand>> = {
@@ -77,12 +72,16 @@ const TOGGLE_COMMANDS: Readonly<Record<Exclude<EditorToolbarButton, "link" | "cl
 
 const SHORTCUTS: Readonly<Record<string, EditorToolbarButton>> = { b: "bold", i: "italic", u: "underline" };
 const BLOCK_FORMATS: readonly EditorBlockFormat[] = ["p", "h1", "h2", "h3"];
+/** Input types whose markup the engine wrote itself, so it never passed the sanitizer. */
+const ENGINE_INSERT_TYPES: readonly string[] = ["insertFromDrop", "insertFromPaste", "insertFromPasteAsQuotation", "insertFromYank"];
+/** Private use character that marks the caret in the markup while the editing area is rewritten. */
+const CARET_MARKER = "\uE000";
 
 let nextId = 0;
 
 @Component({
   selector: "cube-editor",
-  imports: [IconComponent],
+  imports: [FormatTextPipe, IconComponent],
   templateUrl: "./editor.component.html",
   styleUrl: "./editor.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +98,7 @@ let nextId = 0;
   },
 })
 export class EditorComponent extends FormControlBase<string> {
+  protected readonly texts = inject(TextsService).texts;
   private readonly _injector = inject(Injector);
   private readonly _document = inject(DOCUMENT);
 
@@ -129,12 +129,11 @@ export class EditorComponent extends FormControlBase<string> {
   public readonly selectionChange = output<EditorSelectionChangeEvent>();
 
   protected readonly id = `cube-editor-${nextId++}`;
-  protected readonly tools = TOOLS;
+  protected readonly toolIcons = TOOL_ICONS;
   protected readonly blockFormats = BLOCK_FORMATS;
   protected readonly focused = signal<boolean>(false);
   /** Placeholder visibility: no text in the model and no block structure (lists, headings ...) in the DOM. */
   protected readonly isEmpty = computed(() => isBlankHtml(this.value()) && !this._domHasStructure());
-  /** True when neither the inputs nor the form control block editing. */
   protected readonly isEditable = computed(() => !this.readonly() && !this.isDisabled());
   protected readonly activeTools = signal<ReadonlySet<EditorToolbarButton>>(new Set());
   protected readonly blockFormat = signal<EditorBlockFormat>("p");
@@ -196,7 +195,10 @@ export class EditorComponent extends FormControlBase<string> {
     return this.activeTools().has(tool);
   }
 
-  protected onInput(): void {
+  protected onInput(event?: Event): void {
+    if (event instanceof InputEvent && ENGINE_INSERT_TYPES.includes(event.inputType))
+      this._sanitizeContent();
+
     this._syncStructure();
     this._syncFromDom();
     this._updateToolbarState();
@@ -221,7 +223,6 @@ export class EditorComponent extends FormControlBase<string> {
       this.closeLink();
   }
 
-  /** Closes the link popover when focus moves out of it (Tab past its last button, click elsewhere). */
   protected onLinkFocusOut(event: FocusEvent): void {
     const dialog = this._linkDialog()?.nativeElement;
 
@@ -259,7 +260,6 @@ export class EditorComponent extends FormControlBase<string> {
     this.onInput();
   }
 
-  /** Runs a toolbar button: toggles a format, opens the link popover or clears formatting. */
   protected runTool(tool: EditorToolbarButton): void {
     if (!this.isEditable())
       return;
@@ -309,7 +309,7 @@ export class EditorComponent extends FormControlBase<string> {
     const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
 
     this._savedRange = range && this._containsNode(range.commonAncestorContainer) ? range.cloneRange() : null;
-    this.linkUrl.set(this._closestAnchor()?.getAttribute("href") ?? "");
+    this.linkUrl.set(this._anchorOf(selection?.anchorNode ?? null)?.getAttribute("href") ?? "");
     this.linkOpen.set(true);
     this._attachLinkListeners();
     // The popover is rendered by the next change detection pass (zoneless), so the input only exists after that render.
@@ -353,6 +353,11 @@ export class EditorComponent extends FormControlBase<string> {
       return;
 
     const range = this._savedRange;
+    const link = range?.collapsed ? this._anchorOf(range.startContainer) : null;
+
+    // A caret in a link stands for the whole link: the native commands only change what is selected, and a new link would land inside the old one.
+    if (range && link)
+      range.selectNodeContents(link);
 
     this.closeLink();
     this.focus();
@@ -392,7 +397,50 @@ export class EditorComponent extends FormControlBase<string> {
     this._domHasStructure.set(!!this._content()?.nativeElement.querySelector("li, h1, h2, h3, blockquote, pre, img, hr"));
   }
 
-  /** Reads the contenteditable, sanitizes it and propagates it to the form. */
+  /**
+   * A drop, or a paste without an HTML flavour such as an image file, is inserted by the engine and never passed the sanitizer.
+   * The value would leave it out while the editing area keeps showing it.
+   */
+  private _sanitizeContent(): void {
+    const element = this._content()?.nativeElement;
+
+    if (!element || sanitizeHtml(element.innerHTML) === element.innerHTML)
+      return;
+
+    const selection = this._document.getSelection();
+    const caret = selection && selection.rangeCount > 0 && element.contains(selection.focusNode) ? selection.getRangeAt(0).cloneRange() : null;
+
+    if (caret) {
+      caret.collapse(false);
+      caret.insertNode(this._document.createTextNode(CARET_MARKER));
+    }
+
+    element.innerHTML = sanitizeHtml(element.innerHTML);
+
+    if (selection && caret)
+      this._restoreCaret(element, selection);
+  }
+
+  private _restoreCaret(element: HTMLElement, selection: Selection): void {
+    const walker = this._document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const index = node.nodeValue?.indexOf(CARET_MARKER) ?? -1;
+
+      if (index === -1 || !(node instanceof Text))
+        continue;
+
+      node.deleteData(index, 1);
+      selection.collapse(node, index);
+
+      return;
+    }
+
+    // The caret stood in markup that was dropped.
+    selection.selectAllChildren(element);
+    selection.collapseToEnd();
+  }
+
   private _syncFromDom(): void {
     const element = this._content()?.nativeElement;
 
@@ -421,7 +469,6 @@ export class EditorComponent extends FormControlBase<string> {
     this._detachLinkListeners = (): void => this._document.removeEventListener("pointerdown", onPointerDown);
   }
 
-  /** Clears the toolbar highlights and reports the end of the selection. */
   private _resetToolbarState(): void {
     if (this.activeTools().size > 0)
       this.activeTools.set(new Set());
@@ -434,7 +481,6 @@ export class EditorComponent extends FormControlBase<string> {
     }
   }
 
-  /** Derives active formats from the selection's ancestors, complemented by queryCommandState where available. */
   private _updateToolbarState(): void {
     const selection = this._document.getSelection();
     const root = this._content()?.nativeElement;
@@ -514,13 +560,11 @@ export class EditorComponent extends FormControlBase<string> {
     this.blockFormat.set(block);
   }
 
-  private _closestAnchor(): HTMLAnchorElement | null {
-    const anchor = this._document.getSelection()?.anchorNode ?? null;
-
-    if (!anchor || !this._containsNode(anchor))
+  private _anchorOf(node: Node | null): HTMLAnchorElement | null {
+    if (!node || !this._containsNode(node))
       return null;
 
-    const element = anchor instanceof Element ? anchor : anchor.parentElement;
+    const element = node instanceof Element ? node : node.parentElement;
 
     return element?.closest("a") ?? null;
   }

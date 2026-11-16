@@ -1,5 +1,3 @@
-import { CubeIconName } from "../../helpers/icons";
-
 /** Toolbar entries. `separator` renders a divider, `heading` the block format select, everything else a toggle button. */
 export type EditorToolbarItem =
   | "bold"
@@ -34,11 +32,6 @@ export interface EditorSelectionChangeEvent {
   range: Range | null;
   /** Selected plain text ("" for a collapsed selection). */
   text: string;
-}
-
-export interface EditorTool {
-  icon: CubeIconName;
-  label: string;
 }
 
 /** Native editing commands. Kept as a closed union so the execCommand wrapper can be swapped for another engine later. */

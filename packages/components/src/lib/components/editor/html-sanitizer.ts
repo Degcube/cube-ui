@@ -34,21 +34,7 @@ export const EDITOR_ALLOWED_TAGS = [
 export type EditorAllowedTag = (typeof EDITOR_ALLOWED_TAGS)[number];
 
 /** Tags whose content is dropped as well; everything else that is not allowed is unwrapped. */
-export const EDITOR_DROPPED_TAGS = [
-  "script",
-  "style",
-  "iframe",
-  "object",
-  "embed",
-  "template",
-  "noscript",
-  "svg",
-  "math",
-  "link",
-  "meta",
-  "head",
-  "title",
-] as const;
+const EDITOR_DROPPED_TAGS = ["script", "style", "iframe", "object", "embed", "template", "noscript", "svg", "math", "link", "meta", "head", "title"] as const;
 
 /** Attributes kept per tag. `style` is always reduced to `text-align`, `href` to safe schemes. */
 export type EditorAllowedAttributes = Readonly<Partial<Record<EditorAllowedTag, readonly string[]>>>;
@@ -114,8 +100,16 @@ function sanitizeAttribute(name: string, value: string): string | null {
   }
 }
 
+/**
+ * A form exposes its controls as properties named after them, and those win over the properties of the DOM: with
+ * `<input name="tagName">` inside, `form.tagName` is that input. Running the getter of the prototype on the node cannot be redirected that way.
+ */
+function read<T>(prototype: object, name: string, node: Node): T {
+  return Reflect.get(prototype, name, node) as T;
+}
+
 function sanitizeElement(source: Element, target: Node, doc: Document, options: Required<HtmlSanitizerOptions>): void {
-  const tag = source.tagName.toLowerCase();
+  const tag = read<string>(Element.prototype, "tagName", source).toLowerCase();
 
   if ((EDITOR_DROPPED_TAGS as readonly string[]).includes(tag))
     return;
@@ -130,7 +124,7 @@ function sanitizeElement(source: Element, target: Node, doc: Document, options: 
   const element = doc.createElement(tag);
   const allowed = options.allowedAttributes[tag] ?? [];
 
-  for (const attribute of Array.from(source.attributes)) {
+  for (const attribute of Array.from(read<NamedNodeMap>(Element.prototype, "attributes", source))) {
     const name = attribute.name.toLowerCase();
 
     if (name.startsWith("on") || !allowed.includes(name))
@@ -151,10 +145,12 @@ function sanitizeElement(source: Element, target: Node, doc: Document, options: 
 }
 
 function sanitizeChildren(source: Node, target: Node, doc: Document, options: Required<HtmlSanitizerOptions>): void {
-  for (const child of Array.from(source.childNodes)) {
-    if (child.nodeType === Node.TEXT_NODE) {
+  for (const child of Array.from(read<NodeListOf<ChildNode>>(Node.prototype, "childNodes", source))) {
+    const type = read<number>(Node.prototype, "nodeType", child);
+
+    if (type === Node.TEXT_NODE) {
       target.appendChild(doc.createTextNode(child.nodeValue ?? ""));
-    } else if (child.nodeType === Node.ELEMENT_NODE) {
+    } else if (type === Node.ELEMENT_NODE) {
       sanitizeElement(child as Element, target, doc, options);
     }
     // Comments, processing instructions etc. are dropped.

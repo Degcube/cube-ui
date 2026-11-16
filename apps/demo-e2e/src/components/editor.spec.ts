@@ -1,4 +1,5 @@
 import { Locator, Page, expect, test } from "@playwright/test";
+import { centerOf, drag } from "../helpers";
 
 test.describe("Editor", () => {
   test.beforeEach(async ({ page }) => {
@@ -35,6 +36,79 @@ test.describe("Editor", () => {
       await url.fill("https://example.com");
       await page.getByRole("button", { name: "Apply link" }).click();
       await expect(editor(page).getByRole("link", { name: "docs" })).toHaveAttribute("href", "https://example.com");
+    });
+
+    test("Link with the caret in a link: changes its URL, and an emptied URL removes the link", async ({ page }) => {
+      const url = page.getByRole("textbox", { name: "Link URL" });
+      const apply = page.getByRole("button", { name: "Apply link" });
+      const links = editor(page).getByRole("link");
+
+      await editor(page).click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.type("read the docs");
+      await page.keyboard.press("ControlOrMeta+A");
+      await tool(page, "Link").click();
+      await url.fill("https://old.example");
+      await apply.click();
+      await expect(links).toHaveCount(1);
+
+      await links.click();
+      await tool(page, "Link").click();
+      await expect(url).toHaveValue("https://old.example");
+      await url.fill("https://new.example");
+      await apply.click();
+
+      await expect(links).toHaveCount(1);
+      await expect(links).toHaveText("read the docs");
+      await expect(links).toHaveAttribute("href", "https://new.example");
+
+      await links.click();
+      await tool(page, "Link").click();
+      await url.fill("");
+      await apply.click();
+
+      await expect(links).toHaveCount(0);
+      await expect(editor(page)).toHaveText("read the docs");
+    });
+  });
+
+  test.describe("paste", () => {
+    // Only a real engine lets a form control shadow the DOM properties of its form.
+    test("HTML with form controls named like DOM properties: inserts its text without the form", async ({ page }) => {
+      await editor(page).click();
+      await editor(page).evaluate((element) => {
+        const clipboardData = new DataTransfer();
+        const form = '<form><input name="tagName"><input name="attributes"><input name="childNodes"><input name="nodeType"><b>kept</b></form>';
+
+        // Firefox fills the clipboard of a scripted event from `data` and `dataType` and ignores `clipboardData`.
+        const init: ClipboardEventInit & { data: string; dataType: string } = {
+          clipboardData,
+          data: form,
+          dataType: "text/html",
+          bubbles: true,
+          cancelable: true,
+        };
+
+        clipboardData.setData("text/html", form);
+        element.dispatchEvent(new ClipboardEvent("paste", init));
+      });
+
+      await expect(editor(page).locator("b")).toHaveText("kept");
+      await expect(editor(page).locator("form, input")).toHaveCount(0);
+    });
+  });
+
+  test.describe("drop", () => {
+    test("text dragged in from the page: arrives without the classes and styles the engine copies along", async ({ page }) => {
+      const source = page.locator(".page__header p");
+      const from = await centerOf(source);
+      const to = await centerOf(editor(page));
+
+      await source.click({ clickCount: 3 });
+      await drag(page, from, to);
+
+      await expect(editor(page)).toContainText("Rich text on a contenteditable area");
+      await expect(editor(page).locator("[class], [style]")).toHaveCount(0);
     });
   });
 });
