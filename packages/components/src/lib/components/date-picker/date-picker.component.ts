@@ -19,6 +19,8 @@ import {
 import { FormControlBase } from "../../base/form-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { OverlayController } from "../../helpers/overlay";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { DatePickerDateTemplateDirective, DatePickerFooterTemplateDirective, DatePickerHeaderTemplateDirective } from "./date-picker-templates.directive";
 import {
@@ -65,7 +67,7 @@ let nextId = 0;
 
 @Component({
   selector: "cube-date-picker",
-  imports: [IconComponent, NgTemplateOutlet, OverlayPanelDirective],
+  imports: [FormatTextPipe, IconComponent, NgTemplateOutlet, OverlayPanelDirective],
   templateUrl: "./date-picker.component.html",
   styleUrl: "./date-picker.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,9 +82,11 @@ let nextId = 0;
     "[class.cube-date-picker--has-value]": "hasValue()",
     "[class.cube-date-picker--clearable]": "clearable()",
     "[class.cube-date-picker--with-icon]": "showIcon()",
+    "(focusout)": "onFocusOut($event)",
   },
 })
 export class DatePickerComponent extends FormControlBase<DatePickerValue> {
+  protected readonly texts = inject(TextsService).texts;
   private readonly _injector = inject(Injector);
 
   /**
@@ -100,6 +104,12 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   public readonly placeholder = input<string>("");
   /** Text above the field, linked to it through `for`. With `inline` it labels the panel. Leave it empty for no label. */
   public readonly label = input<string>("");
+  /** Id of the text field, e.g. to link an external label. Generated when empty. Has no effect with `inline`, which renders no field. */
+  public readonly inputId = input<string>("");
+  /** Accessible name of the text field when there is no visible label. */
+  public readonly ariaLabel = input<string>("");
+  /** Id of the element that labels the text field, or several separated by spaces. */
+  public readonly ariaLabelledBy = input<string>("");
   /** Stretches the field to the full width of its container. */
   public readonly block = input<boolean>(false);
   /** Adds a clear button to the field while it holds a value and is enabled. */
@@ -151,10 +161,10 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   public readonly hideOnDateTimeSelect = input<boolean>(true);
   /** Shows the Today / Clear buttons below the calendar. */
   public readonly showButtonBar = input<boolean>(false);
-  /** Text of the Today button. Only used with `showButtonBar`. */
-  public readonly todayLabel = input<string>("Today");
-  /** Caption of the Clear button in the `showButtonBar` bar. */
-  public readonly clearLabel = input<string>("Clear");
+  /** Text of the Today button. Only used with `showButtonBar`. `null` takes the text of the current language from `TextsService`. */
+  public readonly todayLabel = input<string | null>(null);
+  /** Caption of the Clear button in the `showButtonBar` bar. `null` takes the text of the current language from `TextsService`. */
+  public readonly clearLabel = input<string | null>(null);
   /** BCP 47 locale for month/weekday names (Intl). Defaults to the browser locale. */
   public readonly locale = input<string | null>(null);
   /** Text between the dates of `multiple` mode, in the field and when reading typed text. */
@@ -198,6 +208,7 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   public readonly inputChange = output<string>();
 
   protected readonly id = `cube-date-picker-${nextId++}`;
+  protected readonly fieldId = computed<string>(() => this.inputId() || `${this.id}-input`);
   protected readonly timeUnits: TimeUnit[] = ["hours", "minutes", "seconds"];
   protected readonly overlay = new OverlayController({
     host: this.hostElement,
@@ -228,7 +239,7 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   protected readonly panelOpen = computed(() => this.inline() || this.overlay.open());
   protected readonly showsCalendar = computed(() => !this.timeOnly());
   protected readonly showsTime = computed(() => this.showTime() || this.timeOnly());
-  protected readonly panelAriaLabel = computed(() => (this.timeOnly() ? "Choose time" : "Choose date"));
+  protected readonly panelAriaLabel = computed(() => (this.timeOnly() ? this.texts().datePicker.chooseTime : this.texts().datePicker.chooseDate));
   protected readonly effectiveIconAriaLabel = computed(() => this.iconAriaLabel() || this.panelAriaLabel());
   protected readonly dateTemplate = contentChild(DatePickerDateTemplateDirective);
   protected readonly headerTemplate = contentChild(DatePickerHeaderTemplateDirective);
@@ -391,6 +402,16 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
       this.show();
   }
 
+  /** Tab out of the panel: it must not stay open over the page with the control still untouched. A press on a part without focus has no `relatedTarget`. */
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget;
+
+    if (this.inline() || !this.overlay.open() || !(next instanceof Node) || this.hostElement.contains(next))
+      return;
+
+    this.close();
+  }
+
   protected onInputBlur(event: FocusEvent): void {
     // Re-sync the text with the value (drops invalid input unless `keepInvalid`). Moving focus into the panel is not a "touch" yet.
     this._resetInputText();
@@ -424,6 +445,15 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
         break;
       case "Tab":
         this.close();
+        break;
+      case "Delete":
+      case "Backspace":
+        // A read-only field has no text to delete, and the clear button is out of the tab order.
+        if (!this.readonlyInput() || !this.clearable() || !this.hasValue())
+          return;
+
+        event.preventDefault();
+        this.clear();
         break;
     }
   }
@@ -630,7 +660,7 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     const date = new Date(this.viewDate().getFullYear(), month, 1);
 
     if (this.view() === "month") {
-      this._selectDate(date);
+      this._selectPeriod(date);
 
       return;
     }
@@ -644,7 +674,7 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     const date = new Date(year, this.view() === "year" ? 0 : this.focusedDate().getMonth(), 1);
 
     if (this.view() === "year") {
-      this._selectDate(date);
+      this._selectPeriod(date);
 
       return;
     }
@@ -652,6 +682,34 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     this._setViewDate(date, "year");
     this.focusedDate.set(clampDate(date, this.constraints()));
     this.switchView("month");
+  }
+
+  private _selectPeriod(start: Date): void {
+    const day = this._firstEnabledDay(start);
+
+    if (day !== null)
+      this._selectDate(day);
+  }
+
+  /**
+   * With `view` `month` or `year` a value stands for the whole period, which the panel offers as soon as one of its days is allowed.
+   * So the value is the first allowed day of the period and not blindly its first day, which `minDate` or `disabledDays` may rule out.
+   */
+  private _firstEnabledDay(start: Date): Date | null {
+    const view = this.view();
+    const constraints = this.constraints();
+
+    if (view === "date")
+      return isDateDisabled(start, constraints) ? null : start;
+
+    const end = view === "month" ? new Date(start.getFullYear(), start.getMonth() + 1, 0) : new Date(start.getFullYear(), 11, 31);
+
+    for (let day = start; day <= end; day = addDays(day, 1)) {
+      if (!isDateDisabled(day, constraints))
+        return day;
+    }
+
+    return null;
   }
 
   /** Keeps the current time when the time picker is shown. */
@@ -741,7 +799,6 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
       this.inputText.set(null);
   }
 
-  /** Drops typed text in favour of the formatted value, unless `keepInvalid` asks to keep unparsable input visible. */
   private _resetInputText(): void {
     if (this.keepInvalid() && this.inputText() !== null && !this.hasValue() && this.inputText()?.trim() !== "")
       return;
@@ -755,7 +812,6 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     return this.selectionMode() === "multiple" && max !== null && count >= max;
   }
 
-  /** Steps from `from` by `step` days until an enabled day is found; null when none is within reach. */
   private _nextEnabledDay(from: Date, step: number): Date | null {
     const constraints = this.constraints();
     let next = addDays(from, step);
@@ -786,7 +842,6 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     return dates.filter((date): date is Date => date instanceof Date);
   }
 
-  /** Moves the roving focus to `date`, scrolling the displayed month/year along, and focuses the cell after render. */
   private _focusDate(date: Date, granularity: "month" | "year" = "month"): void {
     this.focusedDate.set(startOfDay(date));
     const visible = granularity === "month" ? this._isMonthDisplayed(date) : date.getFullYear() === this.viewDate().getFullYear();
@@ -805,7 +860,6 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     return date >= first && date < last;
   }
 
-  /** Changes the displayed month and emits monthChange/yearChange when the month/year actually changed. */
   private _setViewDate(date: Date, emit: "month" | "year"): void {
     const previous = this.viewDate();
     const next = startOfMonth(date);
@@ -852,7 +906,6 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
     }
   }
 
-  /** Closes without reporting a touch (the close was not initiated by the user). */
   private _closeSilently(): void {
     this._silentClose = true;
     this.close();
@@ -994,9 +1047,10 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
       dayText = trimmed.slice(0, match.index);
     }
 
-    const date = parseDate(dayText, this.effectiveFormat(), this.names());
+    const parsed = parseDate(dayText, this.effectiveFormat(), this.names());
+    const date = parsed === null ? null : this._firstEnabledDay(parsed);
 
-    if (!date || isDateDisabled(date, this.constraints()))
+    if (date === null)
       return null;
 
     return time ? withTime(date, time) : date;

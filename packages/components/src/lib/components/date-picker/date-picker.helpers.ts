@@ -1,11 +1,4 @@
-/**
- * Pure date helpers for the date picker: calendar maths, format/parse and Intl based locale names.
- * Everything works on local time; no time zone conversion happens anywhere.
- */
-/**
- * Pure date helpers for the date picker: calendar maths, format/parse and Intl based locale names.
- * Everything works on local time; no time zone conversion happens anywhere.
- */
+// Everything here works on local time; no time zone conversion happens anywhere.
 
 export type DatePickerSelectionMode = "single" | "multiple" | "range";
 export type DatePickerView = "date" | "month" | "year";
@@ -13,7 +6,6 @@ export type DatePickerHourFormat = "12" | "24";
 
 /** Range value: `[start, end]`; `end` is null while only the start has been picked. */
 export type DatePickerRange = [Date | null, Date | null];
-/** Union of every value shape the date picker can hold. */
 export type DatePickerValue = Date | Date[] | DatePickerRange | null;
 
 export interface DateLocaleNames {
@@ -51,11 +43,12 @@ export function getDateLocaleNames(locale?: string | null): DateLocaleNames {
   if (cached)
     return cached;
 
+  // The grid is Gregorian, so the names must be too: fa-IR would otherwise label March with a Persian month.
   const format = (options: Intl.DateTimeFormatOptions, date: Date): string => {
     try {
-      return new Intl.DateTimeFormat(locale ?? undefined, { ...options, timeZone: "UTC" }).format(date);
+      return new Intl.DateTimeFormat(locale ?? undefined, { ...options, calendar: "gregory", timeZone: "UTC" }).format(date);
     } catch {
-      return new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" }).format(date);
+      return new Intl.DateTimeFormat(undefined, { ...options, calendar: "gregory", timeZone: "UTC" }).format(date);
     }
   };
   const months = (month: "long" | "short"): string[] => Array.from({ length: 12 }, (_, m) => format({ month }, new Date(Date.UTC(2024, m, 1))));

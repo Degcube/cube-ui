@@ -3,7 +3,7 @@
     <!-- No input to point at in inline mode: the panel is labelled through aria-labelledby instead. -->
     <span class="cube-date-picker__label" [id]="id + '-label'">{{ label() }}</span>
   } @else {
-    <label class="cube-date-picker__label" [for]="id + '-input'">{{ label() }}</label>
+    <label class="cube-date-picker__label" [for]="fieldId()">{{ label() }}</label>
   }
 }
 @if (!inline()) {
@@ -15,8 +15,10 @@
       role="combobox"
       aria-haspopup="dialog"
       autocomplete="off"
-      [id]="id + '-input'"
+      [id]="fieldId()"
       [placeholder]="placeholder()"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-labelledby]="ariaLabelledBy() || null"
       [readonly]="readonlyInput()"
       [disabled]="isDisabled()"
       [value]="displayText()"
@@ -30,7 +32,13 @@
       (keydown)="onInputKeydown($event)" />
     @if (clearable() && hasValue() && !isDisabled()) {
       <!-- A press must not move focus away from the input: that would report a touch. -->
-      <button type="button" class="cube-date-picker__clear" aria-label="Clear" tabindex="-1" (pointerdown)="$event.preventDefault()" (click)="clear()">
+      <button
+        type="button"
+        class="cube-date-picker__clear"
+        [attr.aria-label]="texts().common.clear"
+        tabindex="-1"
+        (pointerdown)="$event.preventDefault()"
+        (click)="clear()">
         <cube-icon name="x" />
       </button>
     }
@@ -79,21 +87,27 @@
                     type="button"
                     class="cube-date-picker__nav"
                     [class.cube-date-picker__nav--hidden]="!first"
-                    aria-label="Previous month"
+                    [attr.aria-label]="texts().datePicker.previousMonth"
                     (click)="navigate(-1)">
                     <cube-icon name="chevron-left" />
                   </button>
                   <div class="cube-date-picker__title">
-                    <button type="button" class="cube-date-picker__title-button" aria-label="Choose month" (click)="switchView('month')">
+                    <button
+                      type="button"
+                      class="cube-date-picker__title-button"
+                      [attr.aria-label]="texts().datePicker.chooseMonth"
+                      (click)="switchView('month')">
                       {{ month.monthName }}
                     </button>
-                    <button type="button" class="cube-date-picker__title-button" aria-label="Choose year" (click)="switchView('year')">{{ month.year }}</button>
+                    <button type="button" class="cube-date-picker__title-button" [attr.aria-label]="texts().datePicker.chooseYear" (click)="switchView('year')">
+                      {{ month.year }}
+                    </button>
                   </div>
                   <button
                     type="button"
                     class="cube-date-picker__nav"
                     [class.cube-date-picker__nav--hidden]="!last"
-                    aria-label="Next month"
+                    [attr.aria-label]="texts().datePicker.nextMonth"
                     (click)="navigate(1)">
                     <cube-icon name="chevron-right" />
                   </button>
@@ -104,7 +118,13 @@
                   <thead>
                     <tr role="row">
                       @if (showWeek()) {
-                        <th class="cube-date-picker__weekday cube-date-picker__week-header" role="columnheader" scope="col" abbr="Week">Wk</th>
+                        <th
+                          class="cube-date-picker__weekday cube-date-picker__week-header"
+                          role="columnheader"
+                          scope="col"
+                          [attr.abbr]="texts().datePicker.week">
+                          {{ texts().datePicker.weekShort }}
+                        </th>
                       }
                       @for (day of weekdays(); track day.full) {
                         <th class="cube-date-picker__weekday" role="columnheader" scope="col" [attr.abbr]="day.full" [attr.title]="day.full">{{ day.min }}</th>
@@ -157,19 +177,27 @@
         @default {
           @let monthView = currentView() === "month";
           <div class="cube-date-picker__header">
-            <button type="button" class="cube-date-picker__nav" [attr.aria-label]="monthView ? 'Previous year' : 'Previous decade'" (click)="navigate(-1)">
+            <button
+              type="button"
+              class="cube-date-picker__nav"
+              [attr.aria-label]="monthView ? texts().datePicker.previousYear : texts().datePicker.previousDecade"
+              (click)="navigate(-1)">
               <cube-icon name="chevron-left" />
             </button>
             <div class="cube-date-picker__title">
               @if (monthView) {
-                <button type="button" class="cube-date-picker__title-button" aria-label="Choose year" (click)="switchView('year')">
+                <button type="button" class="cube-date-picker__title-button" [attr.aria-label]="texts().datePicker.chooseYear" (click)="switchView('year')">
                   {{ viewDate().getFullYear() }}
                 </button>
               } @else {
                 <span class="cube-date-picker__title-text">{{ decadeStart() }} - {{ decadeStart() + 9 }}</span>
               }
             </div>
-            <button type="button" class="cube-date-picker__nav" [attr.aria-label]="monthView ? 'Next year' : 'Next decade'" (click)="navigate(1)">
+            <button
+              type="button"
+              class="cube-date-picker__nav"
+              [attr.aria-label]="monthView ? texts().datePicker.nextYear : texts().datePicker.nextDecade"
+              (click)="navigate(1)">
               <cube-icon name="chevron-right" />
             </button>
           </div>
@@ -180,7 +208,7 @@
             role="grid"
             [class.cube-date-picker__grid--months]="monthView"
             [class.cube-date-picker__grid--years]="!monthView"
-            [attr.aria-label]="monthView ? 'Choose month' : 'Choose year'"
+            [attr.aria-label]="monthView ? texts().datePicker.chooseMonth : texts().datePicker.chooseYear"
             (keydown)="onPickerGridKeydown($event)">
             <tbody>
               @for (row of pickerRows(); track $index) {
@@ -219,7 +247,12 @@
               <span class="cube-date-picker__time-separator" aria-hidden="true">:</span>
             }
             <div class="cube-date-picker__time-segment">
-              <button type="button" class="cube-date-picker__time-button" tabindex="-1" [attr.aria-label]="'Increase ' + unit" (click)="changeTime(unit, 1)">
+              <button
+                type="button"
+                class="cube-date-picker__time-button"
+                tabindex="-1"
+                [attr.aria-label]="texts().datePicker.increase | cubeText: { unit: texts().datePicker[unit] }"
+                (click)="changeTime(unit, 1)">
                 <cube-icon name="chevron-up" />
               </button>
               <!-- Spinbutton pattern: focusable read-out, ArrowUp/ArrowDown change the value. -->
@@ -227,14 +260,19 @@
                 class="cube-date-picker__time-unit"
                 role="spinbutton"
                 tabindex="0"
-                [attr.aria-label]="unit"
+                [attr.aria-label]="texts().datePicker[unit]"
                 [attr.aria-valuenow]="unit === 'hours' ? displayHours() : time()[unit]"
                 [attr.aria-valuemin]="unit === 'hours' ? (hourFormat() === '12' ? 1 : 0) : 0"
                 [attr.aria-valuemax]="unit === 'hours' ? (hourFormat() === '12' ? 12 : 23) : 59"
                 (keydown)="onTimeKeydown($event, unit)">
                 {{ (unit === "hours" ? displayHours() : time()[unit]).toString().padStart(2, "0") }}
               </div>
-              <button type="button" class="cube-date-picker__time-button" tabindex="-1" [attr.aria-label]="'Decrease ' + unit" (click)="changeTime(unit, -1)">
+              <button
+                type="button"
+                class="cube-date-picker__time-button"
+                tabindex="-1"
+                [attr.aria-label]="texts().datePicker.decrease | cubeText: { unit: texts().datePicker[unit] }"
+                (click)="changeTime(unit, -1)">
                 <cube-icon name="chevron-down" />
               </button>
             </div>
@@ -242,14 +280,19 @@
         }
         @if (hourFormat() === "12") {
           <div class="cube-date-picker__time-segment">
-            <button type="button" class="cube-date-picker__time-button" tabindex="-1" aria-label="Toggle AM/PM" (click)="toggleMeridiem()">
+            <button
+              type="button"
+              class="cube-date-picker__time-button"
+              tabindex="-1"
+              [attr.aria-label]="texts().datePicker.toggleMeridiem"
+              (click)="toggleMeridiem()">
               <cube-icon name="chevron-up" />
             </button>
             <div
               class="cube-date-picker__time-unit"
               role="spinbutton"
               tabindex="0"
-              aria-label="AM/PM"
+              [attr.aria-label]="texts().datePicker.meridiem"
               [attr.aria-valuenow]="meridiem() === 'AM' ? 0 : 1"
               [attr.aria-valuetext]="meridiem()"
               aria-valuemin="0"
@@ -257,7 +300,12 @@
               (keydown)="onTimeKeydown($event, 'meridiem')">
               {{ meridiem() }}
             </div>
-            <button type="button" class="cube-date-picker__time-button" tabindex="-1" aria-label="Toggle AM/PM" (click)="toggleMeridiem()">
+            <button
+              type="button"
+              class="cube-date-picker__time-button"
+              tabindex="-1"
+              [attr.aria-label]="texts().datePicker.toggleMeridiem"
+              (click)="toggleMeridiem()">
               <cube-icon name="chevron-down" />
             </button>
           </div>
@@ -267,8 +315,8 @@
 
     @if (showButtonBar()) {
       <div class="cube-date-picker__button-bar">
-        <button type="button" class="cube-date-picker__bar-button" (click)="selectToday()">{{ todayLabel() }}</button>
-        <button type="button" class="cube-date-picker__bar-button" (click)="clear()">{{ clearLabel() }}</button>
+        <button type="button" class="cube-date-picker__bar-button" (click)="selectToday()">{{ todayLabel() ?? texts().datePicker.today }}</button>
+        <button type="button" class="cube-date-picker__bar-button" (click)="clear()">{{ clearLabel() ?? texts().common.clear }}</button>
       </div>
     }
     @if (footerTemplate(); as footer) {

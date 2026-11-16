@@ -35,6 +35,14 @@ const constraints = {
 };
 
 describe("getDateLocaleNames()", () => {
+  it("locale whose own calendar is not Gregorian: still names the Gregorian months", () => {
+    const persian = new Intl.DateTimeFormat("fa-IR", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1)));
+    const gregorian = new Intl.DateTimeFormat("fa-IR", { month: "long", calendar: "gregory", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1)));
+
+    expect(persian).not.toBe(gregorian);
+    expect(getDateLocaleNames("fa-IR").monthNames[0]).toBe(gregorian);
+  });
+
   it("en-US: resolves month and weekday names through Intl", () => {
     expect(names.monthNames[0]).toBe("January");
     expect(names.monthNamesShort[11]).toBe("Dec");

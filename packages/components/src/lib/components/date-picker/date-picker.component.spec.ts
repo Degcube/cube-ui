@@ -110,7 +110,8 @@ class TemplateHostComponent {
 
 @Component({
   imports: [DatePickerComponent],
-  template: `<cube-date-picker [disabled]="disabled()" (openedChange)="opened.push($event)" />`,
+  template: `<cube-date-picker inputId="due" ariaLabel="Due date" ariaLabelledBy="due-label" [disabled]="disabled()" (openedChange)="opened.push($event)" />
+    <button type="button" id="after">After</button>`,
 })
 class DisabledHostComponent {
   public readonly disabled = signal(false);
@@ -411,6 +412,79 @@ describe("DatePickerComponent", () => {
       await fixture.whenStable();
       expect(input.readOnly).toBe(true);
     });
+
+    it("set with clearable, Delete on the input: clears the value", async () => {
+      host.readonlyInput.set(true);
+      host.clearable.set(true);
+      host.control.setValue(march10);
+      await fixture.whenStable();
+
+      keydown(input, "Delete");
+      await fixture.whenStable();
+
+      expect(host.control.value).toBeNull();
+    });
+
+    it("not set, Backspace on the input: leaves the key to the text", async () => {
+      host.clearable.set(true);
+      host.control.setValue(march10);
+      await fixture.whenStable();
+
+      keydown(input, "Backspace");
+      await fixture.whenStable();
+
+      expect(host.control.value).toEqual(march10);
+    });
+  });
+
+  describe("[inputId], [ariaLabel], [ariaLabelledBy]", () => {
+    it("set: reach the text field", async () => {
+      const named = TestBed.createComponent(DisabledHostComponent);
+
+      await named.whenStable();
+      const field: HTMLInputElement = named.nativeElement.querySelector(".cube-date-picker__input");
+
+      expect(field.id).toBe("due");
+      expect(field.getAttribute("aria-label")).toBe("Due date");
+      expect(field.getAttribute("aria-labelledby")).toBe("due-label");
+    });
+
+    it("by default: generate an id and leave the names off", () => {
+      expect(input.id).toMatch(/^cube-date-picker-\d+-input$/);
+      expect(input.hasAttribute("aria-label")).toBe(false);
+      expect(input.hasAttribute("aria-labelledby")).toBe(false);
+    });
+  });
+
+  describe("focusout", () => {
+    it("from the panel to an element outside the component: closes the panel and marks the control touched", async () => {
+      const outside = document.createElement("button");
+
+      document.body.append(outside);
+      await open();
+      focusedCell()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: outside }));
+      await fixture.whenStable();
+      outside.remove();
+
+      expect(panel()).toBeNull();
+      expect(host.control.touched).toBe(true);
+    });
+
+    it("from the panel to another part of the component: keeps the panel open", async () => {
+      await open();
+      focusedCell()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: input }));
+      await fixture.whenStable();
+
+      expect(panel()).not.toBeNull();
+    });
+
+    it("from the panel to nothing, as a press on a part without focus does: keeps the panel open", async () => {
+      await open();
+      focusedCell()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+      await fixture.whenStable();
+
+      expect(panel()).not.toBeNull();
+    });
   });
 
   describe('[selectionMode]="multiple"', () => {
@@ -667,6 +741,37 @@ describe("DatePickerComponent", () => {
 
     it("value set from outside: formats month and year for the input", () => {
       expect(input.value).toBe("03/2026");
+    });
+
+    it("month whose first day is before minDate, picked: writes its first allowed day", async () => {
+      host.minDate.set(new Date(2026, 5, 15));
+      await fixture.whenStable();
+      await open();
+      cellButtons()
+        .find((button) => button.textContent?.trim() === "Jun")!
+        .click();
+
+      await fixture.whenStable();
+
+      expect(host.control.value).toEqual(new Date(2026, 5, 15));
+    });
+
+    it("month whose first day is before minDate, typed: writes its first allowed day as well", async () => {
+      host.minDate.set(new Date(2026, 5, 15));
+      await fixture.whenStable();
+
+      await type("06/2026");
+
+      expect(host.control.value).toEqual(new Date(2026, 5, 15));
+    });
+
+    it("month before minDate, typed: is no value", async () => {
+      host.minDate.set(new Date(2026, 5, 15));
+      await fixture.whenStable();
+
+      await type("05/2026");
+
+      expect(host.control.value).toBeNull();
     });
 
     it("month picked: writes its first day and closes the panel", async () => {
