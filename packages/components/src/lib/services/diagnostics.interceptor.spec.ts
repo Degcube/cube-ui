@@ -1,7 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpEventType, HttpHeaders, provideHttpClient, withInterceptors } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse, HttpEventType, HttpHeaders, HttpInterceptorFn, provideHttpClient, withInterceptors } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { firstValueFrom } from "rxjs";
+import { firstValueFrom, throwError } from "rxjs";
 import { provideCubeDiagnostics } from "../helpers/provide-diagnostics";
 import { correlationIdOf, diagnosticsInterceptor } from "./diagnostics.interceptor";
 import { CORRELATION_ID_FACTORY, LOG_CLOCK } from "./diagnostics.tokens";
@@ -14,6 +14,9 @@ describe("diagnosticsInterceptor", () => {
   let memory: MemoryLogSink;
   let time: number;
   let ids: number;
+  let thrown: unknown;
+
+  const failing: HttpInterceptorFn = (request, next) => (request.url === "/api/broken" ? throwError(() => thrown) : next(request));
 
   const lastEntry = () => memory.entries().at(-1);
 
@@ -22,7 +25,7 @@ describe("diagnosticsInterceptor", () => {
     ids = 0;
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([diagnosticsInterceptor])),
+        provideHttpClient(withInterceptors([diagnosticsInterceptor, failing])),
         provideHttpClientTesting(),
         provideCubeDiagnostics({ sinks: [MemoryLogSink], minLevel: "debug", slowRequestMs: 500, correlationOrigins: ["https://partner.example.com"] }),
         { provide: LOG_CLOCK, useValue: () => time },
@@ -128,6 +131,24 @@ describe("diagnosticsInterceptor", () => {
       expect(lastEntry()).toMatchObject({ level: "error", context: { status: 0 } });
     });
 
+    it("primitive thrown by a later interceptor: logs it as an error and passes it on unchanged", async () => {
+      thrown = "offline";
+
+      const error = await firstValueFrom(http.get("/api/broken")).catch((failure: unknown) => failure);
+
+      expect(lastEntry()).toMatchObject({ level: "error", message: "Request failed", context: { status: 0 }, error: { message: "offline" } });
+      expect(error).toBe("offline");
+    });
+
+    it("other error thrown by a later interceptor: exposes the id of the request", async () => {
+      thrown = new Error("Timeout");
+
+      const error = await firstValueFrom(http.get("/api/broken")).catch((failure: unknown) => failure);
+
+      expect(error).toBe(thrown);
+      expect(correlationIdOf(error)).toBe("id-1");
+    });
+
     it("two failed requests: exposes the id of each one to error handling", async () => {
       const first = firstValueFrom(http.get("/api/users"));
       const second = firstValueFrom(http.get("/api/orders"));
@@ -148,5 +169,6 @@ describe("correlationIdOf()", () => {
   it("error that passed no interceptor: finds no correlation id", () => {
     expect(correlationIdOf(new Error("x"))).toBeUndefined();
     expect(correlationIdOf(new HttpErrorResponse({ status: 500 }))).toBeUndefined();
+    expect(correlationIdOf("offline")).toBeUndefined();
   });
 });

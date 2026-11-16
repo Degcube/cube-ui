@@ -83,11 +83,37 @@ describe("serializeError()", () => {
   });
 
   it("value that cannot be stringified as JSON: falls back to its string form", () => {
+    expect(serializeError(BigInt(10))).toEqual({ name: "UnknownError", message: "10" });
+  });
+
+  it("thrown object with sensitive keys, as a rethrown response body: redacts them", () => {
+    expect(serializeError({ code: 7, user: { password: "hunter2" } })).toEqual({
+      name: "UnknownError",
+      message: '{"code":7,"user":{"password":"[redacted]"}}',
+    });
+
+    expect(serializeError({ pin: "1234" }, ["pin"]).message).toBe('{"pin":"[redacted]"}');
+  });
+
+  it("sensitive thrown object as the cause of an error: redacts it there too", () => {
+    const serialized = serializeError(new Error("Outer", { cause: { token: "abc" } }));
+
+    expect(serialized.cause?.message).toBe('{"token":"[redacted]"}');
+  });
+
+  it("circular thrown object: marks the reference", () => {
     const circular: Record<string, unknown> = {};
 
     circular["self"] = circular;
 
-    expect(serializeError(circular)).toEqual({ name: "UnknownError", message: "[object Object]" });
+    expect(serializeError(circular).message).toBe('{"self":"[circular]"}');
+  });
+
+  it("very large thrown value: caps the message", () => {
+    const { message } = serializeError({ rows: "x".repeat(5000) });
+
+    expect(message).toHaveLength(2003);
+    expect(message.endsWith("...")).toBe(true);
   });
 });
 
@@ -98,6 +124,18 @@ describe("redactContext()", () => {
       accessToken: "[redacted]",
       userId: 1,
     });
+  });
+
+  it.each(["x-api-key", "api_key", "API KEY", "private.key", "Set-Cookie"])("%s, a sensitive key written with separators: replaces its value", (key) => {
+    expect(redactContext({ [key]: "a", id: 1 }, DEFAULT_REDACT_KEYS)).toEqual({ [key]: "[redacted]", id: 1 });
+  });
+
+  it("own key written with separators: matches the key in any spelling", () => {
+    expect(redactContext({ sessionId: "a", session_id: "b" }, ["session-id"])).toEqual({ sessionId: "[redacted]", session_id: "[redacted]" });
+  });
+
+  it("own key made of separators only: redacts nothing", () => {
+    expect(redactContext({ id: 1 }, ["-"])).toEqual({ id: 1 });
   });
 
   it("nested objects and arrays: redacts them too", () => {

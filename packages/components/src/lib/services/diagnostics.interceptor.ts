@@ -6,11 +6,11 @@ import { LogContext } from "../interfaces/logging";
 import { CORRELATION_ID_FACTORY, DIAGNOSTICS_CONFIG, LOG_CLOCK } from "./diagnostics.tokens";
 import { LoggerService } from "./logger.service";
 
-const correlationIds = new WeakMap<HttpErrorResponse, string>();
+const correlationIds = new WeakMap<object, string>();
 
 /** Lets error handling quote the id that also appears in the server log. */
 export function correlationIdOf(error: unknown): string | undefined {
-  return error instanceof HttpErrorResponse ? correlationIds.get(error) : undefined;
+  return typeof error === "object" && error !== null ? correlationIds.get(error) : undefined;
 }
 
 /**
@@ -51,9 +51,14 @@ export const diagnosticsInterceptor: HttpInterceptorFn = (request, next) => {
       logger.debug("Request succeeded", context);
   };
 
-  const onError = (error: HttpErrorResponse): void => {
-    correlationIds.set(error, correlationId);
-    logger.log(httpErrorLevel(error.status), "Request failed", { error, context: details(error.status) });
+  // Not every failure is an HttpErrorResponse: a later interceptor or a timeout may throw anything, also a primitive, which no WeakMap takes as key.
+  const onError = (error: unknown): void => {
+    const status = error instanceof HttpErrorResponse ? error.status : 0;
+
+    if (typeof error === "object" && error !== null)
+      correlationIds.set(error, correlationId);
+
+    logger.log(httpErrorLevel(status), "Request failed", { error, context: details(status) });
   };
 
   return next(traced).pipe(tap({ next: onResponse, error: onError }));

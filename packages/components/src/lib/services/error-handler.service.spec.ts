@@ -7,11 +7,14 @@ import { provideCubeDiagnostics } from "../helpers/provide-diagnostics";
 import { DiagnosticsOptions } from "../interfaces/logging";
 import { ToastEvent } from "../interfaces/toast-message";
 import { diagnosticsInterceptor } from "./diagnostics.interceptor";
-import { CORRELATION_ID_FACTORY } from "./diagnostics.tokens";
+import { CORRELATION_ID_FACTORY, LOG_CLOCK } from "./diagnostics.tokens";
 import { MemoryLogSink } from "./memory-log-sink.service";
 import { NotificationService } from "./notification.service";
+import { TextsService } from "./texts.service";
 
 describe("CubeErrorHandler", () => {
+  let time = 0;
+
   const setup = (options: DiagnosticsOptions = {}) => {
     TestBed.configureTestingModule({
       providers: [
@@ -19,6 +22,7 @@ describe("CubeErrorHandler", () => {
         provideHttpClientTesting(),
         provideCubeDiagnostics({ sinks: [MemoryLogSink], minLevel: "debug", ...options }),
         { provide: CORRELATION_ID_FACTORY, useValue: () => "generated-id" },
+        { provide: LOG_CLOCK, useValue: () => time },
       ],
     });
 
@@ -59,12 +63,38 @@ describe("CubeErrorHandler", () => {
       });
     });
 
+    it("errorToast with German in use: words the error id in German", () => {
+      const { handler, toasts } = setup({ errorToast: { summary: "Fehler" } });
+
+      TestBed.inject(TextsService).use("de");
+      handler.handleError(new Error("Boom"));
+
+      expect(toasts[0]).toMatchObject({ message: { detail: "Fehler-ID: generated-id" } });
+    });
+
     it("errorToast with a detail function: lets the app word the toast", () => {
       const { handler, toasts } = setup({ errorToast: { summary: "Fehler", detail: (id) => `Fehler-ID: ${id}` } });
 
       handler.handleError(new Error("Boom"));
 
       expect(toasts[0]).toMatchObject({ message: { detail: "Fehler-ID: generated-id" } });
+    });
+
+    it("errorToast, errors in quick succession: logs each one but shows one toast until two seconds have passed", () => {
+      const { handler, memory, toasts } = setup({ errorToast: { summary: "Oops" } });
+
+      time = 10_000;
+      handler.handleError(new Error("First"));
+      time = 11_999;
+      handler.handleError(new Error("Second"));
+
+      expect(toasts).toHaveLength(1);
+      expect(memory.entries()).toHaveLength(2);
+
+      time = 12_000;
+      handler.handleError(new Error("Third"));
+
+      expect(toasts).toHaveLength(2);
     });
 
     it("failed request: uses its correlation id, so client and server log share one id", async () => {

@@ -34,7 +34,7 @@ export class LoggerService {
       scope,
       message,
       ...(context ? { context: redactContext(context, this._config.redactKeys) } : {}),
-      ...(error === undefined ? {} : { error: serializeError(error) }),
+      ...(error === undefined ? {} : { error: serializeError(error, this._config.redactKeys) }),
     };
 
     // A failing sink neither breaks the caller nor keeps the other sinks from the entry.

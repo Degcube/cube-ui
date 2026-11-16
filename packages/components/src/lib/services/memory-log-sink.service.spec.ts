@@ -15,6 +15,15 @@ describe("MemoryLogSink", () => {
 
       expect(sink.entries().map((item) => item.message)).toEqual(["b", "c"]);
     });
+
+    it.each([0, -3, Number.NaN])("capacity %s: keeps nothing", (memoryCapacity) => {
+      TestBed.configureTestingModule({ providers: [provideCubeDiagnostics({ memoryCapacity })] });
+      const sink = TestBed.inject(MemoryLogSink);
+
+      sink.write(entry("a"));
+
+      expect(sink.entries()).toEqual([]);
+    });
   });
 
   describe("clear()", () => {

@@ -12,6 +12,10 @@ export class MemoryLogSink implements LogSink {
   public readonly entries: Signal<readonly LogEntry[]> = this._entries.asReadonly();
 
   public write(entry: LogEntry): void {
+    // `slice(-0)` is the whole list, so a capacity of 0 would keep everything instead of nothing.
+    if (!(this._capacity >= 1))
+      return;
+
     // Logging must work inside computed() and during rendering, where a tracked signal write would throw.
     untracked(() => this._entries.update((entries) => [...entries, entry].slice(-this._capacity)));
   }
