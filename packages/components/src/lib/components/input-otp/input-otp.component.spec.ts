@@ -434,6 +434,18 @@ describe("InputOtpComponent", () => {
   });
 
   describe("input", () => {
+    it("box emptied without a key press, as a cut does: clears the box in the value", async () => {
+      host.control.setValue("1234");
+      await fixture.whenStable();
+
+      slots()[1].value = "";
+      slots()[1].dispatchEvent(new Event("input"));
+      await fixture.whenStable();
+
+      expect(values()).toEqual(["1", "", "3", "4"]);
+      expect(host.control.value).toBe("134");
+    });
+
     it("autofilled text: distributes it over the boxes", async () => {
       slots()[0].value = "1234";
       slots()[0].dispatchEvent(new Event("input"));

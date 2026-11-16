@@ -5,6 +5,7 @@ import {
   ViewEncapsulation,
   afterNextRender,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
@@ -12,11 +13,14 @@ import {
 } from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 
 let nextId = 0;
 
 @Component({
   selector: "cube-input-otp",
+  imports: [FormatTextPipe],
   templateUrl: "./input-otp.component.html",
   styleUrl: "./input-otp.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +37,8 @@ let nextId = 0;
   },
 })
 export class InputOtpComponent extends FormControlBase<string> {
+  protected readonly texts = inject(TextsService).texts;
+
   /**
    * Number of boxes, and so the length of a complete code. Values below 1 render one box. A longer form value shows only its first characters.
    * A change spreads the current value over the new boxes.
@@ -58,8 +64,8 @@ export class InputOtpComponent extends FormControlBase<string> {
   public readonly label = input<string>("");
   /** Id of the first box (the following ones get `-1`, `-2`, ...), e.g. to link an external label. Generated when empty. */
   public readonly inputId = input<string>("");
-  /** Accessible name for the group, used while `label` is empty. */
-  public readonly ariaLabel = input<string>("One-time code");
+  /** Accessible name for the group, used while `label` is empty. `null` takes the text of the current language from `TextsService`. */
+  public readonly ariaLabel = input<string | null>(null);
 
   /**
    * Fires with the full code when typing, paste or autofill fills the last empty box.
@@ -163,8 +169,16 @@ export class InputOtpComponent extends FormControlBase<string> {
     // Reached for input that bypassed keydown (IME, autofill, virtual keyboards): distribute whatever landed in the box.
     const element = event.target as HTMLInputElement;
     const chars = this._sanitize(element.value);
+    // A cut, or a soft keyboard whose Backspace arrives without a key, empties the box without a keydown to handle.
+    const emptied = element.value === "" && this.token(index) !== "" && !this.readonly();
 
     element.value = this.token(index);
+
+    if (emptied) {
+      this._setToken(index, "");
+
+      return;
+    }
 
     if (!chars.length || this.readonly())
       return;
@@ -211,7 +225,6 @@ export class InputOtpComponent extends FormControlBase<string> {
     this._commit(tokens);
   }
 
-  /** Writes `chars` into consecutive boxes starting at `from` and focuses the box after the last written one. */
   private _fill(chars: string[], from: number): void {
     const tokens = [...this.tokens()];
     const count = this.slots().length;
@@ -232,7 +245,6 @@ export class InputOtpComponent extends FormControlBase<string> {
     return tokens.every((token) => token !== "");
   }
 
-  /** Pushes the boxes to the form and emits `complete` on the transition from incomplete to complete. */
   private _commit(tokens: string[]): void {
     const wasComplete = this._isComplete(this.tokens());
     const value = tokens.join("");
