@@ -36,6 +36,18 @@ export class OverlayPanelDirective implements OnDestroy {
     this._hide();
   }
 
+  /**
+   * Shows the popover anew, which puts it on top of everything that entered the top layer since, such as a modal dialog.
+   * Also needed after the element moved in the document, because that closes a popover.
+   */
+  public raise(): void {
+    if (!this.enabled())
+      return;
+
+    this._hide();
+    this._show();
+  }
+
   private _show(): void {
     // Without the Popover API the panel stays where its `position: fixed` puts it.
     if (typeof this._element.showPopover !== "function" || !this._element.isConnected || this._isOpen())

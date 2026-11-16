@@ -81,6 +81,24 @@
   </section>
 
   <section class="card">
+    <h2>Modal dialog</h2>
+    <p class="hint">
+      A modal dialog covers the page and makes it inert. While a <code>cube-dialog</code> is open the stacks move into it, so a toast stays readable and its
+      close button usable.
+    </p>
+    <div class="row">
+      <button cubeButton (click)="dialogOpen.set(true)">Open dialog</button>
+    </div>
+    <cube-dialog header="Rename file" [(open)]="dialogOpen">
+      <p>Saving fails here on purpose, so the dialog stays open and reports it.</p>
+      <ng-template cubeDialogFooter let-close="close">
+        <button cubeButton (click)="close()">Cancel</button>
+        <button cubeButton variant="primary" (click)="notifications.error('Not saved', 'The server did not answer.')">Save</button>
+      </ng-template>
+    </cube-dialog>
+  </section>
+
+  <section class="card">
     <h2>Defaults</h2>
     <p class="hint">
       <code>NotificationService.configure(&#123; life, lifeBySeverity &#125;)</code> sets application-wide auto-dismiss times for messages without their own

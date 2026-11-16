@@ -11,6 +11,8 @@ export interface ToastItem {
   readonly severity: ToastSeverity;
   readonly context: ToastTemplateContext;
   readonly leaving: boolean;
+  /** The enter animation is over. Showing the stack anew would otherwise play it again for toasts that are already there. */
+  readonly entered: boolean;
 }
 
 export interface ToastTimer {

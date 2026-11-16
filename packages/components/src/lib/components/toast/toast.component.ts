@@ -1,10 +1,27 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, computed, contentChild, inject, input, output, signal } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  ViewEncapsulation,
+  afterRenderEffect,
+  computed,
+  contentChild,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { CubeIconName } from "../../helpers/icons";
 import { ToastEvent, ToastMessage, ToastMessageWithId, ToastSeverity } from "../../interfaces/toast-message";
+import { ModalStack } from "../../services/modal-stack.service";
 import { NotificationService } from "../../services/notification.service";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { ToastMessageTemplateDirective } from "./toast-message-template.directive";
 import { ToastItem, ToastPauseReason, ToastPosition, ToastTimer } from "./toast.types";
@@ -35,6 +52,10 @@ let nextUid = 0;
   },
 })
 export class ToastComponent {
+  protected readonly texts = inject(TextsService).texts;
+  private readonly _modals = inject(ModalStack);
+  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   /** Place of the stack in the viewport: a corner, the middle of the top or bottom edge, or `center`. The stack grows upwards from the bottom positions. */
   public readonly position = input<ToastPosition>("top-right");
   /** Only messages with the same key are shown; without a key, only messages without key. */
@@ -58,22 +79,35 @@ export class ToastComponent {
 
   protected readonly items = signal<readonly ToastItem[]>([]);
   protected readonly hostClasses = computed(() => `cube-toast cube-toast--${this.position()}`);
+  /** The position is on the stack as well: inside a modal dialog it is no descendant of the host. */
+  protected readonly containerClasses = computed(() => `cube-toast__container cube-toast__container--${this.position()}`);
   /** Custom content, rendered instead of icon/summary/detail (the close button stays). */
   protected readonly contentTemplate = contentChild(ToastMessageTemplateDirective);
 
   private readonly _timers = new Map<number, ToastTimer>();
   /** Fallback removal timers of leaving toasts, cleared on destroy so nothing emits afterwards. */
   private readonly _leaveTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly _container = viewChild.required<ElementRef<HTMLElement>>("container");
+  private readonly _panel = viewChild.required(OverlayPanelDirective);
+  private _placed: HTMLElement | null = null;
 
   constructor() {
     inject(NotificationService)
       .messages$.pipe(takeUntilDestroyed())
       .subscribe((event) => this._onEvent(event));
 
+    afterRenderEffect(() => {
+      const modal = this._modals.top();
+
+      untracked(() => this._place(modal));
+    });
+
     inject(DestroyRef).onDestroy(() => {
       this._timers.forEach((timer) => this._stopTimer(timer));
       this._leaveTimers.forEach((handle) => clearTimeout(handle));
       this._leaveTimers.clear();
+      // Inside a dialog the stack is no child of the host any more and would stay behind.
+      this._placed?.remove();
     });
   }
 
@@ -100,7 +134,7 @@ export class ToastComponent {
   }
 
   protected itemClasses(item: ToastItem): string {
-    return `cube-toast__item cube-toast__item--${item.severity}${item.leaving ? " cube-toast__item--leaving" : ""}`;
+    return `cube-toast__item cube-toast__item--${item.severity}${item.entered ? " cube-toast__item--entered" : ""}${item.leaving ? " cube-toast__item--leaving" : ""}`;
   }
 
   protected iconFor(item: ToastItem): CubeIconName {
@@ -108,8 +142,14 @@ export class ToastComponent {
   }
 
   protected onAnimationEnd(event: AnimationEvent, item: ToastItem): void {
-    if (item.leaving && event.target === event.currentTarget)
+    if (event.target !== event.currentTarget)
+      return;
+
+    if (item.leaving) {
       this._remove(item.uid);
+    } else {
+      this.items.update((items) => items.map((candidate) => (candidate.uid === item.uid ? { ...candidate, entered: true } : candidate)));
+    }
   }
 
   protected onClick(item: ToastItem): void {
@@ -199,18 +239,38 @@ export class ToastComponent {
 
     others.forEach((item) => this.closeItem(item.uid));
     this._clearTimer(first.uid);
-    this.items.update((items) => items.map((item) => (item.uid === first.uid ? this._itemFor(first.uid, message) : item)));
+    this.items.update((items) => items.map((item) => (item.uid === first.uid ? this._itemFor(first.uid, message, item.entered) : item)));
     this._startLife(first.uid, message, pausedBy);
   }
 
-  private _itemFor(uid: number, message: ToastMessageWithId): ToastItem {
+  private _itemFor(uid: number, message: ToastMessageWithId, entered = false): ToastItem {
     return {
       uid,
       message,
       severity: message.severity ?? "info",
       context: { $implicit: message, message, close: (): void => this.closeItem(uid) },
       leaving: false,
+      entered,
     };
+  }
+
+  /**
+   * A modal dialog makes everything outside it inert and covers it, the toasts included: they could neither be read by a
+   * screen reader nor clicked. So the stack moves into the modal dialog on top, and back once that is gone.
+   */
+  private _place(modal: HTMLElement | null): void {
+    const container = this._container().nativeElement;
+    const parent = modal !== null && !modal.contains(this._host) ? modal : this._host;
+    const moved = container.parentElement !== parent;
+
+    this._placed = container;
+
+    if (moved)
+      parent.append(container);
+
+    // A stack that stayed in place still lies below a dialog that opened after it.
+    if (moved || modal !== null)
+      this._panel().raise();
   }
 
   private _startLife(uid: number, message: ToastMessageWithId, pausedBy = new Set<ToastPauseReason>()): void {

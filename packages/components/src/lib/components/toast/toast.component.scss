@@ -1,5 +1,3 @@
-// Toast stack. The container floats in the top layer (cubeOverlayPanel) at the chosen corner; each toast reads
-// `--cube-toast-*` tokens, then the `--cube-overlay-*` layer, and `--cube-toast-<severity>-color` for the accent.
 // Toasts slide in from the edge they are anchored to (`--cube-toast-enter-from`, set per position) and fade out.
 @use "../../../../styles/mixins" as cube;
 
@@ -31,46 +29,46 @@ $leave-duration: 200ms;
     overflow: visible;
   }
 
-  &--top-right &__container,
-  &--top-left &__container,
-  &--top-center &__container {
+  &__container--top-right,
+  &__container--top-left,
+  &__container--top-center {
     top: cube.token(toast, offset, 1.25rem);
   }
 
-  &--bottom-right &__container,
-  &--bottom-left &__container,
-  &--bottom-center &__container {
+  &__container--bottom-right,
+  &__container--bottom-left,
+  &__container--bottom-center {
     --cube-toast-enter-from: translateY(0.5rem);
 
     bottom: cube.token(toast, offset, 1.25rem);
     flex-direction: column-reverse;
   }
 
-  &--top-right &__container,
-  &--bottom-right &__container {
+  &__container--top-right,
+  &__container--bottom-right {
     --cube-toast-enter-from: translateX(1rem);
     --cube-toast-leave-to: translateX(1rem);
 
     right: cube.token(toast, offset, 1.25rem);
   }
 
-  &--top-left &__container,
-  &--bottom-left &__container {
+  &__container--top-left,
+  &__container--bottom-left {
     --cube-toast-enter-from: translateX(-1rem);
     --cube-toast-leave-to: translateX(-1rem);
 
     left: cube.token(toast, offset, 1.25rem);
   }
 
-  &--top-center &__container,
-  &--bottom-center &__container {
+  &__container--top-center,
+  &__container--bottom-center {
     --cube-toast-leave-to: scale(0.95);
 
     left: 50%;
     transform: translateX(-50%);
   }
 
-  &--center &__container {
+  &__container--center {
     --cube-toast-enter-from: scale(0.95);
     --cube-toast-leave-to: scale(0.95);
 
@@ -95,6 +93,10 @@ $leave-duration: 200ms;
     box-shadow: cube.token(toast, shadow, var(--cube-overlay-shadow));
     pointer-events: auto;
     animation: cube-toast-in cube.token(toast, enter-duration, 200ms) ease-out both;
+
+    &--entered {
+      animation: none;
+    }
 
     &--leaving {
       animation: cube-toast-out $leave-duration ease-in both;

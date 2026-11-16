@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/cor
 import { FormsModule } from "@angular/forms";
 import {
   ButtonComponent,
+  DialogComponent,
+  DialogFooterTemplateDirective,
   IconComponent,
   NotificationService,
   SelectButtonComponent,
@@ -18,7 +20,16 @@ import { UploadInfo } from "./toast.types";
 
 @Component({
   selector: "cube-toast-page",
-  imports: [FormsModule, ButtonComponent, IconComponent, SelectButtonComponent, ToastComponent, ToastMessageTemplateDirective],
+  imports: [
+    FormsModule,
+    ButtonComponent,
+    DialogComponent,
+    DialogFooterTemplateDirective,
+    IconComponent,
+    SelectButtonComponent,
+    ToastComponent,
+    ToastMessageTemplateDirective,
+  ],
   templateUrl: "./toast.page.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,6 +49,7 @@ export class ToastPage {
 
   protected readonly position = signal<ToastPosition>("bottom-right");
   protected readonly lastClosed = signal<string>("-");
+  protected readonly dialogOpen = signal<boolean>(false);
 
   private _step = 0;
   private _stickyId: string | null = null;

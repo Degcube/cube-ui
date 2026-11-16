@@ -2,15 +2,18 @@ import { Component, inject, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { CUBE_ICONS } from "../../helpers/icons";
 import { ToastMessageWithId } from "../../interfaces/toast-message";
+import { ModalStack } from "../../services/modal-stack.service";
 import { NotificationService } from "../../services/notification.service";
 import { ToastMessageTemplateDirective } from "./toast-message-template.directive";
 import { ToastComponent } from "./toast.component";
+import { ToastPosition } from "./toast.types";
 
 @Component({
   imports: [ToastComponent, ToastMessageTemplateDirective],
   template: `
     <cube-toast
       [key]="key()"
+      [position]="position()"
       [life]="1000"
       [preventDuplicates]="preventDuplicates()"
       [maxVisible]="maxVisible()"
@@ -29,6 +32,7 @@ class HostComponent {
   public readonly notifications = inject(NotificationService);
 
   public readonly key = signal<string | null>(null);
+  public readonly position = signal<ToastPosition>("top-right");
   public readonly preventDuplicates = signal(false);
   public readonly maxVisible = signal<number | null>(null);
   public readonly closeOnClick = signal(false);
@@ -134,6 +138,86 @@ describe("ToastComponent", () => {
       await settle(0);
 
       expect(items()[1].querySelector(".cube-toast__close")).toBeNull();
+    });
+  });
+
+  describe("[position]", () => {
+    it("value: names the position on the host and on the stack", async () => {
+      host.position.set("bottom-left");
+      await settle(0);
+
+      expect(fixture.nativeElement.querySelector("cube-toast").classList).toContain("cube-toast--bottom-left");
+      expect(fixture.nativeElement.querySelector(".cube-toast__container").classList).toContain("cube-toast__container--bottom-left");
+    });
+  });
+
+  describe("modal dialog", () => {
+    const toastHost = (): HTMLElement => fixture.nativeElement.querySelector("cube-toast");
+    const container = (): HTMLElement | null => document.querySelector(".cube-toast__container");
+    let modal: HTMLDialogElement;
+
+    beforeEach(() => {
+      modal = document.createElement("dialog");
+      document.body.append(modal);
+    });
+
+    afterEach(() => {
+      TestBed.inject(ModalStack).remove(modal);
+      modal.remove();
+    });
+
+    it("opens: moves the stack into it, with the toasts still rendered there", async () => {
+      host.notifications.info("Before");
+      await settle(0);
+
+      TestBed.inject(ModalStack).add(modal);
+      await settle(0);
+      host.notifications.info("After");
+      await settle(0);
+
+      expect(container()?.parentElement).toBe(modal);
+      expect(Array.from(modal.querySelectorAll(".cube-toast__summary")).map((summary) => summary.textContent)).toEqual(["Before", "After"]);
+    });
+
+    it("closes: moves the stack back into the host", async () => {
+      TestBed.inject(ModalStack).add(modal);
+      await settle(0);
+
+      TestBed.inject(ModalStack).remove(modal);
+      await settle(0);
+
+      expect(container()?.parentElement).toBe(toastHost());
+    });
+
+    it("that contains the toast host: leaves the stack where it is", async () => {
+      modal.append(fixture.nativeElement);
+
+      TestBed.inject(ModalStack).add(modal);
+      await settle(0);
+
+      expect(container()?.parentElement).toBe(toastHost());
+    });
+
+    it("toast host destroyed while the stack is inside: removes the stack from the dialog", async () => {
+      TestBed.inject(ModalStack).add(modal);
+      await settle(0);
+
+      fixture.destroy();
+
+      expect(modal.querySelector(".cube-toast__container")).toBeNull();
+    });
+  });
+
+  describe("animationend", () => {
+    it("enter animation over: marks the toast, so showing the stack anew does not play it again", async () => {
+      host.notifications.info("Hello");
+      await settle(0);
+
+      items()[0].dispatchEvent(new Event("animationend"));
+      await settle(0);
+
+      expect(items()[0].classList).toContain("cube-toast__item--entered");
+      expect(texts()).toEqual(["Hello"]);
     });
   });
 

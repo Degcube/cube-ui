@@ -84,6 +84,41 @@ describe("OverlayPanelDirective", () => {
     });
   });
 
+  describe("raise()", () => {
+    const directive = (): OverlayPanelDirective => fixture.debugElement.query(By.directive(OverlayPanelDirective)).injector.get(OverlayPanelDirective);
+
+    it("open popover: hides it and shows it again", () => {
+      shown.length = 0;
+
+      directive().raise();
+
+      expect(hidden).toEqual([panel()]);
+      expect(shown).toEqual([panel()]);
+    });
+
+    it("popover closed by a move in the document: shows it again", () => {
+      shown.length = 0;
+      openState = false;
+
+      directive().raise();
+
+      expect(hidden).toEqual([]);
+      expect(shown).toEqual([panel()]);
+    });
+
+    it("disabled: leaves the element in normal flow", async () => {
+      host.enabled.set(false);
+      await fixture.whenStable();
+      shown.length = 0;
+      hidden.length = 0;
+
+      directive().raise();
+
+      expect(shown).toEqual([]);
+      expect(hidden).toEqual([]);
+    });
+  });
+
   describe("ngOnDestroy()", () => {
     it("element still connected: hides the open popover", () => {
       const element = panel();
