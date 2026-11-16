@@ -1,5 +1,4 @@
-// Confirm dialog: the content of a `cube-dialog` (icon beside header + message, buttons in the dialog footer).
-// Reads `--cube-confirm-dialog-*` tokens; the frame itself is styled by dialog.component.scss (`--cube-dialog-*`).
+// Only the content of a `cube-dialog`: the frame itself is styled by dialog.component.scss (`--cube-dialog-*`).
 @use "../../../../styles/mixins" as cube;
 
 .cube-confirm-dialog {

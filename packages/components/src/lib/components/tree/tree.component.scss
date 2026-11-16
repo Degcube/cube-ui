@@ -1,4 +1,4 @@
-// Tree. Reads `--cube-tree-*` tokens, then the global palette. Depth is passed as `--cube-tree-depth` by the template.
+// Depth is passed as `--cube-tree-depth` by the template.
 @use "../../../../styles/mixins" as cube;
 
 .cube-tree {

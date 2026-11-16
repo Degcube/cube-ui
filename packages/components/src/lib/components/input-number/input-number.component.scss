@@ -1,6 +1,3 @@
-// Input number. Layout (label + field column, clear and spin buttons) plus the shared `text-field` look on
-// `.cube-input-number__field`: reads `--cube-input-number-*` tokens first, then the semantic `--cube-control-*` layer.
-// Spin buttons read `--cube-input-number-button-*`.
 @use "../../../../styles/mixins" as cube;
 
 $radius: cube.token(input-number, radius, var(--cube-control-radius));

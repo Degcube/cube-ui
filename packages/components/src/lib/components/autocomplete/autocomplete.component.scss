@@ -1,5 +1,3 @@
-// AutoComplete. The field reads `--cube-autocomplete-*` tokens, then the semantic `--cube-control-*` layer;
-// the panel reads `--cube-autocomplete-panel-*`/`--cube-autocomplete-option-*`, then the `--cube-overlay-*` layer.
 @use "../../../../styles/mixins" as cube;
 
 .cube-autocomplete {

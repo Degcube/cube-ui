@@ -1,6 +1,5 @@
-// Split button. Both halves are `cubeButton`s, so their visuals come from button.component.scss (and the `--cube-button-*`
-// tokens); this file only joins them and styles the menu panel, which reads `--cube-split-button-panel-*` /
-// `--cube-split-button-item-*` before falling back to the `--cube-overlay-*` layer.
+// Both halves are `cubeButton`s, so their visuals come from button.component.scss (and the `--cube-button-*` tokens);
+// this file only joins them and styles the menu panel.
 @use "../../../../styles/mixins" as cube;
 
 .cube-split-button {

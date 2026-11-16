@@ -1,4 +1,3 @@
-// FloatLabel. Reads `--cube-float-label-*` tokens first, then the semantic `--cube-control-*` / `--cube-label-*` layer.
 // The floated state is CSS-only: `:focus-within` plus the "has a value" hook of the wrapped control.
 @use "sass:list";
 @use "../../../../styles/mixins" as cube;

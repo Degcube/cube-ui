@@ -1,4 +1,3 @@
-// Paginator. Buttons read `--cube-paginator-*` tokens first, then fall back to the base palette.
 @use "../../../../styles/mixins" as cube;
 
 .cube-paginator {
@@ -96,7 +95,6 @@
     white-space: nowrap;
   }
 
-  // The jump input shares the `text-field` look (small size) and reads `--cube-paginator-jump-*` tokens.
   &__jump-input {
     @include cube.text-field(paginator-jump, sm);
 

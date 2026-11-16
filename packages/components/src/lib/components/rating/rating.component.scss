@@ -1,4 +1,3 @@
-// Rating. Reads `--cube-rating-*` tokens first, then the base palette (on = primary, off = text-25).
 @use "../../../../styles/mixins" as cube;
 
 .cube-rating {

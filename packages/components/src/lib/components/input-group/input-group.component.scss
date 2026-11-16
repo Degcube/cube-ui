@@ -1,4 +1,3 @@
-// InputGroup. Reads `--cube-input-group-*` tokens first, then the semantic `--cube-control-*` layer.
 // Joins direct children (`.cube-input-group-addon`, `.cube-button`, `.cube-input-text` via its inner `.cube-input-text__field`,
 // `.cube-select` via `.cube-select__trigger`): adjacent borders overlap, inner corners are squared.
 @use "../../../../styles/mixins" as cube;

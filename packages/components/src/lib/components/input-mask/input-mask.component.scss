@@ -1,5 +1,3 @@
-// Input mask. Layout (label + field column, clear button) plus the shared `text-field` look on `.cube-input-mask__field`:
-// reads `--cube-input-mask-*` tokens first, then the semantic `--cube-control-*` layer.
 @use "../../../../styles/mixins" as cube;
 
 .cube-input-mask {

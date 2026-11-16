@@ -1,4 +1,3 @@
-// Radio button. Reads `--cube-radio-button-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
 // The native input is visually hidden but keeps focus/keyboard/screen reader behaviour; the circle mirrors its state.
 @use "../../../../styles/mixins" as cube;
 

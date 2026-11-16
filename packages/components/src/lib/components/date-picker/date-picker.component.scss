@@ -1,5 +1,3 @@
-// Date picker. Input reads `--cube-date-picker-*` tokens, then the semantic `--cube-control-*` layer;
-// the panel reads `--cube-date-picker-panel-*`/`--cube-date-picker-cell-*`, then the `--cube-overlay-*` layer and palette.
 @use "../../../../styles/mixins" as cube;
 
 .cube-date-picker {

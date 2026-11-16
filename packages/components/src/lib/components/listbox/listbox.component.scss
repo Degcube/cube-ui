@@ -1,5 +1,3 @@
-// Listbox. The box reads `--cube-listbox-*` tokens, then the semantic `--cube-control-*` layer;
-// options read `--cube-listbox-option-*`, then the base palette.
 @use "../../../../styles/mixins" as cube;
 
 .cube-listbox {

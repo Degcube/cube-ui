@@ -7,7 +7,6 @@ export interface OptionListViewOptions<T> {
   /** Prefix of the option and group ids. */
   id: string;
   options: () => readonly OptionListEntry<T>[];
-  /** The selected values. */
   selection: () => readonly T[];
   compareWith: () => (a: T, b: T) => boolean;
   /** The rendered option elements, in list order. */
@@ -19,7 +18,6 @@ export interface OptionListViewOptions<T> {
 export interface OptionListPopupKeys<T> {
   /** True when the popup has a search box: Space then types into it while the list is open. */
   filter: boolean;
-  /** Opens the closed list. */
   show: () => void;
   /** Receives the highlighted option on Enter and Space. */
   activate: (option: SelectOption<T>) => void;

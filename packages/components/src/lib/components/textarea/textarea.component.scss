@@ -1,5 +1,3 @@
-// Textarea. The field shares the `text-field` look: reads `--cube-textarea-*` tokens first, then the semantic `--cube-control-*`
-// layer, then the base palette.
 @use "../../../../styles/mixins" as cube;
 
 .cube-textarea {

@@ -1,5 +1,3 @@
-// InputText. Layout (label + field column, block) plus the shared `text-field` look on `.cube-input-text__field`:
-// reads `--cube-input-text-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
 @use "../../../../styles/mixins" as cube;
 
 .cube-input-text {

@@ -1,4 +1,3 @@
-// Toggle switch. Reads `--cube-toggle-switch-*` tokens first, then the semantic `--cube-control-*` layer, then the base palette.
 // The native input is visually hidden but keeps focus/keyboard/screen reader behaviour; the track and knob mirror its state.
 @use "../../../../styles/mixins" as cube;
 

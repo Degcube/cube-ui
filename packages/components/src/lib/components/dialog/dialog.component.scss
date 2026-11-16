@@ -1,6 +1,5 @@
-// Dialog. A native <dialog> (top layer, focus trap, ::backdrop) reset to a transparent, borderless box so that clicks
-// on the backdrop are the only clicks targeting it; the visible panel inside reads `--cube-dialog-*` tokens and falls
-// back to the `--cube-overlay-*` layer. Header, body and footer carry their own padding so the body can scroll alone.
+// The native <dialog> is reset to a transparent, borderless box so that clicks on the backdrop are the only clicks
+// targeting it. Header, body and footer carry their own padding so the body can scroll alone.
 @use "../../../../styles/mixins" as cube;
 
 // Keep in sync with LEAVE_DURATION in dialog.component.ts.

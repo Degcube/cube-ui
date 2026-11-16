@@ -1,6 +1,5 @@
-// Select button. Reads `--cube-select-button-*` tokens first, then the matching `--cube-button-*` token (so it follows
-// any button restyling), then the base palette. Options are joined into one segmented control; the selected option
-// borrows the button's primary look and is raised above its neighbours so its border stays visible.
+// Falls back to the matching `--cube-button-*` token before the base palette, so it follows any button restyling.
+// The selected option is raised above its neighbours so its border stays visible.
 @use "../../../../styles/mixins" as cube;
 
 .cube-select-button {

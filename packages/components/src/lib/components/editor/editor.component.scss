@@ -1,5 +1,3 @@
-// Editor. The frame reads `--cube-editor-*` tokens first, then the semantic `--cube-control-*` layer;
-// toolbar buttons read `--cube-editor-tool-*` and the link popover `--cube-editor-link-*` before the overlay layer.
 @use "../../../../styles/mixins" as cube;
 
 .cube-editor {
