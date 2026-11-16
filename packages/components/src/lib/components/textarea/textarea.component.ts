@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, afterRenderEffect, computed, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, afterRenderEffect, computed, inject, input } from "@angular/core";
 import { TextFieldBase } from "../../base/text-field.base";
+import { formatText } from "../../helpers/texts";
+import { TextsService } from "../../services/texts.service";
 
 /** Share of `maxlength` from which the visually hidden status announces the remaining characters. */
 const LIMIT_ANNOUNCE_RATIO = 0.9;
@@ -23,6 +25,8 @@ const LIMIT_ANNOUNCE_RATIO = 0.9;
   },
 })
 export class TextareaComponent extends TextFieldBase<string> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Number of visible lines, and the lowest height with `autoResize`. */
   public readonly rows = input<number>(3);
   /** Grows and shrinks the field with its content, up to `maxRows`, and removes the resize handle. */
@@ -50,7 +54,9 @@ export class TextareaComponent extends TextFieldBase<string> {
 
     const remaining = Math.max(0, maxlength - this.count());
 
-    return remaining === 0 ? "Character limit reached" : `${remaining} ${remaining === 1 ? "character" : "characters"} remaining`;
+    const { limitReached, remainingOne, remainingOther } = this.texts().textarea;
+
+    return remaining === 0 ? limitReached : formatText(remaining === 1 ? remainingOne : remainingOther, { count: remaining });
   });
 
   private _lastWidth: number | null = null;
@@ -105,17 +111,18 @@ export class TextareaComponent extends TextFieldBase<string> {
 
     this._sized = true;
     field.style.height = "auto";
-    let height = field.scrollHeight;
+
+    const style = getComputedStyle(field);
+    const borderBox = style.boxSizing === "border-box";
+    // scrollHeight leaves the borders out, which a border-box height has to hold as well.
+    const borders = borderBox ? (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0) : 0;
+    let height = field.scrollHeight + borders;
     let overflow = "hidden";
 
     if (maxRows !== null) {
-      const style = getComputedStyle(field);
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
-      const extra =
-        style.boxSizing === "border-box"
-          ? parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
-          : 0;
-      const max = lineHeight * maxRows + (Number.isNaN(extra) ? 0 : extra);
+      const padding = borderBox ? (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0) : 0;
+      const max = lineHeight * maxRows + padding + borders;
 
       if (height > max) {
         height = max;

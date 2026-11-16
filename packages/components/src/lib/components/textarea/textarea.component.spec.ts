@@ -18,6 +18,7 @@ import { TextareaComponent } from "./textarea.component";
     [variant]="variant()"
     [inputId]="inputId()"
     [ariaLabel]="ariaLabel()"
+    [ariaDescribedBy]="describedBy()"
     [formControl]="control" />`,
 })
 class HostComponent {
@@ -30,6 +31,7 @@ class HostComponent {
   public readonly variant = signal<CubeVariant>("outlined");
   public readonly inputId = signal<string>("");
   public readonly ariaLabel = signal<string>("");
+  public readonly describedBy = signal<string>("");
 }
 
 class ResizeObserverMock {
@@ -159,6 +161,24 @@ describe("TextareaComponent", () => {
     });
   });
 
+  describe("[ariaDescribedBy]", () => {
+    it("set with the counter shown: lists the counter first, then the given ids", async () => {
+      host.maxlength.set(100);
+      host.showCount.set(true);
+      host.describedBy.set("bio-help");
+      await fixture.whenStable();
+
+      expect(field.getAttribute("aria-describedby")).toBe(`${field.id}-count bio-help`);
+    });
+
+    it("set without a counter: lists the given ids", async () => {
+      host.describedBy.set("bio-help");
+      await fixture.whenStable();
+
+      expect(field.getAttribute("aria-describedby")).toBe("bio-help");
+    });
+  });
+
   describe("[ariaLabel]", () => {
     it("set: names the textarea", async () => {
       host.ariaLabel.set("Biography");
@@ -236,6 +256,17 @@ describe("TextareaComponent", () => {
       expect(fixture.nativeElement.querySelector("cube-textarea").classList).toContain("cube-textarea--auto-resize");
       expect(field.style.height).toBe("90px");
       expect(field.style.overflowY).toBe("hidden");
+    });
+
+    it("border-box field with borders: adds them to the height, so nothing is left to scroll", async () => {
+      field.style.boxSizing = "border-box";
+      field.style.borderTopWidth = "1px";
+      field.style.borderBottomWidth = "1px";
+
+      host.control.setValue("one\ntwo\nthree\nfour");
+      await fixture.whenStable();
+
+      expect(field.style.height).toBe("92px");
     });
 
     it("turned off: clears the explicit height", async () => {

@@ -14,7 +14,8 @@
   [value]="value()"
   [attr.aria-label]="ariaLabel() || null"
   [attr.aria-invalid]="isInvalid || null"
-  [attr.aria-describedby]="showCount() ? resolvedId() + '-count' : null"
+  [attr.aria-describedby]="describedBy(showCount() ? resolvedId() + '-count' : null)"
+  [required]="required()"
   (input)="updateValue(field.value)"
   (blur)="markTouched()"></textarea>
 @if (showCount()) {

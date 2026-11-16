@@ -15,6 +15,7 @@ test.describe("Textarea", () => {
 
       await expect.poll(async () => (await growing.boundingBox())?.height ?? 0).toBeGreaterThan(height * 3);
       await expect.poll(async () => capped.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+      await expect.poll(async () => growing.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
     });
   });
 });
