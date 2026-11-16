@@ -1,0 +1,50 @@
+name: Demo
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      NX_DAEMON: "false"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the demo for its path on GitHub Pages
+        run: npx nx build demo --baseHref=/${{ github.event.repository.name }}/
+
+      # GitHub Pages answers unknown paths with 404.html, which lets the router handle deep links.
+      - name: Route deep links through the app
+        run: cp dist/apps/demo/browser/index.html dist/apps/demo/browser/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/apps/demo/browser
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
