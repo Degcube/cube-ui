@@ -17,15 +17,13 @@ import {
   ConfirmSeverity,
 } from "../interfaces/confirm";
 import { DialogService } from "./dialog.service";
+import { TextsService } from "./texts.service";
 
 type ResolvedDefaults = Required<Omit<ConfirmDefaults, "width">> & Pick<ConfirmDefaults, "width">;
+type LabelDefaults = "acceptLabel" | "rejectLabel" | "okLabel" | "closeLabel";
 type ButtonDefaults<T> = Pick<ConfirmDialogButton<T>, "label" | "variant" | "value">;
 
-const DEFAULTS: ResolvedDefaults = {
-  acceptLabel: "Yes",
-  rejectLabel: "No",
-  okLabel: "OK",
-  closeLabel: "Close",
+const DEFAULTS: Omit<ResolvedDefaults, LabelDefaults> = {
   closable: false,
   closeOnEscape: true,
   closeOnBackdropClick: false,
@@ -39,12 +37,15 @@ let nextId = 0;
 @Injectable({ providedIn: "root" })
 export class ConfirmService {
   private readonly _dialogs = inject(DialogService);
+  private readonly _texts = inject(TextsService).texts;
 
   private readonly _refs = new Set<Pick<DialogRef, "busy" | "close">>();
   private _overrides: ConfirmDefaults = {};
 
   private get _defaults(): ResolvedDefaults {
-    return { ...DEFAULTS, ...this._overrides };
+    const { confirm, common } = this._texts();
+
+    return { ...DEFAULTS, acceptLabel: confirm.accept, rejectLabel: confirm.reject, okLabel: confirm.ok, closeLabel: common.close, ...this._overrides };
   }
 
   /** Merges application-wide defaults, e.g. `configure({ acceptLabel: "Ja", rejectLabel: "Nein", position: "top" })`; `undefined` restores a key. */
@@ -91,6 +92,7 @@ export class ConfirmService {
     const id = ++nextId;
     const headerId = `cube-confirm-dialog-header-${id}`;
     const messageId = `cube-confirm-dialog-message-${id}`;
+    const hasMessage = Boolean(message || content);
     const request: ConfirmDialogRequest<T> = {
       header,
       message,
@@ -106,8 +108,9 @@ export class ConfirmService {
       ...withoutUndefined(frame),
       role: "alertdialog",
       hostClass: severity ? `cube-confirm-dialog cube-confirm-dialog--${severity}` : "cube-confirm-dialog",
-      ariaLabelledBy: header ? headerId : undefined,
-      ariaDescribedBy: message || content ? messageId : undefined,
+      // Without a header the message is all there is to name the dialog, and naming it twice would have it read twice.
+      ariaLabelledBy: header ? headerId : hasMessage ? messageId : undefined,
+      ariaDescribedBy: header && hasMessage ? messageId : undefined,
       inputs: { request },
     });
 

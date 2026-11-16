@@ -31,7 +31,7 @@
       </div>
     }
     @if (closable()) {
-      <button class="cube-dialog__close" type="button" [attr.aria-label]="closeLabel()" [disabled]="blocked()" (click)="close()">
+      <button class="cube-dialog__close" type="button" [attr.aria-label]="closeLabel() ?? texts().common.close" [disabled]="blocked()" (click)="close()">
         <cube-icon name="x" />
       </button>
     }

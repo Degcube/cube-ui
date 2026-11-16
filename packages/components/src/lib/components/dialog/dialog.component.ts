@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   ViewEncapsulation,
@@ -17,6 +18,8 @@ import {
   viewChild,
 } from "@angular/core";
 import { DialogPosition, DialogRole, DialogTemplateContext } from "../../interfaces/dialog";
+import { ModalStack } from "../../services/modal-stack.service";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { DIALOG_FRAME_REF, DIALOG_HOST } from "./dialog-ref";
 import { DialogFooterTemplateDirective, DialogHeaderTemplateDirective } from "./dialog-templates.directive";
@@ -43,8 +46,11 @@ let nextId = 0;
   },
 })
 export class DialogComponent {
+  protected readonly texts = inject(TextsService).texts;
   private readonly _frameRef = inject(DIALOG_FRAME_REF, { optional: true });
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _modals = inject(ModalStack);
+  private readonly _document = inject(DOCUMENT);
 
   /** Shows the dialog while `true`. A close from inside sets it to `false` at once, so use `[(open)]`: a one-way binding stays `true` and cannot reopen it. */
   public readonly open = model<boolean>(false);
@@ -54,9 +60,9 @@ export class DialogComponent {
   public readonly modal = input<boolean>(true);
   /** Adds a close button to the top corner. Escape and backdrop clicks have their own inputs. */
   public readonly closable = input<boolean>(true);
-  /** Accessible label of the button from `closable`. */
-  public readonly closeLabel = input<string>("Close");
-  /** Closes the dialog on Escape unless `busy` is set or a popup inside already used the key. */
+  /** Accessible label of the button from `closable`. `null` takes the text of the current language from `TextsService`. */
+  public readonly closeLabel = input<string | null>(null);
+  /** Closes the dialog on Escape unless `busy` is set or a popup inside already used the key. `false` swallows the key, so nothing around the dialog closes either. */
   public readonly closeOnEscape = input<boolean>(true);
   /** Closes the dialog when a press starts and ends on the backdrop, unless `busy` is set. Without `modal` there is no backdrop. */
   public readonly closeOnBackdropClick = input<boolean>(false);
@@ -113,6 +119,7 @@ export class DialogComponent {
   private readonly _dialog = viewChild.required<ElementRef<DialogElement>>("dialog");
   private _leaveTimer: ReturnType<typeof setTimeout> | null = null;
   private _backdropPressed = false;
+  private _modalElement: DialogElement | null = null;
   /** A `DialogService` frame is never meant to start closed: a close before its first render still has to end it. */
   private _shown = this._frameRef !== null;
 
@@ -125,7 +132,12 @@ export class DialogComponent {
       untracked(() => this._sync(open, modal));
     });
 
-    this._destroyRef.onDestroy(() => this._clearLeaveTimer());
+    this._document.addEventListener("keydown", this._onDocumentKeydown);
+    this._destroyRef.onDestroy(() => {
+      this._clearLeaveTimer();
+      this._document.removeEventListener("keydown", this._onDocumentKeydown);
+      this._leaveModalStack();
+    });
   }
 
   /** Starts closing (leave animation, then `closed`). Same as setting `open` to false. */
@@ -146,11 +158,15 @@ export class DialogComponent {
   /** Escape as a plain key press: engines (and test drivers) that do not route it through `cancel` still close. */
   protected onEscape(event: Event): void {
     // A popup inside the dialog already used this Escape to close itself.
-    if (event.defaultPrevented || !this.closeOnEscape() || this.blocked())
+    if (event.defaultPrevented)
       return;
 
+    // Also for a key that is refused: left alone it goes on to the close watcher of the engine, which closes the dialog by itself
+    // on the second press, and to a dialog around this one.
     event.preventDefault();
-    this.close();
+
+    if (this.closeOnEscape() && !this.blocked())
+      this.close();
   }
 
   /** The engine closed the element itself (e.g. Escape pressed twice without user activation, which cannot be cancelled). */
@@ -222,6 +238,11 @@ export class DialogComponent {
     } else {
       dialog.setAttribute("open", "");
     }
+
+    if (modal) {
+      this._modalElement = dialog;
+      this._modals.add(dialog);
+    }
   }
 
   /** The engine focuses `autofocus` elements itself, but not every engine (jsdom, some WebViews) does: focus explicitly as well. */
@@ -254,6 +275,8 @@ export class DialogComponent {
   }
 
   private _emitClosed(): void {
+    this._leaveModalStack();
+
     if (!this._shown)
       return;
 
@@ -267,4 +290,27 @@ export class DialogComponent {
 
     this._leaveTimer = null;
   }
+
+  private _leaveModalStack(): void {
+    if (this._modalElement !== null)
+      this._modals.remove(this._modalElement);
+
+    this._modalElement = null;
+  }
+
+  /**
+   * Escape with the focus outside the dialog reaches no listener of the dialog itself. That happens in a modal dialog too:
+   * the focus falls back to the body when the focused button is disabled, as a save usually does. Only the dialog on top answers.
+   */
+  private readonly _onDocumentKeydown = (event: KeyboardEvent): void => {
+    const dialog = this._modalElement;
+
+    if (event.key !== "Escape" || dialog === null || this._modals.top() !== dialog)
+      return;
+
+    if (event.target instanceof Node && dialog.contains(event.target))
+      return;
+
+    this.onEscape(event);
+  };
 }

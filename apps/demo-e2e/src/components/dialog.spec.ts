@@ -26,6 +26,39 @@ test.describe("Dialog", () => {
     });
   });
 
+  test.describe("busy", () => {
+    // Engines close a modal dialog on the second Escape in a row whatever the page says, unless the key press itself is cancelled.
+    test("Escape pressed several times: keeps the dialog open until the save is done", async ({ page }) => {
+      const dialog = page.getByRole("dialog", { name: "New note" });
+
+      await page.getByRole("button", { name: "Form with busy state" }).click();
+      await dialog.getByRole("button", { name: "Save" }).click();
+
+      for (let press = 0; press < 3; press++)
+        await page.keyboard.press("Escape");
+
+      await expect(dialog).toBeVisible();
+      await expect(page.locator(".output")).toContainText("declarative form");
+      await expect(dialog).toBeHidden();
+    });
+
+    test("Escape pressed several times with the focus on the body: keeps the dialog open as well", async ({ page }) => {
+      const dialog = page.getByRole("dialog", { name: "New note" });
+
+      await page.getByRole("button", { name: "Form with busy state" }).click();
+      await dialog.getByRole("button", { name: "Save" }).click();
+      // Where the focus goes when the focused control is disabled or removed during the save.
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+
+      for (let press = 0; press < 3; press++)
+        await page.keyboard.press("Escape");
+
+      await expect(dialog).toBeVisible();
+      await expect(page.locator(".output")).toContainText("declarative form");
+    });
+  });
+
   test.describe("backdrop", () => {
     test("click: closes, ready to open again right away", async ({ page }) => {
       const opener = page.getByRole("button", { name: "Form with busy state" });

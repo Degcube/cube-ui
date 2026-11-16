@@ -40,6 +40,20 @@ class HostComponent {
   public closedCount = 0;
 }
 
+@Component({
+  imports: [DialogComponent],
+  template: `
+    <cube-dialog class="outer" header="Outer" [(open)]="outer">
+      <cube-dialog class="inner" header="Inner" [(open)]="inner" [busy]="innerBusy()" />
+    </cube-dialog>
+  `,
+})
+class NestedHostComponent {
+  public readonly outer = signal(true);
+  public readonly inner = signal(true);
+  public readonly innerBusy = signal(false);
+}
+
 describe("DialogComponent", () => {
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
@@ -252,22 +266,77 @@ describe("DialogComponent", () => {
       expect(host.open()).toBe(false);
     });
 
-    it("closeOnEscape false: keeps the dialog open", async () => {
+    it("closeOnEscape false: keeps the dialog open and cancels the key, so the engine does not close it on the next press", async () => {
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
       host.closeOnEscape.set(false);
       await settle(0);
       dialog().dispatchEvent(new Event("cancel", { cancelable: true }));
-      dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      dialog().dispatchEvent(key);
       await settle();
       expect(host.open()).toBe(true);
+      expect(key.defaultPrevented).toBe(true);
     });
 
-    it("busy: keeps the dialog open", async () => {
+    it("busy: keeps the dialog open and cancels the key", async () => {
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
       host.busy.set(true);
       await settle(0);
       dialog().dispatchEvent(new Event("cancel", { cancelable: true }));
-      dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      dialog().dispatchEvent(key);
       await settle();
       expect(host.open()).toBe(true);
+      expect(key.defaultPrevented).toBe(true);
+    });
+
+    it("key press with the focus on the body: closes the dialog", async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await settle();
+      expect(host.open()).toBe(false);
+    });
+
+    it("busy, key press with the focus on the body: keeps the dialog open and cancels the key", async () => {
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+      host.busy.set(true);
+      await settle(0);
+      document.body.dispatchEvent(key);
+      await settle();
+      expect(host.open()).toBe(true);
+      expect(key.defaultPrevented).toBe(true);
+    });
+
+    it("another key with the focus on the body: leaves it alone", async () => {
+      const key = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+
+      document.body.dispatchEvent(key);
+      await settle();
+      expect(host.open()).toBe(true);
+      expect(key.defaultPrevented).toBe(false);
+    });
+
+    it("modeless, key press with the focus on the body: leaves the key to the page", async () => {
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+      host.open.set(false);
+      await settle();
+      host.modal.set(false);
+      host.open.set(true);
+      await settle(0);
+      document.body.dispatchEvent(key);
+      await settle();
+      expect(host.open()).toBe(true);
+      expect(key.defaultPrevented).toBe(false);
+    });
+
+    it("key press with the focus on the body after the dialog closed: leaves the key to the page", async () => {
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+      host.open.set(false);
+      await settle();
+      document.body.dispatchEvent(key);
+      expect(key.defaultPrevented).toBe(false);
     });
 
     it("handled by a popup inside: keeps the dialog open", async () => {
@@ -277,6 +346,47 @@ describe("DialogComponent", () => {
       await settle();
 
       expect(host.open()).toBe(true);
+    });
+  });
+
+  describe("Escape in a dialog inside another one", () => {
+    let nested: ComponentFixture<NestedHostComponent>;
+
+    const escape = (target: EventTarget): KeyboardEvent => {
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+      target.dispatchEvent(key);
+
+      return key;
+    };
+
+    beforeEach(async () => {
+      nested = TestBed.createComponent(NestedHostComponent);
+      await settle(0);
+    });
+
+    it("refused by the inner dialog: keeps both open", async () => {
+      nested.componentInstance.innerBusy.set(true);
+      await settle(0);
+
+      escape(nested.nativeElement.querySelector(".inner .cube-dialog__dialog"));
+      await settle();
+
+      expect(nested.componentInstance.inner()).toBe(true);
+      expect(nested.componentInstance.outer()).toBe(true);
+    });
+
+    it("with the focus on the body: closes only the dialog on top, then the one below", async () => {
+      escape(document.body);
+      await settle();
+
+      expect(nested.componentInstance.inner()).toBe(false);
+      expect(nested.componentInstance.outer()).toBe(true);
+
+      escape(document.body);
+      await settle();
+
+      expect(nested.componentInstance.outer()).toBe(false);
     });
   });
 

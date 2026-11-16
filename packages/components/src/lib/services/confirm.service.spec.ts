@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import { ConfirmService } from "./confirm.service";
+import { TextsService } from "./texts.service";
 
 describe("ConfirmService", () => {
   let service: ConfirmService;
@@ -37,6 +38,37 @@ describe("ConfirmService", () => {
       expect(labels()).toEqual(["No", "Yes"]);
     });
 
+    it("message without a header: names the dialog by the message and does not describe it by the same text", async () => {
+      void service.confirm({ message: "Delete the file?" });
+
+      await settle(0);
+
+      const dialog = document.querySelector(".cube-confirm-dialog .cube-dialog__dialog");
+
+      expect(dialog?.getAttribute("aria-labelledby")).toBe(document.querySelector(".cube-confirm-dialog__message")?.id);
+      expect(dialog?.hasAttribute("aria-describedby")).toBe(false);
+    });
+
+    it("header and message: names the dialog by the header and describes it by the message", async () => {
+      void service.confirm({ header: "Delete", message: "Delete the file?" });
+
+      await settle(0);
+
+      const dialog = document.querySelector(".cube-confirm-dialog .cube-dialog__dialog");
+
+      expect(dialog?.getAttribute("aria-labelledby")).toBe(document.querySelector(".cube-confirm-dialog__header")?.id);
+      expect(dialog?.getAttribute("aria-describedby")).toBe(document.querySelector(".cube-confirm-dialog__message")?.id);
+    });
+
+    it("German in use: labels the buttons in German", async () => {
+      TestBed.inject(TextsService).use("de");
+      void service.confirm({ message: "Wirklich?" });
+
+      await settle(0);
+
+      expect(labels()).toEqual(["Nein", "Ja"]);
+    });
+
     it("plain label and full button config: accepts both", async () => {
       void service.confirm({ message: "x", accept: "Delete", reject: { label: "Keep", variant: "ghost" } });
       await settle(0);
@@ -66,6 +98,15 @@ describe("ConfirmService", () => {
   });
 
   describe("configure()", () => {
+    it("label configured, then another language in use: keeps the configured label", async () => {
+      service.configure({ acceptLabel: "Delete" });
+      TestBed.inject(TextsService).use("de");
+      void service.confirm({ message: "Wirklich?" });
+      await settle(0);
+
+      expect(labels()).toEqual(["Nein", "Delete"]);
+    });
+
     it("several calls: merges the defaults", async () => {
       service.configure({ okLabel: "Verstanden", closable: true });
       service.configure({ closeOnEscape: false });
