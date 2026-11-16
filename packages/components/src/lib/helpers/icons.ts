@@ -1,6 +1,6 @@
 /**
- * Inline icon set used by the components (24x24 stroke icons, Lucide style).
- * Each entry is a list of SVG path `d` strings rendered with stroke="currentColor".
+ * Inline icon set used by the components: 24x24 stroke icons taken from Lucide (see THIRD-PARTY-NOTICES.txt), with basic shapes
+ * converted to paths. Each entry is a list of SVG path `d` strings rendered with stroke="currentColor".
  */
 export const CUBE_ICONS = {
   "chevron-down": ["m6 9 6 6 6-6"],

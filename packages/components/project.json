@@ -27,7 +27,7 @@
         },
         "development": {}
       },
-      "dependsOn": ["^build", "build-css"]
+      "dependsOn": ["^build", "build-css", "copy-licenses"]
     },
     "nx-release-publish": {
       "options": {
@@ -56,6 +56,14 @@
       "outputs": ["{projectRoot}/styles/theme.css"],
       "options": {
         "command": "sass --no-source-map --style=expanded packages/components/styles/theme.scss packages/components/styles/theme.css"
+      }
+    },
+    "copy-licenses": {
+      "executor": "nx:run-commands",
+      "inputs": ["{workspaceRoot}/LICENSE", "{workspaceRoot}/THIRD-PARTY-NOTICES.txt"],
+      "outputs": ["{projectRoot}/LICENSE", "{projectRoot}/THIRD-PARTY-NOTICES.txt"],
+      "options": {
+        "command": "node -e \"for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.txt']) require('node:fs').copyFileSync(file, 'packages/components/' + file)\""
       }
     }
   }
