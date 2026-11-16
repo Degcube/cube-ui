@@ -7,19 +7,21 @@ import { ButtonIconPosition, ButtonVariant } from "./button.types";
 @Component({
   imports: [ButtonComponent],
   template: `<button
-    cubeButton
-    [variant]="variant()"
-    [disabled]="disabled()"
-    [readonly]="readonly()"
-    [outlined]="outlined()"
-    [rounded]="rounded()"
-    [loading]="loading()"
-    [icon]="icon()"
-    [iconPos]="iconPos()"
-    [badge]="badge()"
-    (click)="clicks = clicks + 1">
-    {{ label() }}
-  </button>`,
+      cubeButton
+      [variant]="variant()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+      [outlined]="outlined()"
+      [rounded]="rounded()"
+      [loading]="loading()"
+      [icon]="icon()"
+      [iconPos]="iconPos()"
+      [badge]="badge()"
+      (click)="clicks = clicks + 1">
+      {{ label() }}
+    </button>
+    <a cubeButton id="link" href="#target" [loading]="loading()">Link</a>
+    <button cubeButton id="helper" tabindex="-1" [disabled]="disabled()">Helper</button>`,
 })
 class HostComponent {
   public readonly variant = signal<ButtonVariant>("default");
@@ -152,6 +154,17 @@ describe("ButtonComponent", () => {
       expect(host.clicks).toBe(0);
     });
 
+    it("set on a link: marks it disabled for assistive technology and cancels a middle click", () => {
+      const link: HTMLAnchorElement = fixture.nativeElement.querySelector("#link");
+      const middleClick = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 });
+
+      link.dispatchEvent(middleClick);
+
+      expect(link.getAttribute("aria-disabled")).toBe("true");
+      expect(link.getAttribute("aria-busy")).toBe("true");
+      expect(middleClick.defaultPrevented).toBe(true);
+    });
+
     it("cleared: restores the button", async () => {
       host.loading.set(false);
       await fixture.whenStable();
@@ -181,6 +194,23 @@ describe("ButtonComponent", () => {
       host.readonly.set(true);
       await fixture.whenStable();
       expect(button.getAttribute("aria-disabled")).toBe("true");
+    });
+  });
+
+  describe("[tabindex]", () => {
+    it("written on the element: stays", () => {
+      expect(fixture.nativeElement.querySelector("#helper").getAttribute("tabindex")).toBe("-1");
+      expect(button.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("written on the element, disabled and enabled again: comes back", async () => {
+      host.disabled.set(true);
+      await fixture.whenStable();
+      host.disabled.set(false);
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector("#helper").getAttribute("tabindex")).toBe("-1");
+      expect(button.hasAttribute("tabindex")).toBe(false);
     });
   });
 

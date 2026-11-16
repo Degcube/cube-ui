@@ -1,5 +1,3 @@
-// Button. Every visual property reads a `--cube-button-*` token first and falls back to the global theme,
-// so it can be restyled globally (:root), per area (any wrapper) or per instance (inline style / host class).
 // Severity variants read `--cube-button-<severity>-{border,bg,color,hover-border,hover-bg,hover-color}` and
 // `--cube-button-<severity>-outlined-{color,hover-bg}`, falling back to the matching `--cube-<severity>` palette tokens.
 @use "../../../../styles/mixins" as cube;
@@ -127,7 +125,11 @@ $interactive: ":not(:disabled, .cube-button--readonly, .cube-button--loading)";
 
   &--readonly {
     cursor: default;
+  }
 
+  // Neither gets the hover feedback above, but both stay focusable: readonly always, loading on an <a> host.
+  &--readonly,
+  &--loading {
     &:focus-visible {
       box-shadow: cube.token(button, focus-ring, var(--cube-focus-ring));
     }

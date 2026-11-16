@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostAttributeToken,
   ViewEncapsulation,
   afterEveryRender,
   computed,
@@ -35,13 +36,16 @@ import { ButtonIconPosition, ButtonVariant } from "./button.types";
     "[class.cube-button--loading]": "loading()",
     "[class.cube-button--icon-only]": "iconOnly()",
     "[attr.disabled]": "disabled() || loading() ? '' : null",
-    "[attr.aria-disabled]": "disabled() || readonly() || null",
+    "[attr.aria-disabled]": "disabled() || readonly() || loading() || null",
     "[attr.aria-busy]": "loading() || null",
-    "[attr.tabindex]": "disabled() ? -1 : null",
+    "[attr.tabindex]": "disabled() ? -1 : hostTabindex",
     "[attr.type]": "type()",
   },
 })
 export class ButtonComponent {
+  /** A `tabindex` the consumer wrote on the element, which the binding of the disabled state would otherwise remove. */
+  protected readonly hostTabindex = inject(new HostAttributeToken("tabindex"), { optional: true });
+
   /** Native `type` attribute. `submit` and `reset` act on the surrounding form; the default `button` does not, unlike a plain `<button>`. */
   public readonly type = input<"button" | "submit" | "reset">("button");
   /**
@@ -87,8 +91,13 @@ export class ButtonComponent {
     // could not stop the consumer's handler on the same element.
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-    host.addEventListener("click", this._blockClick, { capture: true });
-    inject(DestroyRef).onDestroy(() => host.removeEventListener("click", this._blockClick, { capture: true }));
+    const destroyRef = inject(DestroyRef);
+
+    // `auxclick` is the middle click, which opens the `href` of an <a> host in a new tab.
+    for (const type of ["click", "auxclick"]) {
+      host.addEventListener(type, this._blockClick, { capture: true });
+      destroyRef.onDestroy(() => host.removeEventListener(type, this._blockClick, { capture: true }));
+    }
   }
 
   private readonly _blockClick = (event: Event): void => {
