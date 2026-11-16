@@ -1,7 +1,7 @@
 import { DOCUMENT } from "@angular/common";
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
-import { ButtonComponent } from "@cube-ui/components";
+import { ButtonComponent } from "@degcube/cube-ui";
 import { appRoutes } from "./app.routes";
 import { Theme } from "./app.types";
 import { CodeViewComponent } from "./shared/code-view/code-view";

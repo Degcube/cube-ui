@@ -1,4 +1,4 @@
-import { SelectOption, TableColumn } from "@cube-ui/components";
+import { SelectOption, TableColumn } from "@degcube/cube-ui";
 import { Order, OrderStatus } from "./orders.model";
 
 export const ORDER_COLUMNS: TableColumn<Order>[] = [

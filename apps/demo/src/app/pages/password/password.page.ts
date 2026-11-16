@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, PASSWORD_STRONG_REGEX, PasswordComponent } from "@cube-ui/components";
+import { ButtonComponent, PASSWORD_STRONG_REGEX, PasswordComponent } from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 import { passwordsMatch } from "./password.helpers";
 

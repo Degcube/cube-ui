@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
-import { ButtonComponent, ButtonVariant } from "@cube-ui/components";
+import { ButtonComponent, ButtonVariant } from "@degcube/cube-ui";
 import { Tab } from "./button.types";
 
 @Component({

@@ -13,7 +13,7 @@ import {
   DatePickerValue,
   addDays,
   startOfDay,
-} from "@cube-ui/components";
+} from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 
 @Component({

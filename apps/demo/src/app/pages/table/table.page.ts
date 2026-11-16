@@ -26,7 +26,7 @@ import {
   ToggleButtonComponent,
   filterRows,
   sortRows,
-} from "@cube-ui/components";
+} from "@degcube/cube-ui";
 import { CHAMPIONS, copyOf, date, highlightRow, isoDate, onlyFreeSelectable, percent, rowOpacity } from "./table.helpers";
 import { Champion, Role } from "./table.types";
 

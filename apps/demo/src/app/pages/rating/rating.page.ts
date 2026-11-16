@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, RatingComponent } from "@cube-ui/components";
+import { ButtonComponent, RatingComponent } from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 
 @Component({

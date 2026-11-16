@@ -1,4 +1,4 @@
-import { LogEntry, formatLogEntry } from "@cube-ui/components";
+import { LogEntry, formatLogEntry } from "@degcube/cube-ui";
 
 /** One log entry as a line of text, with its context and error message behind it. */
 export function logLine(entry: LogEntry): string {

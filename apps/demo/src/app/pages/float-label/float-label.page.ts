@@ -10,7 +10,7 @@ import {
   PasswordComponent,
   SelectComponent,
   TextareaComponent,
-} from "@cube-ui/components";
+} from "@degcube/cube-ui";
 import { ROLES } from "../../shared/demo-data";
 import { formValueSignal } from "../../shared/form-demo";
 

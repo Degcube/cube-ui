@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, Signal, inject } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
-import { LoggerService, NotificationService, TableLazyLoadEvent, correlationIdOf } from "@cube-ui/components";
+import { LoggerService, NotificationService, TableLazyLoadEvent, correlationIdOf } from "@degcube/cube-ui";
 import { signalSlice } from "ngxtension/signal-slice";
 import { Observable, Subject, catchError, combineLatest, filter, map, mergeMap, of, shareReplay, startWith, switchMap, tap } from "rxjs";
 import {

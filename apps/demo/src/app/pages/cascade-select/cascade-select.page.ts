@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, CascadeOption, CascadeSelectComponent, CascadeSelectOptionTemplateDirective, IconComponent } from "@cube-ui/components";
+import { ButtonComponent, CascadeOption, CascadeSelectComponent, CascadeSelectOptionTemplateDirective, IconComponent } from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 import { City } from "./cascade-select.types";
 

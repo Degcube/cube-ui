@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, ListboxComponent, ListboxValue, SelectOption, SelectOptionGroup } from "@cube-ui/components";
+import { ButtonComponent, ListboxComponent, ListboxValue, SelectOption, SelectOptionGroup } from "@degcube/cube-ui";
 import { ACTIONS, COUNTRY_OPTIONS, ROLES } from "../../shared/demo-data";
 import { formValueSignal } from "../../shared/form-demo";
 import { Champion } from "./listbox.types";

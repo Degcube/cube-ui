@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from "@angular/core";
-import { MemoryLogSink } from "@cube-ui/components";
+import { MemoryLogSink } from "@degcube/cube-ui";
 import { logLine } from "../log-line";
 
 const SCOPES: readonly string[] = ["orders", "http"];

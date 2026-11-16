@@ -1,5 +1,5 @@
 // The arrays are never mutated; pages that need a variant derive their own copy.
-import { SelectOption, TreeNode } from "@cube-ui/components";
+import { SelectOption, TreeNode } from "@degcube/cube-ui";
 
 export interface Region {
   id: string;

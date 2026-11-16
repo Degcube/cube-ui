@@ -1,6 +1,6 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from "@angular/core";
-import { ButtonComponent, TreeComponent, TreeNode, TreeNodeTemplateDirective, TreeSelection } from "@cube-ui/components";
+import { ButtonComponent, TreeComponent, TreeNode, TreeNodeTemplateDirective, TreeSelection } from "@degcube/cube-ui";
 import { FILE_TREE, FileInfo, LAZY_FILE_TREE } from "../../shared/demo-data";
 
 @Component({

@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
-import { ButtonComponent, LogEntry, LogLevel, LoggerService, MemoryLogSink, ToastComponent, correlationIdOf } from "@cube-ui/components";
+import { ButtonComponent, LogEntry, LogLevel, LoggerService, MemoryLogSink, ToastComponent, correlationIdOf } from "@degcube/cube-ui";
 import { logLine } from "../../shared/log-line";
 
 /** Entries are shown newest first. */

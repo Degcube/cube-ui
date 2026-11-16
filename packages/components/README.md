@@ -1,17 +1,17 @@
-# @cube-ui/components
+# @degcube/cube-ui
 
 Standalone, signal-based Angular component library with a token-driven theme, written for modern Angular:
 `input()` / `output()` signals, `OnPush`, zoneless-ready, reactive forms via `ControlValueAccessor`, full keyboard and ARIA support, BEM class names as public API.
 
-- Demo and docs: <https://github.com/Degcube/CubeUi> (run `npm start` in the repository for the showcase app)
-- Changelog: [CHANGELOG.md](https://github.com/Degcube/CubeUi/blob/master/CHANGELOG.md)
-- License: MIT
+- Demo: <https://degcube.github.io/cube-ui/>
+- Docs and source: <https://github.com/Degcube/cube-ui>
+- Changelog: [CHANGELOG.md](https://github.com/Degcube/cube-ui/blob/master/CHANGELOG.md)
+- License: MIT, third-party notices in `THIRD-PARTY-NOTICES.txt`
 
 ## Install
 
-```bash
-npm i @cube-ui/components
-```
+Not published on npm yet. Build the package from the repository (`npx nx build components`), run `npm pack` in `dist/packages/components`
+and install the resulting `degcube-cube-ui-<version>.tgz`.
 
 Peer dependencies: `@angular/common`, `@angular/core`, `@angular/forms`, `@angular/router` (`^22`) and `rxjs` (`^7.8`).
 
@@ -21,17 +21,17 @@ Components are unstyled until a theme is loaded; every visual property reads a `
 
 ```scss
 // Default theme: dark on :root, switchable/nestable via data-cube-theme="light|dark"
-@use "@cube-ui/components/styles/theme";
+@use "@degcube/cube-ui/styles/theme";
 ```
 
 ```css
 /* Prebuilt CSS, no Sass required */
-@import "@cube-ui/components/styles/theme.css";
+@import "@degcube/cube-ui/styles/theme.css";
 ```
 
 ```scss
 // Build your own: token set, selector, overrides
-@use "@cube-ui/components/styles" as cube;
+@use "@degcube/cube-ui/styles" as cube;
 
 @include cube.theme(); // dark on :root
 @include cube.theme(cube.$light, $selector: "[data-cube-theme='light']");
@@ -50,7 +50,7 @@ Four override layers, no `::ng-deep`: a theme (`cube.theme()` with the dark or l
 ```ts
 import { Component } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ButtonComponent, InputTextComponent, SelectComponent, SelectOption } from "@cube-ui/components";
+import { ButtonComponent, InputTextComponent, SelectComponent, SelectOption } from "@degcube/cube-ui";
 
 @Component({
   selector: "app-hello",

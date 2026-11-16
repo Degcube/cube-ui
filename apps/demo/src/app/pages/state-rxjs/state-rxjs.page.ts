@@ -1,7 +1,7 @@
 import { AsyncPipe, JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ButtonComponent, SelectButtonComponent, TableCellTemplateDirective, TableComponent, ToastComponent } from "@cube-ui/components";
+import { ButtonComponent, SelectButtonComponent, TableCellTemplateDirective, TableComponent, ToastComponent } from "@degcube/cube-ui";
 import { OrdersLogComponent } from "../../shared/orders/orders-log.component";
 import { OrdersServerSwitchComponent } from "../../shared/orders/orders-server-switch.component";
 import { ORDER_COLUMNS, ORDER_STATUS_OPTIONS } from "../../shared/orders/orders-table";

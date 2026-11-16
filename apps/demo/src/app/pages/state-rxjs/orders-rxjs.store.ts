@@ -2,7 +2,7 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
-import { LoggerService, NotificationService, TableLazyLoadEvent, correlationIdOf } from "@cube-ui/components";
+import { LoggerService, NotificationService, TableLazyLoadEvent, correlationIdOf } from "@degcube/cube-ui";
 import { BehaviorSubject, Observable, Subject, catchError, combineLatest, map, merge, of, scan, startWith, switchMap } from "rxjs";
 import {
   EMPTY_ORDERS_PAGE,

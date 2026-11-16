@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
-import { MenuItem, MenuItemCommandEvent, SplitButtonComponent } from "@cube-ui/components";
+import { MenuItem, MenuItemCommandEvent, SplitButtonComponent } from "@degcube/cube-ui";
 
 @Component({
   selector: "cube-split-button-page",

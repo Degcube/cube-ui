@@ -13,7 +13,7 @@ import {
   SelectOption,
   TextareaComponent,
   injectDialogRef,
-} from "@cube-ui/components";
+} from "@degcube/cube-ui";
 import { wait } from "./dialog.helpers";
 import { Profile } from "./dialog.types";
 

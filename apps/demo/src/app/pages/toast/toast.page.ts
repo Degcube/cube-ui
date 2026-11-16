@@ -12,7 +12,7 @@ import {
   ToastPosition,
   ToastSameIdMode,
   ToastSeverity,
-} from "@cube-ui/components";
+} from "@degcube/cube-ui";
 import { isUpload } from "./toast.helpers";
 import { UploadInfo } from "./toast.types";
 

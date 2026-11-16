@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, signal } from "@angular/core";
-import { ButtonComponent, IconComponent, SelectButtonComponent, SelectOption } from "@cube-ui/components";
+import { ButtonComponent, IconComponent, SelectButtonComponent, SelectOption } from "@degcube/cube-ui";
 import Prism from "prismjs";
 import "prismjs/components/prism-scss";
 import "prismjs/components/prism-typescript";

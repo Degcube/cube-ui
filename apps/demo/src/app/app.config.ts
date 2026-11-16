@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from "@angular/core";
 import { TitleStrategy, provideRouter, withInMemoryScrolling, withNavigationErrorHandler } from "@angular/router";
-import { ConsoleLogSink, MemoryLogSink, diagnosticsInterceptor, logNavigationError, provideCubeDiagnostics } from "@cube-ui/components";
+import { ConsoleLogSink, MemoryLogSink, diagnosticsInterceptor, logNavigationError, provideCubeDiagnostics } from "@degcube/cube-ui";
 import { appRoutes } from "./app.routes";
 import { demoApiInterceptor } from "./shared/demo-api.interceptor";
 import { demoOrdersApiInterceptor } from "./shared/demo-orders-api.interceptor";

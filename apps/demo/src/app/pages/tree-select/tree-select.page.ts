@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, TreeNode, TreeSelectComponent, TreeSelection } from "@cube-ui/components";
+import { ButtonComponent, TreeNode, TreeSelectComponent, TreeSelection } from "@degcube/cube-ui";
 import { FILE_TREE, LAZY_FILE_TREE } from "../../shared/demo-data";
 import { formValueSignal } from "../../shared/form-demo";
 import { toPathNodes } from "./tree-select.helpers";

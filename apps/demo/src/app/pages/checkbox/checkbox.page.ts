@@ -2,7 +2,7 @@ import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, CheckboxComponent } from "@cube-ui/components";
+import { ButtonComponent, CheckboxComponent } from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 
 @Component({

@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, SelectComponent, SelectOptionGroup } from "@cube-ui/components";
+import { ButtonComponent, SelectComponent, SelectOptionGroup } from "@degcube/cube-ui";
 import { ACTIONS, COUNTRY_OPTIONS, REGION_OPTIONS, ROLES, Region, compareRegion } from "../../shared/demo-data";
 import { formValueSignal } from "../../shared/form-demo";
 

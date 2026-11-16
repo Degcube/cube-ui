@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, TemplateRef, ViewContainerRef, inject, signal, viewChild } from "@angular/core";
-import { ButtonComponent, ConfirmService, NotificationService, ToastComponent } from "@cube-ui/components";
+import { ButtonComponent, ConfirmService, NotificationService, ToastComponent } from "@degcube/cube-ui";
 import { wait } from "./confirm-dialog.helpers";
 import { SaveAnswer } from "./confirm-dialog.types";
 

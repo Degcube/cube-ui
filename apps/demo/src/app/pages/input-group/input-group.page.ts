@@ -9,7 +9,7 @@ import {
   InputGroupComponent,
   InputTextComponent,
   SelectOption,
-} from "@cube-ui/components";
+} from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 
 @Component({

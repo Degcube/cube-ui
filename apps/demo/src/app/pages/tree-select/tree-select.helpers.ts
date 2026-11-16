@@ -1,4 +1,4 @@
-import { TreeNode } from "@cube-ui/components";
+import { TreeNode } from "@degcube/cube-ui";
 import { FileInfo } from "../../shared/demo-data";
 
 /** The shared tree carries `FileInfo` payloads; this page keeps plain paths as node data and starts with "Schedule" expanded instead. */

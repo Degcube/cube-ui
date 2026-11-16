@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { ButtonComponent, InputTextComponent, SelectComponent } from "@cube-ui/components";
+import { ButtonComponent, InputTextComponent, SelectComponent } from "@degcube/cube-ui";
 import { ROLES } from "../../shared/demo-data";
 
 @Component({

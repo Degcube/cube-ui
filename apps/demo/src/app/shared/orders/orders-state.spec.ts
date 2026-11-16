@@ -3,7 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from "@a
 import { ChangeDetectionStrategy, Component, Injector } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router, convertToParamMap, provideRouter } from "@angular/router";
-import { MemoryLogSink, NotificationService, TableLazyLoadEvent, provideCubeDiagnostics } from "@cube-ui/components";
+import { MemoryLogSink, NotificationService, TableLazyLoadEvent, provideCubeDiagnostics } from "@degcube/cube-ui";
 import { take } from "rxjs";
 import { OrdersRxjsStore, OrdersViewModel } from "../../pages/state-rxjs/orders-rxjs.store";
 import { OrdersSliceStore } from "../../pages/state-signal-slice/orders-slice.store";

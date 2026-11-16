@@ -1,6 +1,6 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, signal } from "@angular/core";
-import { ButtonComponent, PAGINATOR_TEMPLATE_DIRECTIVES, PaginatorAriaLabels, PaginatorComponent, PaginatorState } from "@cube-ui/components";
+import { ButtonComponent, PAGINATOR_TEMPLATE_DIRECTIVES, PaginatorAriaLabels, PaginatorComponent, PaginatorState } from "@degcube/cube-ui";
 
 @Component({
   selector: "cube-paginator-page",

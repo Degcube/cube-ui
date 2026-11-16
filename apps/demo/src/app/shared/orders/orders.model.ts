@@ -1,5 +1,5 @@
 import { ActivatedRoute, ParamMap, Router } from "@angular/router";
-import { TableLazyLoadEvent, TableSortOrder } from "@cube-ui/components";
+import { TableLazyLoadEvent, TableSortOrder } from "@degcube/cube-ui";
 import { Observable, distinctUntilChanged, map } from "rxjs";
 
 export type OrderStatus = "open" | "shipped" | "cancelled";

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, EditorComponent, EditorSelectionChangeEvent, EditorTextChangeEvent, EditorToolbarItem } from "@cube-ui/components";
+import { ButtonComponent, EditorComponent, EditorSelectionChangeEvent, EditorTextChangeEvent, EditorToolbarItem } from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 
 @Component({

@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from "@angular/common/http";
 import { Injectable, computed, inject, linkedSignal, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
-import { LoggerService, NotificationService, TableLazyLoadEvent, correlationIdOf } from "@cube-ui/components";
+import { LoggerService, NotificationService, TableLazyLoadEvent, correlationIdOf } from "@degcube/cube-ui";
 import { firstValueFrom } from "rxjs";
 import {
   EMPTY_ORDERS_PAGE,

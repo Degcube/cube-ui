@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { ButtonComponent, InputTextComponent, KeyFilterDirective, KeyFilterPattern, TextareaComponent } from "@cube-ui/components";
+import { ButtonComponent, InputTextComponent, KeyFilterDirective, KeyFilterPattern, TextareaComponent } from "@degcube/cube-ui";
 import { formValueSignal } from "../../shared/form-demo";
 
 @Component({

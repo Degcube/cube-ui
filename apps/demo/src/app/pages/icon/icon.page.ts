@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { CUBE_ICONS, CubeIconName, IconComponent, InputTextComponent, NotificationService } from "@cube-ui/components";
+import { CUBE_ICONS, CubeIconName, IconComponent, InputTextComponent, NotificationService } from "@degcube/cube-ui";
 
 @Component({
   selector: "cube-icon-page",

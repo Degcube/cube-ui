@@ -10,18 +10,23 @@ import { appRoutes } from "../../app.routes";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GettingStartedPage {
-  protected readonly install = "npm i @cube-ui/components";
+  protected readonly install = `git clone https://github.com/Degcube/cube-ui.git
+cd cube-ui
+npm ci
+npx nx build components
+cd dist/packages/components
+npm pack`;
 
   protected readonly peerDeps = ["@angular/common ^22", "@angular/core ^22", "@angular/forms ^22", "@angular/router ^22", "rxjs ^7.8"];
 
   protected readonly themeDefault = `// styles.scss - default theme (dark on :root, switchable via data-cube-theme)
-@use "@cube-ui/components/styles/theme";`;
+@use "@degcube/cube-ui/styles/theme";`;
 
   protected readonly themePrebuilt = `/* styles.css - prebuilt CSS, no Sass needed */
-@import "@cube-ui/components/styles/theme.css";`;
+@import "@degcube/cube-ui/styles/theme.css";`;
 
   protected readonly themeMixin = `// styles.scss - build your own: pick a token set, a selector, overrides
-@use "@cube-ui/components/styles" as cube;
+@use "@degcube/cube-ui/styles" as cube;
 
 @include cube.theme(); // dark on :root
 @include cube.theme(cube.$light, $selector: "[data-cube-theme='light']");
@@ -29,7 +34,7 @@ export class GettingStartedPage {
 
   protected readonly usageTs = `import { Component, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ButtonComponent, InputTextComponent, SelectComponent, SelectOption } from "@cube-ui/components";
+import { ButtonComponent, InputTextComponent, SelectComponent, SelectOption } from "@degcube/cube-ui";
 
 @Component({
   selector: "app-hello",

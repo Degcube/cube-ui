@@ -12,7 +12,7 @@
 /// @param $selector  Where the custom properties are declared. Use a class/attribute to scope a theme to part of the page.
 ///
 /// @example
-///   @use "@cube-ui/components/styles" as cube;
+///   @use "@degcube/cube-ui/styles" as cube;
 ///   @include cube.theme();                                                             // dark on :root
 ///   @include cube.theme(cube.$light, $selector: "[data-cube-theme='light']");          // scoped light theme
 ///   @include cube.theme($overrides: ("primary": #ff5a5f, "font-family": "Manrope"));  // brand tweak

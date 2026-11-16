@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { ToggleSwitchComponent } from "@cube-ui/components";
+import { ToggleSwitchComponent } from "@degcube/cube-ui";
 import { setOrdersServerDown } from "../demo-orders-api.interceptor";
 
 @Component({

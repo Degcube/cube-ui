@@ -1,7 +1,7 @@
 import { JsonPipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { AutoCompleteComponent, AutoCompleteOptionTemplateDirective, AutoCompleteValue, ButtonComponent, SelectOption } from "@cube-ui/components";
+import { AutoCompleteComponent, AutoCompleteOptionTemplateDirective, AutoCompleteValue, ButtonComponent, SelectOption } from "@degcube/cube-ui";
 import { COUNTRIES, Country } from "../../shared/demo-data";
 import { formValueSignal } from "../../shared/form-demo";
 

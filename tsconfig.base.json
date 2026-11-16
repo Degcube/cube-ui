@@ -13,7 +13,7 @@
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "paths": {
-      "@cube-ui/components": ["./packages/components/src/index.ts"]
+      "@degcube/cube-ui": ["./packages/components/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]
