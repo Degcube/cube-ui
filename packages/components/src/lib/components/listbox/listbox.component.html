@@ -12,11 +12,11 @@
           role="checkbox"
           tabindex="-1"
           [attr.aria-checked]="selectAll()"
-          [attr.aria-label]="selectAllLabel()"
+          [attr.aria-label]="selectAllLabel() ?? texts().common.selectAll"
           [disabled]="isDisabled() || view.visibleOptions().length === 0"
           (click)="toggleAll()">
           <cube-check-indicator [checked]="selectAll() === 'true'" [partial]="selectAll() === 'mixed'" />
-          <span class="cube-listbox__toggle-all-label">{{ selectAllLabel() }}</span>
+          <span class="cube-listbox__toggle-all-label">{{ selectAllLabel() ?? texts().common.selectAll }}</span>
         </button>
       }
       @if (filter()) {
@@ -30,7 +30,7 @@
             aria-expanded="true"
             [attr.aria-controls]="resolvedId()"
             [attr.aria-activedescendant]="view.navigator.activeId()"
-            [placeholder]="filterPlaceholder()"
+            [placeholder]="filterPlaceholder() ?? texts().common.filterPlaceholder"
             [value]="view.filterText()"
             [disabled]="isDisabled()"
             autocomplete="off"
@@ -91,7 +91,9 @@
         }
       </div>
     } @empty {
-      <div class="cube-listbox__empty">{{ view.hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+      <div class="cube-listbox__empty">
+        {{ view.hasOptions() ? (emptyFilterMessage() ?? texts().common.emptyFilterMessage) : (emptyMessage() ?? texts().common.emptyMessage) }}
+      </div>
     }
   </div>
 </div>

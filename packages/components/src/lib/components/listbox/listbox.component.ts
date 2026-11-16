@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, output, viewChildren } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, inject, input, output, viewChildren } from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
 import { OptionListItem, selectAllState, selectionValues, toggleAllValues } from "../../helpers/option-list";
 import { OptionListView } from "../../helpers/option-list-view";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { SelectOption, SelectOptionGroup } from "../../interfaces/select-option";
+import { TextsService } from "../../services/texts.service";
 import { CheckIndicatorComponent } from "../check-indicator/check-indicator.component";
 import { IconComponent } from "../icon/icon.component";
 import { ListboxValue } from "./listbox.types";
@@ -29,6 +30,8 @@ let nextId = 0;
   },
 })
 export class ListboxComponent<T = unknown> extends FormControlBase<ListboxValue<T>> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Options of the list, flat or as groups. An entry with `items` is a group: its `label` becomes a heading and only its items can be picked. */
   public readonly options = input.required<SelectOption<T>[] | SelectOptionGroup<T>[]>();
   /** Text above the list, which also names it through `aria-labelledby`. Leave it empty for no label. */
@@ -46,16 +49,16 @@ export class ListboxComponent<T = unknown> extends FormControlBase<ListboxValue<
   public readonly checkmark = input<boolean>(false);
   /** Adds a search box above the list that narrows the options by label, ignoring case. */
   public readonly filter = input<boolean>(false);
-  /** Hint text in the search box. Only used with `filter`. */
-  public readonly filterPlaceholder = input<string>("Search…");
+  /** Hint text in the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterPlaceholder = input<string | null>(null);
   /** Shows a select-all checkbox above the list. It acts on the enabled options the filter leaves. Only used with `multiple`, where Ctrl+A works without it. */
   public readonly showToggleAll = input<boolean>(true);
-  /** Text and `aria-label` of the select-all checkbox. Only used with `showToggleAll`. */
-  public readonly selectAllLabel = input<string>("Select all");
-  /** List text while `options` holds no option. */
-  public readonly emptyMessage = input<string>("No options");
-  /** List text when the search box matches nothing. Only used with `filter`. */
-  public readonly emptyFilterMessage = input<string>("No results found");
+  /** Text and `aria-label` of the select-all checkbox. Only used with `showToggleAll`. `null` takes the text of the current language from `TextsService`. */
+  public readonly selectAllLabel = input<string | null>(null);
+  /** List text while `options` holds no option. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
+  /** List text when the search box matches nothing. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyFilterMessage = input<string | null>(null);
   /** Max height of the scrollable list, any CSS length. */
   public readonly scrollHeight = input<string>("200px");
   /** Stretches the control to the full width of its container. */
@@ -80,7 +83,6 @@ export class ListboxComponent<T = unknown> extends FormControlBase<ListboxValue<
 
   protected readonly id = `cube-listbox-${nextId++}`;
   protected readonly resolvedId = computed(() => this.inputId() || `${this.id}-list`);
-  /** Selected values as an array, regardless of mode. */
   protected readonly selectedValues = computed<T[]>(() => selectionValues(this.value()));
   private readonly _optionElements = viewChildren<ElementRef<HTMLElement>>("optionEl");
   protected readonly view = new OptionListView<T>({
@@ -196,7 +198,6 @@ export class ListboxComponent<T = unknown> extends FormControlBase<ListboxValue<
     }
   }
 
-  /** Single mode: selects the option. Multiple mode: flips the option's selection. */
   private _toggle(option: SelectOption<T>): void {
     if (option.disabled)
       return;
@@ -253,8 +254,10 @@ export class ListboxComponent<T = unknown> extends FormControlBase<ListboxValue<
 
     const options = this.view.visibleOptions();
     const start = this.view.navigator.active();
+    // A longer text narrows the search down, so the current option stays when it still matches. One character moves on to the next match.
+    const first = this._typeahead.length > 1 && start >= 0 ? 0 : 1;
 
-    for (let step = 1; step <= options.length; step++) {
+    for (let step = first; step <= options.length; step++) {
       const index = (start + step) % options.length;
       const option = options[index];
 

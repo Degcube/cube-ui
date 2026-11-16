@@ -338,6 +338,40 @@ describe("ListboxComponent", () => {
       await fixture.whenStable();
     });
 
+    it("second character typed right after the first: stays on the option while it still matches", async () => {
+      host.options.set([
+        { label: "Apple", value: 1 },
+        { label: "Bear", value: 2 },
+        { label: "Beet", value: 3 },
+        { label: "Cat", value: 4 },
+      ]);
+
+      await fixture.whenStable();
+
+      keydown("b");
+      keydown("e");
+      await fixture.whenStable();
+
+      expect(optionElements()[1].classList).toContain("cube-listbox__option--active");
+    });
+
+    it("same character typed twice: moves on to the next option starting with it", async () => {
+      host.options.set([
+        { label: "Apple", value: 1 },
+        { label: "Bear", value: 2 },
+        { label: "Beet", value: 3 },
+        { label: "Cat", value: 4 },
+      ]);
+
+      await fixture.whenStable();
+
+      keydown("b");
+      keydown("b");
+      await fixture.whenStable();
+
+      expect(optionElements()[2].classList).toContain("cube-listbox__option--active");
+    });
+
     it("ArrowDown: skips the disabled option", async () => {
       keydown("ArrowDown");
       await fixture.whenStable();
