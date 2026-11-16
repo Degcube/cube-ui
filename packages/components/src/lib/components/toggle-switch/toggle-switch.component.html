@@ -11,7 +11,7 @@
   [attr.aria-invalid]="isInvalid || null"
   [attr.aria-disabled]="readonly() || null"
   (click)="onClick($event)"
-  (change)="toggle()"
+  (change)="onChange($event)"
   (keydown)="onKeydown($event)"
   (focus)="onFocus()"
   (blur)="onBlur()" />

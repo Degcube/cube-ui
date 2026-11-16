@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input } from "@angular/core";
 import { RadioGroupOrientation } from "./radio-group.types";
 
 let nextId = 0;
@@ -25,10 +25,16 @@ export class RadioGroupComponent {
   public readonly ariaLabel = input<string>("");
   /** `horizontal` lays the radios out in a wrapping row, `vertical` in a column. */
   public readonly orientation = input<RadioGroupOrientation>("horizontal");
-  /** Native group name applied to every radio button inside that has no `name` of its own. */
+  /**
+   * Native group name applied to every radio button inside that has no `name` of its own. Empty generates one: radios without a shared
+   * name are no native group, so the arrow keys would not move between them and each would be a tab stop.
+   */
   public readonly name = input<string>("");
   /** Disables every radio button inside. */
   public readonly disabled = input<boolean>(false);
 
-  protected readonly labelId = `cube-radio-group-${nextId++}-label`;
+  public readonly groupName = computed<string>(() => this.name() || this.id);
+
+  protected readonly id = `cube-radio-group-${nextId++}`;
+  protected readonly labelId = `${this.id}-label`;
 }

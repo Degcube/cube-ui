@@ -130,6 +130,19 @@ describe("RadioButtonComponent", () => {
       expect(hosts().map((el) => el.classList.contains("cube-radio-button--checked"))).toEqual([false, true, false]);
     });
 
+    it("listener that writes the old value back: leaves the radio unchecked", async () => {
+      host.control.valueChanges.subscribe((value) => {
+        if (value === "mid")
+          host.control.setValue(null, { emitEvent: false });
+      });
+
+      inputs()[1].click();
+      await fixture.whenStable();
+
+      expect(host.control.value).toBeNull();
+      expect(inputs()[1].checked).toBe(false);
+    });
+
     it("radio selected earlier: selects it again", async () => {
       inputs()[0].click();
       await fixture.whenStable();

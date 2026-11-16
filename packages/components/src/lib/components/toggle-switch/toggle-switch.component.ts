@@ -47,6 +47,12 @@ export class ToggleSwitchComponent<T = boolean> extends CheckControlBase<T | boo
     this.updateValue(this.checked() ? this.falseValue() : this.trueValue());
   }
 
+  protected onChange(event: Event): void {
+    this.toggle();
+    // A listener that writes the old value back leaves `checked()` as it was, so the binding has no reason to undo the click.
+    (event.target as HTMLInputElement).checked = this.checked();
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
     // Space toggles natively (click); Enter is not a native checkbox activation key, so handle it here.
     if (event.key === "Enter") {

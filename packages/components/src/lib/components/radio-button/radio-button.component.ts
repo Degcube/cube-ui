@@ -40,7 +40,7 @@ export class RadioButtonComponent<T = unknown> extends CheckControlBase<T | null
 
   protected override readonly followsControlValue = true;
   protected readonly hostClasses = computed(() => `cube-radio-button cube-radio-button--${this.size()}`);
-  protected readonly groupName = computed<string>(() => this.name() || this._group?.name() || "");
+  protected readonly groupName = computed<string>(() => this.name() || this._group?.groupName() || "");
   protected readonly disabledState = computed<boolean>(() => this.isDisabled() || (this._group?.disabled() ?? false));
 
   constructor() {
@@ -48,8 +48,12 @@ export class RadioButtonComponent<T = unknown> extends CheckControlBase<T | null
   }
 
   protected onChange(event: Event): void {
-    if ((event.target as HTMLInputElement).checked && !this.checked()) {
+    const radio = event.target as HTMLInputElement;
+
+    if (radio.checked && !this.checked())
       this.updateValue(this.optionValue());
-    }
+
+    // A listener that writes the old value back leaves `checked()` as it was, so the binding has no reason to undo the click.
+    radio.checked = this.checked();
   }
 }

@@ -8,16 +8,25 @@ import { RadioGroupOrientation } from "./radio-group.types";
 @Component({
   imports: [RadioGroupComponent, RadioButtonComponent, ReactiveFormsModule],
   template: `<cube-radio-group [label]="label()" [orientation]="orientation()" name="role" [disabled]="disabled()">
-    <cube-radio-button label="Top" value="top" [formControl]="control" />
-    <cube-radio-button label="Mid" value="mid" [formControl]="control" />
-    <cube-radio-button name="own" label="Own name" value="own" [formControl]="control" />
-  </cube-radio-group>`,
+      <cube-radio-button label="Top" value="top" [formControl]="control" />
+      <cube-radio-button label="Mid" value="mid" [formControl]="control" />
+      <cube-radio-button name="own" label="Own name" value="own" [formControl]="control" />
+    </cube-radio-group>
+    <cube-radio-group id="unnamed" ariaLabel="Lane">
+      <cube-radio-button label="Left" value="left" [formControl]="lane" />
+      <cube-radio-button label="Right" value="right" [formControl]="lane" />
+    </cube-radio-group>
+    <cube-radio-group id="unnamed-too" ariaLabel="Side">
+      <cube-radio-button label="Blue" value="blue" [formControl]="side" />
+    </cube-radio-group>`,
 })
 class HostComponent {
   public readonly label = signal("Role");
   public readonly orientation = signal<RadioGroupOrientation>("horizontal");
   public readonly disabled = signal(false);
   public readonly control = new FormControl<string | null>(null);
+  public readonly lane = new FormControl<string | null>(null);
+  public readonly side = new FormControl<string | null>(null);
 }
 
 describe("RadioGroupComponent", () => {
@@ -57,6 +66,16 @@ describe("RadioGroupComponent", () => {
       const inputs: HTMLInputElement[] = Array.from(group.querySelectorAll("input[type=radio]"));
 
       expect(inputs.map((input) => input.name)).toEqual(["role", "role", "own"]);
+    });
+
+    it("empty: gives its radio buttons a generated name of their own, so they form one native group", () => {
+      const names = (id: string): string[] =>
+        Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(`#${id} input`)).map((radio) => radio.name);
+      const [left, right] = names("unnamed");
+
+      expect(left).not.toBe("");
+      expect(right).toBe(left);
+      expect(names("unnamed-too")[0]).not.toBe(left);
     });
   });
 

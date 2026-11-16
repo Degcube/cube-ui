@@ -85,6 +85,19 @@ describe("ToggleSwitchComponent", () => {
       expect(host.control.value).toBe(true);
       expect(host.control.dirty).toBe(true);
     });
+
+    it("listener that writes the old value back: leaves the switch off", async () => {
+      host.control.valueChanges.subscribe((value) => {
+        if (value)
+          host.control.setValue(false, { emitEvent: false });
+      });
+
+      input.click();
+      await fixture.whenStable();
+
+      expect(host.control.value).toBe(false);
+      expect(input.checked).toBe(false);
+    });
   });
 
   describe("keydown", () => {
