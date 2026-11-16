@@ -1,12 +1,26 @@
 # Changelog
 
-All notable changes to `@cube-ui/components` are documented here. The format follows
+All notable changes to `@degcube/cube-ui` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); releases are cut with `nx release` from conventional commits.
 
 ## [Unreleased]
 
 ### Added
 
+- Built-in texts in English and German. `TextsService` holds the language in use and its texts as a signal: `use()` switches the language,
+  `register()` adds a language or changes single texts, and every component follows at once. `provideCubeTexts({ language, texts })` does
+  both at start. A regional tag builds on its language and missing texts come from English. Also exported: `CubeTexts`, `CubeTextsPatch`,
+  `CubeTextsOptions`, `CUBE_TEXTS_EN`, `CUBE_TEXTS_DE` and `formatText()`.
+- `navigation` in `PaginatorAriaLabels`, the name of the landmark around the page buttons.
+- `cube-table`: `ariaLabels` and `paginatorAriaLabels` replace the built-in English texts. Editable cells open their editor on Enter or F2,
+  ArrowRight reaches them from the row and the arrow keys move between them.
+- `THIRD-PARTY-NOTICES.txt` for the icon set (Lucide, Feather) and the input mask (jQuery Masked Input), shipped with the package.
+- The demo is published on GitHub Pages.
+- `required` and `ariaDescribedBy` on `cube-input-text`, `cube-password`, `cube-textarea`, `cube-input-mask` and `cube-input-number`.
+- `inputId`, `ariaLabel` and `ariaLabelledBy` on `cube-date-picker`.
+- Delete and Backspace clear a `clearable` `cube-select`, `cube-cascade-select` and a `cube-date-picker` with `readonlyInput` from the keyboard.
+- `OverlayPanelDirective.raise()` shows a popover anew, on top of everything that entered the top layer since.
+- Classes `cube-toast__container--<position>` and `cube-toast__item--entered`.
 - `OverlayController.showAndMeasure()`, `PopupControlBase.toggle()` and `show()` on `cube-autocomplete`. A subclass of `PopupControlBase` now implements `show()`.
 - `same` and `hover()` on `OptionNavigator`.
 - `[checked]` on `cube-checkbox`, for use without a form control.
@@ -14,7 +28,7 @@ All notable changes to `@cube-ui/components` are documented here. The format fol
   toggle switch/button, select button, select, multi select, listbox, autocomplete, cascade select, tree select, date picker,
   color picker, slider, knob, rating, editor), buttons (button, split button), data (table, tree, paginator), toast notifications,
   float label, input group and the key filter directive.
-- Token-based theming (`@cube-ui/components/styles/theme`, prebuilt `theme.css`, `theme()` mixin) with dark and light token sets.
+- Token-based theming (`@degcube/cube-ui/styles/theme`, prebuilt `theme.css`, `theme()` mixin) with dark and light token sets.
 - Overlay panels rendered in the top layer via the native Popover API (`cubeOverlayPanel`).
 - Demo app with a code view per component, a getting-started page and a theming page.
 - MIT license, CI workflow, pre-commit hooks and coverage thresholds.
@@ -24,6 +38,34 @@ All notable changes to `@cube-ui/components` are documented here. The format fol
 
 ### Changed
 
+- Inputs that carry a text default to `null`, which takes the text of the language in use, instead of a fixed English text: `placeholder`,
+  `emptyMessage`, `emptyFilterMessage`, `filterPlaceholder`, `selectAllLabel` and `filterAriaLabel` of the selects, listbox and tree,
+  `todayLabel` and `clearLabel` of `cube-date-picker`, `closeLabel` of `cube-dialog`, `ariaLabel` of `cube-input-otp` and `cube-rating`,
+  `clearAriaLabel` of `cube-rating`, the four labels of `cube-password`, `menuAriaLabel` of `cube-split-button`, `onLabel` and `offLabel` of
+  `cube-toggle-button`, `currentPageReportTemplate` of `cube-paginator` and `emptyMessage`, `emptyFilterMessage` and
+  `globalFilterPlaceholder` of `cube-table`. A string still wins, an empty one included.
+- `ConfirmService` takes its button labels from the language in use unless `configure()` or the call sets them.
+- The clear button of `cube-input-number` is named "Clear" like the other clear buttons.
+- The package is named `@degcube/cube-ui`.
+- `cube-toast`: while a modal `cube-dialog` is open the stack is a child of that dialog. The position rules moved from
+  `.cube-toast--<position> .cube-toast__container` to `.cube-toast__container--<position>`.
+- `cube-dialog` cancels an Escape it refuses (`busy`, `closeOnEscape` off), so the key reaches nothing around the dialog.
+- A panel closes on a scroll only when the scrolled element contains its anchor, no longer on every scroll on the page.
+- A `cube-radio-group` without `name` gives its radios a generated name.
+- `cube-password`: the default strength rules count letters and digits of every script, so `Ä` is upper case and `٣` a digit.
+- Diagnostics: redacted keys match whatever their case or separators (`apiKey`, `api_key`, `x-api-key`), `DEFAULT_REDACT_KEYS` gained `pwd`,
+  `credential` and `privatekey`, the error toast shows at most once every two seconds, and `correlationIdOf()` knows the id of any
+  thrown object, not only of an `HttpErrorResponse`.
+- `cube-table` is a `role="grid"` with a single row as tab stop once rows can be selected or cells edited. `aria-rowcount` and
+  `aria-rowindex` count the header rows and the frozen rows.
+- `cube-table` column resize: from the first resize on every column keeps a fixed width and the table is as wide as its columns
+  (`cube-table__table--sized`). A column never gets narrower than its content, and the width you chose returns once wider content is gone.
+- `cube-table`: date filters are read as local days, the CSV export puts a `'` before cells a spreadsheet would run as a formula, the
+  header checkbox includes the frozen rows, the toggler column sticks like the checkbox column, and `toggleRow()` finds a row through
+  `dataKey` and reports `-1` for a row the table does not hold.
+- `cube-table` restores saved state only where it has the expected shape, and a cell editor closes when its row leaves the table.
+- Of the table helpers only `sortRows`, `filterRows`, `matchesFilter`, `compareValues`, `getFieldValue`, `setFieldValue`, `getRowKey`,
+  `cellText` and `toCSV` stay public.
 - `DialogService.closeAll()` skips dialogs that are `busy` and now also reaches idle `ConfirmService` dialogs, which resolve with their
   dismiss value.
 - Confirm dialogs open through `DialogService`: the `.cube-confirm-dialog` classes sit on the `cube-dialog` host, and the
@@ -90,9 +132,39 @@ All notable changes to `@cube-ui/components` are documented here. The format fol
   `ConfirmDialogButton`, `ConfirmDialogOutcome`, `SplitButtonMenuRow`, `DiagnosticsConfig`, `DIAGNOSTICS_CONFIG`, `LOG_SINKS`, `isLevelEnabled`,
   `resolveDiagnosticsConfig`, `serializeError`, `redactContext`, `sendsCorrelationId`, `httpErrorLevel`, `stripUrlQuery`,
   `attachComponent`, `createDetachedComponent`, `AttachComponentOptions`, `AttachedComponent` and `withoutUndefined`.
+- Exports `isBlankHtml`, `EDITOR_DROPPED_TAGS` and `forEachTreeNode`.
 
 ### Fixed
 
+- `cube-toast`: toasts are readable, announced and clickable while a modal `cube-dialog` is open, instead of lying inert below its backdrop.
+- `cube-dialog`: pressing Escape several times while `busy` or with `closeOnEscape` off no longer closes it, also with the focus on the
+  body, and an Escape refused by a dialog inside another one no longer closes the outer dialog.
+- Confirm dialogs without a header are named by their message.
+- `cube-editor`: pasted forms whose controls are named like DOM properties no longer break the sanitizer, the link popover changes or
+  removes the link the caret is in instead of inserting a second one inside it, and dropped content is sanitized in the editing area too.
+- Diagnostics: a thrown value that is no `Error` is redacted and capped at 2000 characters, `memoryCapacity: 0` keeps nothing instead
+  of everything, and `diagnosticsInterceptor` no longer throws when a later interceptor fails with a primitive.
+- Select, multi-select, cascade select, tree select and split button: a press inside the open panel no longer takes the focus from
+  the trigger, which marked the control touched and left the keyboard dead.
+- `cube-split-button`: a click on an entry with children keeps it expanded, so nested entries can be reached by touch.
+- `cube-cascade-select` measures its panel again when a level opens, so it stays inside the viewport.
+- `cube-autocomplete`: a write from the form replaces text that was typed but not committed.
+- `cube-tree`: keys and clicks on links, buttons and fields inside a node template are left to them.
+- `cube-listbox`: typing several characters starts at the current option. `cube-multi-select`: Backspace removes the last value
+  that is shown and not disabled.
+- `cube-slider`: two handles on the same value can be pulled apart in both directions. `cube-slider` and `cube-knob`: the arrow keys
+  leave a `max` that is no multiple of `step` to the last step below it, and steps below 0.000001 snap correctly.
+- `cube-slider`, `cube-knob` and `cube-color-picker` stop a running drag when they are disabled.
+- `cube-color-picker`: a click on the padding of the popup no longer closes it, and malformed numbers in `rgb()` and `hsl()` are no colour.
+- `cube-paginator` rounds a fractional page down. `cube-textarea` with `autoResize` no longer ends up 2px short.
+- `cube-radio-button` and `cube-toggle-switch` show the real state after a change was refused.
+- `button[cubeButton]` keeps a `tabindex` of its own. A loading `a[cubeButton]` has `aria-disabled`, keeps its focus ring and ignores a
+  middle click.
+- `cube-input-number` parses its own output in right-to-left locales, shows a value written by the form while it has the focus, starts
+  the first step of an empty field without `allowEmpty` at the number it shows, and spins only on the primary pointer button.
+- `cube-input-otp`: a box emptied by a cut or by a soft keyboard stays empty.
+- `cube-date-picker`: month names are Gregorian in every locale, Tab out of the panel closes it and marks the control touched, and
+  `view` `month` and `year` write the first allowed day of the period, typed or picked.
 - Confirm dialogs focus the intended button again (the safe answer in danger dialogs).
 - Readonly buttons expose `aria-disabled` and keep their keyboard focus ring.
 - `cube-slider` and `cube-knob` reach `max` through End and dragging when `max` is no multiple of `step`.

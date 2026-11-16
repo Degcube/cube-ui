@@ -1,6 +1,6 @@
 # Cube UI
 
-Nx monorepo for an Angular 22 UI component library (`@cube-ui/components`, in `packages/components`) plus a showcase app (`apps/demo`).
+Nx monorepo for an Angular 22 UI component library (`@degcube/cube-ui`, in `packages/components`) plus a showcase app (`apps/demo`).
 
 ## Commands
 
@@ -24,13 +24,17 @@ packages/components/src/lib/
   helpers/icons.ts               CUBE_ICONS inline SVG set + CubeIconName
   helpers/tree-model.ts          flatten/filter/propagation helpers shared by cube-tree and cube-tree-select
   helpers/tree-view.ts           TreeViewState<T>: expansion, selection and filter state shared by cube-tree and cube-tree-select
+  helpers/texts.ts               CUBE_TEXTS_EN / CUBE_TEXTS_DE (every built-in text), formatText(), mergeTexts()
   helpers/*.ts                   other pure helpers (option-list, math); component-specific helpers may live in the component folder
   components/<name>/             name.component.ts|html|scss|spec.ts (+ optional *-template.directive.ts for content templates, name.helpers.ts, name.types.ts, topic files such as number-format.ts)
   components/icon/               <cube-icon name="check" /> (use this, never an icon font)
   components/check-indicator/    <cube-check-indicator [checked] [partial] />: decorative check box for option lists / trees
   directives/<name>/             name.directive.ts|spec.ts (attribute directives such as cubeKeyFilter, cubeOverlayPanel)
+  pipes/<name>/                  name.pipe.ts|spec.ts (cubeText fills the {token}s of a text in a template)
+  interfaces/texts.ts            CubeTexts: the shape of the built-in texts, one group per component plus `common`
   interfaces/                    SelectOption<T>, SelectOptionGroup<T>, TreeNode<T>, MenuItem, CubeSize ("sm" | "md" | "lg"), CubeVariant ("outlined" | "filled"), ...
   services/<name>.service.ts     root-provided services such as NotificationService (toast API)
+  services/texts.service.ts      TextsService: language in use and its texts as a signal (use(), register())
   services/diagnostics.*         logging stack: tokens, interceptor; LoggerService, log sinks and CubeErrorHandler live in services/ as well
 packages/components/styles/      _tokens.scss (theme maps), _mixins.scss (theme() mixin, token() fn), theme.scss
 apps/demo/src/app/pages/<name>/  name.page.ts|html: one showcase page per component, routed in app.routes.ts
@@ -50,6 +54,7 @@ apps/demo/src/app/pages/<name>/  name.page.ts|html: one showcase page per compon
 - Form components extend `FormControlBase<T>` or one of its specialisations above (`super(emptyValue)`), use `updateValue()` / `markTouched()`, and bind `isDisabled()` / `isInvalid` to host classes `cube-foo--disabled` / `cube-foo--invalid`. Emit a `valueChange`-style output only when it adds information beyond the form value (e.g. `selectionChange`). A component with another internal shape converts through `toFormValue()`. Overrides of `writeValue`, `setDisabledState`, `registerOnChange` and `registerOnTouched` must call `super`, which lint enforces.
 - New form controls with a popup extend `PopupControlBase<T>` (the date picker predates it) (see select), which owns `overlay`, `openedChange`, `toggle()`, `close()` and closing on disable: implement `show()`, mark the panel `#panel`, open it with `openPanel(anchor)`, implement `onPanelRendered()` / `onPanelClosed()` and send Escape and Tab through `closeOnKey(event, focusAfterEscape)`. Other popups use `OverlayController` directly (see split-button). Both render the panel inside the component with `[style]="overlay.panelStyle()"`, the `cubeOverlayPanel` directive (native Popover API → top layer, so no clipping by overflow/transform ancestors) and `@include cube.overlay-surface(<component>);` in the panel's scss (`cube.overlay-panel` for panels with their own surface, as `&:where(.cube-overlay-panel)` when the panel also renders inline). Inline variants pass `[cubeOverlayPanel]="!inline()"`.
 - Modal panels use `cube-dialog` (native `<dialog>` in the top layer; `[(open)]`, `busy`, `cubeDialogHeader` / `cubeDialogFooter` templates). Services that open UI from code create components with `helpers/dynamic-component.ts` (`attachComponent`, `createDetachedComponent`) instead of their own `createComponent` plumbing; `ConfirmService` opens through `DialogService`.
+- No fixed text in the library, visible or for screen readers. A new text is a key in `CubeTexts` (the group of its component, `common` when several share it) with an English and a German entry in `helpers/texts.ts`. The key carries no comment: the English text is the reference. A component reads it through `protected readonly texts = inject(TextsService).texts` and `texts().group.key`, a `{token}` is filled by the `cubeText` pipe in a template and by `formatText()` in code. An input that carries a text is `input<string | null>(null)` and falls back with `??`, so `null` means the text of the language and an empty string stays empty. `helpers/texts.spec.ts` fails on a literal in a template.
 - Accessibility: proper roles/aria attributes, full keyboard support, labels linked via `for`/`id` (module-level `let nextId = 0` counter).
 - Styling: SCSS with `encapsulation: ViewEncapsulation.None` and BEM class names (`cube-foo` host class, `.cube-foo__part`, `.cube-foo--state`). Class names are public API.
 - Every visual property reads a component token via `cube.token(<component>, <prop>, <fallback>)` (`@use "../../../../styles/mixins" as cube;`), falling back to the semantic/global `--cube-*` tokens in `styles/_tokens.scss` (`control-*` for inputs, `overlay-*` for panels, palette otherwise). No hard-coded colours. Do not add global tokens casually; component tokens are free.
