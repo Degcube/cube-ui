@@ -18,6 +18,8 @@
     [attr.aria-label]="ariaLabel() || null"
     [attr.aria-labelledby]="ariaLabelledBy() || null"
     [attr.aria-invalid]="isInvalid || null"
+    [attr.aria-describedby]="describedBy()"
+    [required]="required()"
     (input)="updateValue(field.value)"
     (blur)="markTouched()" />
   @if (icon(); as name) {

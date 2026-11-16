@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsula
 import { TextFieldBase } from "../../base/text-field.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { OverlayController } from "../../helpers/overlay";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { PasswordStrength } from "./password.types";
 
-/** Default "medium" rule: at least 6 characters and two of lower case, upper case, digit. */
+/** Default "medium" rule: at least 6 characters and two of lower case, upper case and digit, in any script. */
 export const PASSWORD_MEDIUM_REGEX = /^(?:(?=.*\p{Ll})(?=.*[\p{Lu}\p{Nd}])|(?=.*\p{Lu})(?=.*\p{Nd})).{6,}/u;
-/** Default "strong" rule: at least 8 characters with lower case, upper case and a digit. */
+/** Default "strong" rule: at least 8 characters with lower case, upper case and a digit, in any script. */
 export const PASSWORD_STRONG_REGEX = /^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{Nd}).{8,}/u;
 
 @Component({
@@ -31,6 +32,7 @@ export const PASSWORD_STRONG_REGEX = /^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{Nd}).{8,}
   },
 })
 export class PasswordComponent extends TextFieldBase<string> {
+  protected readonly texts = inject(TextsService).texts;
   private readonly _injector = inject(Injector);
 
   /** Token for the native `autocomplete` attribute. Keep `current-password` for a login and use `new-password` for a sign-up form. */
@@ -45,17 +47,17 @@ export class PasswordComponent extends TextFieldBase<string> {
   public readonly feedback = input<boolean>(true);
   /** Renders the meter permanently below the field instead of in an overlay on focus, also while read-only or disabled. Only used with `feedback`. */
   public readonly inline = input<boolean>(false);
-  /** Prompt in the meter while the field is empty. */
-  public readonly promptLabel = input<string>("Enter a password");
-  /** Rating text for a value that matches neither `mediumRegex` nor `strongRegex`. */
-  public readonly weakLabel = input<string>("Weak");
-  /** Shown for a value that matches `mediumRegex` but not `strongRegex`. */
-  public readonly mediumLabel = input<string>("Medium");
-  /** Appears once the value matches `strongRegex`, which outranks `mediumRegex`. */
-  public readonly strongLabel = input<string>("Strong");
+  /** Prompt in the meter while the field is empty. `null` takes the text of the current language from `TextsService`. */
+  public readonly promptLabel = input<string | null>(null);
+  /** Rating text for a value that matches neither `mediumRegex` nor `strongRegex`. `null` takes the text of the current language from `TextsService`. */
+  public readonly weakLabel = input<string | null>(null);
+  /** Shown for a value that matches `mediumRegex` but not `strongRegex`. `null` takes the text of the current language from `TextsService`. */
+  public readonly mediumLabel = input<string | null>(null);
+  /** Appears once the value matches `strongRegex`, which outranks `mediumRegex`. `null` takes the text of the current language from `TextsService`. */
+  public readonly strongLabel = input<string | null>(null);
   /**
    * Rates a value as medium when it matches and `strongRegex` does not. Defaults to `PASSWORD_MEDIUM_REGEX`: at least 6 characters and two of lower case,
-   * upper case and digit. Only the meter reads it, it does not validate the form value.
+   * upper case and digit, where letters and digits of every script count. Only the meter reads it, it does not validate the form value.
    */
   public readonly mediumRegex = input<RegExp>(PASSWORD_MEDIUM_REGEX);
   /**
@@ -85,13 +87,13 @@ export class PasswordComponent extends TextFieldBase<string> {
   protected readonly strengthLabel = computed<string>(() => {
     switch (this.strength()) {
       case "weak":
-        return this.weakLabel();
+        return this.weakLabel() ?? this.texts().password.weak;
       case "medium":
-        return this.mediumLabel();
+        return this.mediumLabel() ?? this.texts().password.medium;
       case "strong":
-        return this.strongLabel();
+        return this.strongLabel() ?? this.texts().password.strong;
       default:
-        return this.promptLabel();
+        return this.promptLabel() ?? this.texts().password.prompt;
     }
   });
   /** Meter fill as a fraction of three segments. */

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, afterRenderEffect, computed, input, output, untracked } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, afterRenderEffect, computed, inject, input, output, untracked } from "@angular/core";
 import { TextFieldBase } from "../../base/text-field.base";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { InputMaskDefinition } from "./input-mask.types";
 
@@ -29,6 +30,8 @@ const FOCUS_CARET_DELAY = 10;
   },
 })
 export class InputMaskComponent extends TextFieldBase<string> {
+  protected readonly texts = inject(TextsService).texts;
+
   /**
    * Pattern of the field: `9` takes a digit, `a` a letter (see `characterPattern`), `*` a letter or digit, and `?` makes all slots after it optional.
    * Every other character is a literal, these four cannot be escaped. Examples: `(999) 999-9999`, `99/99/9999`, `aa-9999?9`.
@@ -508,7 +511,6 @@ export class InputMaskComponent extends TextFieldBase<string> {
     return this._buffer.join("").substring(0, end);
   }
 
-  /** Pushes the buffer to the form and emits `complete` when the required part just got filled. */
   private _commit(): void {
     const raw = this.unmaskedValue;
     const modelValue = this.unmask() ? raw : raw ? this._maskedValue() : "";

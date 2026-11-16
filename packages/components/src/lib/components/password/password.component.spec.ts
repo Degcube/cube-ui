@@ -19,6 +19,7 @@ import { PASSWORD_STRONG_REGEX, PasswordComponent } from "./password.component";
     [variant]="variant()"
     [inputId]="inputId()"
     [ariaLabel]="ariaLabel()"
+    [ariaDescribedBy]="describedBy()"
     [strongRegex]="strongRegex()"
     weakLabel="Too easy"
     [formControl]="control" />`,
@@ -33,6 +34,7 @@ class HostComponent {
   public readonly variant = signal<CubeVariant>("outlined");
   public readonly inputId = signal<string>("");
   public readonly ariaLabel = signal<string>("");
+  public readonly describedBy = signal<string>("");
   public readonly strongRegex = signal<RegExp>(PASSWORD_STRONG_REGEX);
   public readonly password = viewChild.required(PasswordComponent);
 }
@@ -149,6 +151,19 @@ describe("PasswordComponent", () => {
     });
   });
 
+  describe("[ariaDescribedBy]", () => {
+    it("set with the inline strength meter: lists the meter first, then the given ids", async () => {
+      host.inline.set(true);
+      host.describedBy.set("policy");
+      await fixture.whenStable();
+
+      const [meter, given] = (input.getAttribute("aria-describedby") ?? "").split(" ");
+
+      expect(document.getElementById(meter)).not.toBeNull();
+      expect(given).toBe("policy");
+    });
+  });
+
   describe("[toggleMask]", () => {
     it("toggle clicked: unmasks the input", async () => {
       const toggle: HTMLButtonElement = fixture.nativeElement.querySelector(".cube-password__toggle");
@@ -233,6 +248,31 @@ describe("PasswordComponent", () => {
 
       await type("abcDEF12");
       expect(component.strength()).toBe("strong");
+    });
+
+    it.each([
+      ["aB1cd", "weak"],
+      ["abcdefgh", "weak"],
+      ["abcde1", "medium"],
+      ["ABCDE1", "medium"],
+      ["aBcdefgh", "medium"],
+      ["aBcdef1", "medium"],
+      ["aBcdefg1", "strong"],
+    ] as const)("%s, by length and by its mix of lower case, upper case and digits: is %s", async (text, expected) => {
+      await type(text);
+
+      expect(host.password().strength()).toBe(expected);
+    });
+
+    it.each([
+      ["äöüßxy", "weak"],
+      ["äÖüßxy", "medium"],
+      ["пароль٣٤", "medium"],
+      ["Пароль٣٤", "strong"],
+    ] as const)("%s, letters and digits outside ASCII: is %s", async (text, expected) => {
+      await type(text);
+
+      expect(host.password().strength()).toBe(expected);
     });
   });
 

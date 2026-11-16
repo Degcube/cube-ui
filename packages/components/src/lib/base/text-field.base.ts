@@ -26,6 +26,13 @@ export abstract class TextFieldBase<T> extends FormControlBase<T> {
   public readonly inputId = input<string>("");
   /** Accessible name when there is no visible label. */
   public readonly ariaLabel = input<string>("");
+  /** Id of an element that describes the field, such as a hint or an error text, or several ids separated by spaces. */
+  public readonly ariaDescribedBy = input<string>("");
+  /**
+   * Sets the native `required` attribute, which assistive technology announces. On its own it validates nothing in a reactive form: with
+   * `formControl`, `formControlName` or `ngModel` on the same element Angular adds its `required` validator.
+   */
+  public readonly required = input<boolean>(false);
 
   protected readonly resolvedId = computed(() => this.inputId() || this._generatedId);
   protected readonly fieldRef = viewChild.required<ElementRef<HTMLInputElement | HTMLTextAreaElement>>("field");
@@ -44,5 +51,10 @@ export abstract class TextFieldBase<T> extends FormControlBase<T> {
 
   public focus(): void {
     this.fieldRef().nativeElement.focus();
+  }
+
+  /** `own` is the id of a description the component renders itself, such as a counter. */
+  protected describedBy(own: string | null = null): string | null {
+    return [own, this.ariaDescribedBy()].filter((id) => !!id).join(" ") || null;
   }
 }

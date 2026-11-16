@@ -23,7 +23,7 @@ import { InputMaskComponent } from "./input-mask.component";
       [formControl]="control"
       (complete)="completed.push($event)" />
     <label for="external">External</label>
-    <cube-input-mask id="bare" mask="999" inputId="external" ariaLabel="Bare mask" [autofocus]="true" />`,
+    <cube-input-mask id="bare" mask="999" inputId="external" ariaLabel="Bare mask" ariaDescribedBy="help" [required]="true" [autofocus]="true" />`,
 })
 class HostComponent {
   public readonly control = new FormControl<string>("", { nonNullable: true, validators: [Validators.required] });
@@ -162,6 +162,17 @@ describe("InputMaskComponent", () => {
       const bare: HTMLInputElement = fixture.nativeElement.querySelector("#bare input");
 
       expect(bare.id).toBe("external");
+    });
+  });
+
+  describe("[ariaDescribedBy], [required]", () => {
+    it("set: reach the native field", () => {
+      const bare: HTMLInputElement = fixture.nativeElement.querySelector("#bare input");
+
+      expect(bare.getAttribute("aria-describedby")).toBe("help");
+      expect(bare.required).toBe(true);
+      expect(field.hasAttribute("aria-describedby")).toBe(false);
+      expect(field.required).toBe(false);
     });
   });
 

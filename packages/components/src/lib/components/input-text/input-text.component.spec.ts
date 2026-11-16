@@ -23,7 +23,15 @@ import { InputTextIconPosition, InputTextInputMode, InputTextType } from "./inpu
       [block]="block()"
       [formControl]="control" />
     <label for="external">External</label>
-    <cube-input-text id="bare" inputId="external" ariaLabel="Bare field" ariaLabelledBy="hint" [autofocus]="true" [invalid]="forcedInvalid()" />
+    <cube-input-text
+      id="bare"
+      inputId="external"
+      ariaLabel="Bare field"
+      ariaLabelledBy="hint"
+      ariaDescribedBy="help error"
+      [required]="true"
+      [autofocus]="true"
+      [invalid]="forcedInvalid()" />
     <cube-input-text id="disabled-input" [disabled]="true" />
     <cube-input-text id="with-icon" label="Search" [icon]="icon()" [iconPosition]="iconPosition()" [size]="size()" />
   `,
@@ -304,6 +312,24 @@ describe("InputTextComponent", () => {
 
       expect(bare.getAttribute("aria-label")).toBe("Bare field");
       expect(input.getAttribute("aria-label")).toBeNull();
+    });
+  });
+
+  describe("[ariaDescribedBy]", () => {
+    it("set: links the descriptions to its own field only", () => {
+      const bare: HTMLInputElement = fixture.nativeElement.querySelector("#bare input");
+
+      expect(bare.getAttribute("aria-describedby")).toBe("help error");
+      expect(input.hasAttribute("aria-describedby")).toBe(false);
+    });
+  });
+
+  describe("[required]", () => {
+    it("true: marks its own native field required", () => {
+      const bare: HTMLInputElement = fixture.nativeElement.querySelector("#bare input");
+
+      expect(bare.required).toBe(true);
+      expect(input.required).toBe(false);
     });
   });
 

@@ -14,13 +14,21 @@
     [disabled]="isDisabled()"
     [attr.aria-label]="ariaLabel() || null"
     [attr.aria-invalid]="isInvalid || null"
+    [attr.aria-describedby]="describedBy()"
+    [required]="required()"
     (focus)="onFocus()"
     (blur)="onBlur()"
     (keydown)="onKeydown($event)"
     (paste)="onPaste($event)"
     (input)="onInput()" />
   @if (clearable() && value() && !isDisabled() && !readonly()) {
-    <button type="button" class="cube-input-mask__clear" aria-label="Clear" tabindex="-1" (pointerdown)="onClearPointerDown($event)" (click)="clear()">
+    <button
+      type="button"
+      class="cube-input-mask__clear"
+      [attr.aria-label]="texts().common.clear"
+      tabindex="-1"
+      (pointerdown)="onClearPointerDown($event)"
+      (click)="clear()">
       <cube-icon name="x" />
     </button>
   }
