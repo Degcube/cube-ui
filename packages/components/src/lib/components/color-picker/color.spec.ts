@@ -112,6 +112,16 @@ describe("parseColor()", () => {
     expect(parseColor("rgb(26 43 60)")).toEqual({ r: 26, g: 43, b: 60 });
   });
 
+  it("channel that is no number: returns null", () => {
+    expect(parseColor("rgb(1.2.3, 0, 0)")).toBeNull();
+    expect(parseColor("hsl(1..2, 50%, 50%)")).toBeNull();
+    expect(parseColor("rgb(., 0, 0)")).toBeNull();
+  });
+
+  it("channel with a fraction or without a leading zero: returns the channels", () => {
+    expect(parseColor("rgb(25.5, .5, 0)")).toEqual({ r: 25.5, g: 0.5, b: 0 });
+  });
+
   it("rgba() with alpha and an oversized channel: returns the clamped channels only", () => {
     expect(parseColor("rgba(26, 43, 300, 0.5)")).toEqual({ r: 26, g: 43, b: 255 });
   });

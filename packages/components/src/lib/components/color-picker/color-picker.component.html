@@ -27,13 +27,14 @@
 
 @if (panelVisible()) {
   <!-- Escape is handled on the panel; the two slider areas below handle their own arrow keys. -->
-  <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+  <!-- The popup takes the focus of a press on its padding, which would otherwise go to the body and count as leaving the component. -->
   <div
     #panel
     class="cube-color-picker__panel"
     [cubeOverlayPanel]="!inline()"
     [id]="id + '-panel'"
     [attr.role]="inline() ? 'group' : 'dialog'"
+    [attr.tabindex]="inline() ? null : -1"
     [attr.aria-labelledby]="label() ? id + '-label' : null"
     [attr.aria-label]="panelLabel()"
     [style]="inline() ? null : overlay.panelStyle()"
@@ -43,7 +44,7 @@
       #colorArea
       class="cube-color-picker__color"
       role="slider"
-      aria-label="Saturation and brightness"
+      [attr.aria-label]="texts().colorPicker.saturationBrightness"
       aria-valuemin="0"
       aria-valuemax="100"
       [attr.tabindex]="isDisabled() ? -1 : 0"
@@ -62,7 +63,7 @@
       #hueBar
       class="cube-color-picker__hue"
       role="slider"
-      aria-label="Hue"
+      [attr.aria-label]="texts().colorPicker.hue"
       aria-valuemin="0"
       aria-valuemax="360"
       aria-orientation="horizontal"
@@ -84,7 +85,7 @@
         class="cube-color-picker__value"
         type="text"
         readonly
-        aria-label="Colour value"
+        [attr.aria-label]="texts().colorPicker.value"
         [value]="formattedValue()"
         (focus)="selectValue($event)"
         (mouseup)="selectValue($event)" />

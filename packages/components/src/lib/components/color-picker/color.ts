@@ -24,8 +24,11 @@ export interface HslColor {
 export type ColorFormat = "hex" | "rgb" | "hsl";
 
 const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGB_PATTERN = /^rgba?\(\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/i;
-const HSL_PATTERN = /^hsla?\(\s*([\d.]+)(?:deg)?\s*[,\s]\s*([\d.]+)%?\s*[,\s]\s*([\d.]+)%?\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/i;
+// One number, so that "1.2.3" or "1..2" is no channel: Number() would turn it into NaN.
+const NUMBER = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
+const ALPHA = String.raw`(?:[,/]\s*${NUMBER}%?\s*)?`;
+const RGB_PATTERN = new RegExp(String.raw`^rgba?\(\s*(${NUMBER}%?)\s*[,\s]\s*(${NUMBER}%?)\s*[,\s]\s*(${NUMBER}%?)\s*${ALPHA}\)$`, "i");
+const HSL_PATTERN = new RegExp(String.raw`^hsla?\(\s*(${NUMBER})(?:deg)?\s*[,\s]\s*(${NUMBER})%?\s*[,\s]\s*(${NUMBER})%?\s*${ALPHA}\)$`, "i");
 
 function channel(text: string): number {
   return text.endsWith("%") ? (Number(text.slice(0, -1)) / 100) * 255 : Number(text);

@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, afterNextRender, computed, input, signal, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, afterNextRender, computed, inject, input, signal, viewChild } from "@angular/core";
 import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { PointerDragDirective } from "../../directives/pointer-drag/pointer-drag.directive";
 import { clamp, sliderKeyTarget } from "../../helpers/math";
+import { formatText } from "../../helpers/texts";
+import { TextsService } from "../../services/texts.service";
 import { ColorFormat, HsvColor, formatColor, hsvToRgb, parseColor, rgbToHex, rgbToHsv } from "./color";
 
 const FALLBACK_HSV: HsvColor = { h: 0, s: 100, v: 100 };
@@ -32,6 +34,8 @@ let nextId = 0;
   },
 })
 export class ColorPickerComponent extends PopupControlBase<string> {
+  protected readonly texts = inject(TextsService).texts;
+
   /**
    * Notation of the form value: `hex` gives `#1a2b3c`, `rgb` gives `rgb(26, 43, 60)` and `hsl` gives `hsl(210, 40%, 17%)`.
    * Values in another notation are still read, without alpha, and rewritten on the next interaction.
@@ -73,9 +77,11 @@ export class ColorPickerComponent extends PopupControlBase<string> {
   protected readonly hueColor = computed<string>(() => `hsl(${this.hue()}, 100%, 50%)`);
   /** Current state in the selected format (what the form receives on the next interaction). */
   protected readonly formattedValue = computed<string>(() => formatColor(hsvToRgb(this.hsv()), this.format()));
-  protected readonly colorValueText = computed<string>(() => `Saturation ${this.saturation()}%, brightness ${this.brightness()}%`);
-  protected readonly triggerLabel = computed<string>(() => `${this.label() || this.ariaLabel() || "Colour"}: ${this.formattedValue()}`);
-  protected readonly panelLabel = computed<string | null>(() => (this.label() ? null : this.ariaLabel() || "Colour picker"));
+  protected readonly colorValueText = computed<string>(() =>
+    formatText(this.texts().colorPicker.saturationBrightnessValue, { saturation: this.saturation(), brightness: this.brightness() }),
+  );
+  protected readonly triggerLabel = computed<string>(() => `${this.label() || this.ariaLabel() || this.texts().colorPicker.label}: ${this.formattedValue()}`);
+  protected readonly panelLabel = computed<string | null>(() => (this.label() ? null : this.ariaLabel() || this.texts().colorPicker.panel));
   protected readonly panelVisible = computed<boolean>(() => this.inline() || this.overlay.open());
 
   private readonly _hsvOverride = signal<HsvColor | null>(null);
@@ -215,7 +221,7 @@ export class ColorPickerComponent extends PopupControlBase<string> {
   protected updateColorFromPointer(event: PointerEvent): void {
     const area = this._colorArea();
 
-    if (!area)
+    if (!area || this.isDisabled())
       return;
 
     const rect = area.nativeElement.getBoundingClientRect();
@@ -228,7 +234,7 @@ export class ColorPickerComponent extends PopupControlBase<string> {
   protected updateHueFromPointer(event: PointerEvent): void {
     const bar = this._hueBar();
 
-    if (!bar)
+    if (!bar || this.isDisabled())
       return;
 
     const rect = bar.nativeElement.getBoundingClientRect();
@@ -238,7 +244,6 @@ export class ColorPickerComponent extends PopupControlBase<string> {
     this._setHsv({ h: x * HUE_MAX, s, v });
   }
 
-  /** Clamps, stores the panel state and pushes the formatted colour to the form when it changed. */
   private _setHsv(next: HsvColor): void {
     const clamped: HsvColor = { h: clamp(next.h, 0, HUE_MAX), s: clamp(next.s, 0, 100), v: clamp(next.v, 0, 100) };
 

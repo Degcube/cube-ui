@@ -1,5 +1,3 @@
-// Colour picker. The trigger reads `--cube-color-picker-*` tokens, then the semantic `--cube-control-*` layer;
-// the panel reads `--cube-color-picker-panel-*`, then the `--cube-overlay-*` layer.
 // The hue spectrum and the white/black gradients of the square are the physics of the picker, not theme colours,
 // so they are the only literal colours in this file; the handle ring is a token with a neutral fallback.
 @use "../../../../styles/mixins" as cube;
@@ -95,6 +93,7 @@
 
   &--overlay &__panel {
     position: fixed;
+    outline: 0;
     // The overlay caps the height to the viewport; keep the content reachable instead of clipping it.
     overflow-y: auto;
     z-index: cube.token(color-picker, panel-z-index, var(--cube-z-overlay));

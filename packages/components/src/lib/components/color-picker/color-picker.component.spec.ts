@@ -175,6 +175,22 @@ describe("ColorPickerComponent", () => {
       expect(panel()!.getAttribute("aria-labelledby")).toBe(fixture.nativeElement.querySelector(".cube-color-picker__label").id);
     });
 
+    it("by default: leaves the panel out of the focus order", () => {
+      expect(panel()!.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("control disabled during a drag on the hue bar: stops following the pointer", async () => {
+      mockRect(hueBar(), 360, 10);
+      pointer(hueBar(), "pointerdown", 180);
+      const before = host.control.value;
+
+      host.control.disable();
+      await fixture.whenStable();
+      pointer(hueBar(), "pointermove", 90);
+
+      expect(host.control.value).toBe(before);
+    });
+
     it("arrow key on the hue bar: moves the hue", async () => {
       keydown(hueBar(), "ArrowRight");
       await fixture.whenStable();
@@ -282,6 +298,18 @@ describe("ColorPickerComponent", () => {
       component.show();
       await fixture.whenStable();
       expect(panel()).toBeNull();
+    });
+
+    it("popup: makes the panel focusable, so a press on its padding keeps the focus inside the component", async () => {
+      await open();
+
+      expect(panel()!.getAttribute("tabindex")).toBe("-1");
+
+      panel()!.focus();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(panel());
+      expect(host.control.touched).toBe(false);
     });
   });
 

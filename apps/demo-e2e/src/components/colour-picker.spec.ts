@@ -15,6 +15,17 @@ test.describe("Colour picker", () => {
       await expect(panel).toBeHidden();
       await expect(trigger).toBeFocused();
     });
+
+    test("click on the padding of the panel: keeps it open", async ({ page }) => {
+      await page.goto("/color-picker");
+
+      const panel = page.getByRole("dialog");
+
+      await page.getByRole("button", { name: /^Overlay:/ }).click();
+      await panel.click({ position: { x: 3, y: 3 } });
+
+      await expect(panel).toBeVisible();
+    });
   });
 
   test.describe("saturation square", () => {
