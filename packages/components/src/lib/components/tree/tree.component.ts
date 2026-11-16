@@ -5,6 +5,7 @@ import {
   ViewEncapsulation,
   computed,
   contentChild,
+  inject,
   input,
   model,
   output,
@@ -12,12 +13,15 @@ import {
   viewChildren,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
+import { TextsService } from "../../services/texts.service";
 import { CheckIndicatorComponent } from "../check-indicator/check-indicator.component";
 import { TreeMatcher, TreePropagation, defaultTreeMatcher, nodesInTreeOrder } from "../../helpers/tree-model";
 import { TreeViewState } from "../../helpers/tree-view";
 import { TreeFilterMode, TreeItem, TreeNode, TreeSelection, TreeSelectionMode } from "../../interfaces/tree-node";
 import { IconComponent } from "../icon/icon.component";
 import { TreeNodeTemplateDirective } from "./tree-node-template.directive";
+
+const INTERACTIVE_CONTENT = "a, button, input, select, textarea, [contenteditable]";
 
 let nextId = 0;
 
@@ -36,6 +40,8 @@ let nextId = 0;
   },
 })
 export class TreeComponent<T = unknown> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Root nodes, with deeper levels in `children`. Every `key` must be unique across the tree. The tree never changes these objects. */
   public readonly nodes = input.required<TreeNode<T>[]>();
   /**
@@ -67,19 +73,19 @@ export class TreeComponent<T = unknown> {
   public readonly filter = input<boolean>(false);
   /** What a query keeps besides the matches and their ancestors: `lenient` the whole subtree of a match, `strict` nothing more. Only used with `filter`. */
   public readonly filterMode = input<TreeFilterMode>("lenient");
-  /** Hint text in the search box. Only used with `filter`. */
-  public readonly filterPlaceholder = input<string>("Search…");
-  /** Accessible name for the search box. Only used with `filter`. */
-  public readonly filterAriaLabel = input<string>("Filter nodes");
+  /** Hint text in the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterPlaceholder = input<string | null>(null);
+  /** Accessible name for the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterAriaLabel = input<string | null>(null);
   /**
    * Decides if a node matches: receives the node and the trimmed, lower-cased query, returns `true` on a match.
    * By default the label has to contain the query, ignoring case.
    */
   public readonly filterBy = input<TreeMatcher<T>>(defaultTreeMatcher);
-  /** Text in the body while `nodes` is empty and the tree is not `loading`. */
-  public readonly emptyMessage = input<string>("No nodes");
-  /** Text in the body when the filter leaves no node. Only used with `filter`. */
-  public readonly emptyFilterMessage = input<string>("No results found");
+  /** Text in the body while `nodes` is empty and the tree is not `loading`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
+  /** Text in the body when the filter leaves no node. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyFilterMessage = input<string | null>(null);
   /** Dims the nodes behind a spinner and blocks the pointer, for example while the root nodes load. Keys on a focused node still work. */
   public readonly loading = input<boolean>(false);
   /** Blocks selecting, expanding and filtering and takes all nodes out of the tab order. `expandAll()` and `setExpanded()` still work. */
@@ -113,7 +119,6 @@ export class TreeComponent<T = unknown> {
   /** Key of the item holding the roving tabindex. */
   protected readonly activeKey = signal<string | null>(null);
   protected readonly nodeTemplate = contentChild(TreeNodeTemplateDirective<T>);
-  /** Index of the item that is reachable with Tab: the active one, or the first item. */
   protected readonly tabbableIndex = computed<number>(() => {
     const key = this.activeKey();
     const index = key === null ? -1 : this.view.visibleItems().findIndex((item) => item.node.key === key);
@@ -139,6 +144,13 @@ export class TreeComponent<T = unknown> {
   }
 
   protected onItemClick(event: MouseEvent, item: TreeItem<T>): void {
+    const row = event.currentTarget as Element;
+    const interactive = event.target instanceof Element ? event.target.closest(INTERACTIVE_CONTENT) : null;
+
+    // A button, link or field of a node template keeps its click to itself.
+    if (interactive !== null && interactive !== row && row.contains(interactive))
+      return;
+
     this.activeKey.set(item.node.key);
     this._activate(item, event.ctrlKey || event.metaKey);
   }
@@ -163,7 +175,8 @@ export class TreeComponent<T = unknown> {
   }
 
   protected onKeydown(event: KeyboardEvent, item: TreeItem<T>): void {
-    if (this.disabled())
+    // Keys from a field or button of a node template belong to that element: Space types, the arrows move its caret.
+    if (this.disabled() || event.target !== event.currentTarget)
       return;
 
     switch (event.key) {
@@ -214,7 +227,6 @@ export class TreeComponent<T = unknown> {
     }
   }
 
-  /** Selects (single), toggles (multiple / checkbox) a node; non-selectable groups expand or collapse instead. */
   private _activate(item: TreeItem<T>, metaKey: boolean): void {
     if (this.disabled())
       return;
@@ -259,7 +271,6 @@ export class TreeComponent<T = unknown> {
     }
   }
 
-  /** Writes the selection for the current mode (nodes in tree order) and emits nodeSelect / nodeUnselect for the acted-on node. */
   private _commit(keys: ReadonlySet<string>, node: TreeNode<T>, selected: boolean): void {
     const nodes = nodesInTreeOrder(this.nodes(), keys);
 

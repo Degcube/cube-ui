@@ -55,6 +55,8 @@ const keysOf = (value: TreeSelection<string>): string[] => (value === null ? [] 
     @if (useTemplate()) {
       <ng-template cubeTreeNode [cubeTreeNodeOf]="nodes()" let-node let-level="level">
         <em>{{ node.label }} (level {{ level }})</em>
+        <input class="rename" [value]="node.label" />
+        <button type="button" class="more" aria-label="More"></button>
       </ng-template>
     }
   </cube-tree>`,
@@ -597,6 +599,46 @@ describe("TreeComponent", () => {
       await fixture.whenStable();
       expect(item("banner.jpg (level 1)").querySelector("em")).not.toBeNull();
       expect(labels()[0]).toBe("Designs (level 0)");
+    });
+
+    it("key pressed in a field of the template: stays with the field", async () => {
+      host.useTemplate.set(true);
+      host.selectionMode.set("single");
+      await fixture.whenStable();
+
+      const field = items()[0].querySelector<HTMLInputElement>(".rename")!;
+      const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+      const arrow = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+
+      field.dispatchEvent(space);
+      field.dispatchEvent(arrow);
+      await fixture.whenStable();
+
+      expect(space.defaultPrevented).toBe(false);
+      expect(arrow.defaultPrevented).toBe(false);
+      expect(host.selection()).toBeNull();
+    });
+
+    it("click on a button of the template: does not select the node", async () => {
+      host.useTemplate.set(true);
+      host.selectionMode.set("single");
+      await fixture.whenStable();
+
+      items()[0].querySelector<HTMLButtonElement>(".more")!.click();
+      await fixture.whenStable();
+
+      expect(host.selection()).toBeNull();
+    });
+
+    it("click on the text of the template: selects the node", async () => {
+      host.useTemplate.set(true);
+      host.selectionMode.set("single");
+      await fixture.whenStable();
+
+      items()[0].querySelector<HTMLElement>("em")!.click();
+      await fixture.whenStable();
+
+      expect(keysOf(host.selection())).toEqual(["designs"]);
     });
   });
 });

@@ -4,9 +4,9 @@
     <input
       type="text"
       class="cube-tree__filter-input"
-      [attr.aria-label]="filterAriaLabel()"
+      [attr.aria-label]="filterAriaLabel() ?? texts().tree.filter"
       [attr.aria-controls]="id + '-tree'"
-      [placeholder]="filterPlaceholder()"
+      [placeholder]="filterPlaceholder() ?? texts().common.filterPlaceholder"
       [value]="view.filterText()"
       [disabled]="disabled()"
       autocomplete="off"
@@ -16,7 +16,7 @@
 
 <div class="cube-tree__body">
   @if (loading()) {
-    <div class="cube-tree__loading" aria-live="polite" aria-label="Loading">
+    <div class="cube-tree__loading" aria-live="polite" [attr.aria-label]="texts().common.loading">
       <cube-icon name="loader" [spin]="true" />
     </div>
   }
@@ -88,7 +88,9 @@
       </div>
     } @empty {
       @if (!loading()) {
-        <div class="cube-tree__empty">{{ hasNodes() ? emptyFilterMessage() : emptyMessage() }}</div>
+        <div class="cube-tree__empty">
+          {{ hasNodes() ? (emptyFilterMessage() ?? texts().common.emptyFilterMessage) : (emptyMessage() ?? texts().tree.emptyMessage) }}
+        </div>
       }
     }
   </div>
