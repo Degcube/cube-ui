@@ -59,6 +59,14 @@ function stripAffixes(text: string, prefix: string, suffix: string): string {
   return result;
 }
 
+/**
+ * Right-to-left locales wrap signs and currency symbols in invisible direction marks (he-IL writes -5 as U+200E followed by "-5").
+ * They carry no value, and with them in place the text a formatter wrote would not parse back.
+ */
+function stripMarks(text: string): string {
+  return text.replace(/[‎‏؜]/g, "");
+}
+
 function toNumber(normalized: string): number | null {
   if (!PLAIN_NUMBER.test(normalized) || !/\d/.test(normalized))
     return null;
@@ -109,13 +117,13 @@ export function createNumberFormatter(options: NumberFormatterOptions = {}): Num
   const intl = new Intl.NumberFormat(options.locale, { ...base, useGrouping, minimumFractionDigits, maximumFractionDigits });
   const fractionDigits = intl.resolvedOptions().maximumFractionDigits ?? maximumFractionDigits ?? 3;
   const parts = intl.formatToParts(-12345.6);
-  const decimalSeparator = partValue(parts, "decimal", ".");
-  const groupSeparator = partValue(parts, "group", "");
-  const minusSign = partValue(parts, "minusSign", "-");
+  const decimalSeparator = stripMarks(partValue(parts, "decimal", "."));
+  const groupSeparator = stripMarks(partValue(parts, "group", ""));
+  const minusSign = stripMarks(partValue(parts, "minusSign", "-"));
   // A written currency name follows the number ("1 US dollar"). Longest first, so that no form leaves the end of a longer one behind.
   const wholeNumbers = new Intl.NumberFormat(options.locale, { ...base, minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const samples = [parts, ...PLURAL_SAMPLES.map((sample) => wholeNumbers.formatToParts(sample))];
-  const currencyLabels = Array.from(new Set(samples.map((sample) => partValue(sample, "currency", "")))).sort((a, b) => b.length - a.length);
+  const currencyLabels = Array.from(new Set(samples.map((sample) => stripMarks(partValue(sample, "currency", ""))))).sort((a, b) => b.length - a.length);
   // Some locales use their own digit glyphs (e.g. ar-EG); map them back to ASCII while parsing.
   const localizedDigits = Array.from(new Intl.NumberFormat(options.locale, { useGrouping: false }).format(123456789)).slice(0, 9);
   const digitMap = new Map<string, string>();
@@ -128,7 +136,7 @@ export function createNumberFormatter(options: NumberFormatterOptions = {}): Num
   const format = (value: number | null): string => (value === null || Number.isNaN(value) ? "" : `${prefix}${intl.format(round(value))}${suffix}`);
 
   const parse = (text: string): number | null => {
-    let normalized = stripAffixes(text, prefix, suffix);
+    let normalized = stripMarks(stripAffixes(text, prefix, suffix));
 
     normalized = currencyLabels.reduce(removeAll, normalized);
     normalized = removeAll(normalized, groupSeparator);

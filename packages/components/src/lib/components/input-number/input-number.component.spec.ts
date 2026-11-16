@@ -31,7 +31,7 @@ import { InputNumberRoundingMode } from "./number-format";
       currency="EUR"
       [formControl]="control" />
     <label for="external">External</label>
-    <cube-input-number id="bare" inputId="external" ariaLabel="Bare number" [autofocus]="true" />`,
+    <cube-input-number id="bare" inputId="external" ariaLabel="Bare number" ariaDescribedBy="help" [required]="true" [autofocus]="true" />`,
 })
 class HostComponent {
   public readonly control = new FormControl<number | null>(null, { validators: [Validators.required] });
@@ -126,6 +126,24 @@ describe("InputNumberComponent", () => {
       keydown("ArrowUp");
       expect(host.control.value).toBeNull();
     });
+
+    it("value written while the field has the focus: shows it, and leaving the field does not count as an edit", async () => {
+      input.dispatchEvent(new Event("focus"));
+      type("12");
+      await fixture.whenStable();
+
+      host.control.reset();
+      await fixture.whenStable();
+
+      expect(input.value).toBe("");
+
+      host.control.setValue(-7);
+      await fixture.whenStable();
+      input.dispatchEvent(new Event("blur"));
+      await fixture.whenStable();
+
+      expect(host.control.value).toBe(-7);
+    });
   });
 
   describe("[inputId]", () => {
@@ -133,6 +151,17 @@ describe("InputNumberComponent", () => {
       const bare: HTMLInputElement = fixture.nativeElement.querySelector("#bare input");
 
       expect(bare.id).toBe("external");
+    });
+  });
+
+  describe("[ariaDescribedBy], [required]", () => {
+    it("set: reach the native field", () => {
+      const bare: HTMLInputElement = fixture.nativeElement.querySelector("#bare input");
+
+      expect(bare.getAttribute("aria-describedby")).toBe("help");
+      expect(bare.required).toBe(true);
+      expect(input.hasAttribute("aria-describedby")).toBe(false);
+      expect(input.required).toBe(false);
     });
   });
 
@@ -285,6 +314,19 @@ describe("InputNumberComponent", () => {
       await blur();
       expect(host.control.value).toBe(0);
       expect(input.value).toBe("0");
+    });
+
+    it("false with an empty control: the first step starts at the number the field shows", async () => {
+      host.allowEmpty.set(false);
+      host.min.set(-5);
+      await fixture.whenStable();
+
+      expect(input.value).toBe("-5");
+
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+
+      expect(host.control.value).toBe(-4);
     });
   });
 
@@ -555,6 +597,19 @@ describe("InputNumberComponent", () => {
   });
 
   describe("pointerdown", () => {
+    it("with another button than the primary one: leaves the value alone", async () => {
+      host.control.setValue(5);
+      await fixture.whenStable();
+
+      const press = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 2 });
+
+      hostElement.querySelector(".cube-input-number__button")!.dispatchEvent(press);
+      await fixture.whenStable();
+
+      expect(host.control.value).toBe(5);
+      expect(press.defaultPrevented).toBe(false);
+    });
+
     it("clear button: keeps the focus on the field", async () => {
       host.control.setValue(7);
       await fixture.whenStable();

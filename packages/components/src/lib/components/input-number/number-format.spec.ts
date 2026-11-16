@@ -9,6 +9,20 @@ describe("createNumberFormatter()", () => {
     expect(formatter.parse("-12")).toBe(-12);
   });
 
+  it.each(["he-IL", "ar-EG", "ar-SA", "fa-IR"])("%s, a right-to-left locale: parses back what it formats, also negative and as currency", (locale) => {
+    const decimal = createNumberFormatter({ locale });
+    const currency = createNumberFormatter({ locale, mode: "currency", currency: "ILS" });
+
+    for (const value of [12, -5, 1234.5, -1234.5]) {
+      expect(decimal.parse(decimal.format(value))).toBe(value);
+      expect(currency.parse(currency.format(value))).toBe(value);
+    }
+  });
+
+  it("he-IL: parses a negative number that still carries its direction mark", () => {
+    expect(createNumberFormatter({ locale: "he-IL" }).parse("‎-57")).toBe(-57);
+  });
+
   it("null: formats to an empty string", () => {
     const formatter = createNumberFormatter({ locale: "en-US" });
 

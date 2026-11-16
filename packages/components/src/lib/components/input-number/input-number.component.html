@@ -25,6 +25,8 @@
       [attr.maxlength]="maxlength()"
       [attr.aria-label]="ariaLabel() || null"
       [attr.aria-invalid]="isInvalid || null"
+      [attr.aria-describedby]="describedBy()"
+      [required]="required()"
       [attr.aria-valuemin]="min()"
       [attr.aria-valuemax]="max()"
       [attr.aria-valuenow]="value()"
@@ -37,7 +39,7 @@
       <button
         type="button"
         class="cube-input-number__clear"
-        aria-label="Clear value"
+        [attr.aria-label]="texts().common.clear"
         tabindex="-1"
         (pointerdown)="onClearPointerDown($event)"
         (click)="clear()">

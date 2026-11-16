@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, signal } from "@angular/core";
 import { TextFieldBase } from "../../base/text-field.base";
 import { CubeIconName } from "../../helpers/icons";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { InputNumberButtonLayout } from "./input-number.types";
 import { InputNumberCurrencyDisplay, InputNumberMode, InputNumberRoundingMode, NumberFormatter, createNumberFormatter } from "./number-format";
@@ -32,6 +33,8 @@ const REPEAT_INTERVAL = 50;
   },
 })
 export class InputNumberComponent extends TextFieldBase<number | null> {
+  protected readonly texts = inject(TextsService).texts;
+
   /**
    * Lowest value the field commits, also exposed as `aria-valuemin`. `null` leaves it open.
    * Typed values below it stay until blur, Enter or a spin button clamps them. A form-written value also stays through a blur without a change.
@@ -129,7 +132,6 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
     // Without allowEmpty an editable field can never be blank: show the value it will be committed to on blur.
     return this.formatter().format(value === null && !this.allowEmpty() && !this.buttonsDisabled() ? this._clamp(this.min() ?? 0) : value);
   });
-  /** Text shown in the field: the user's raw text while editing, the formatted value otherwise. */
   protected readonly displayText = computed<string>(() => (this._editing() ? this._editText() : this.formattedValue()));
   protected readonly incrementIcon = computed<CubeIconName>(() => this.incrementButtonIcon() ?? (this.buttonLayout() === "horizontal" ? "plus" : "chevron-up"));
   protected readonly decrementIcon = computed<CubeIconName>(
@@ -148,12 +150,20 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
     this.destroyRef.onDestroy(() => this.stopSpin());
   }
 
+  public override writeValue(value: number | null | undefined): void {
+    super.writeValue(value);
+    // A focused field shows the text being edited, so the write has to replace it. And leaving the field must not treat it as an edit.
+    this._valueOnFocus = this.value();
+    this._editText.set(this.formattedValue());
+  }
+
   /** Adds `direction * step` to the value, clamped to min/max, and re-formats the field. */
   public spin(direction: 1 | -1): void {
     if (this.buttonsDisabled())
       return;
 
-    const current = this.value() ?? 0;
+    // An empty field without `allowEmpty` shows the number it will commit, so stepping starts there and not at 0.
+    const current = this.value() ?? (this.allowEmpty() ? 0 : this._clamp(this.min() ?? 0));
     const next = this._clamp(this._round(current + direction * this.step()));
 
     if (next !== this.value())
@@ -176,8 +186,11 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
     this.stopSpin();
   }
 
-  /** Starts press-and-hold repetition (pointerdown on a spin button); `stopSpin()` ends it. */
   protected startSpin(event: Event, direction: 1 | -1): void {
+    // Only the primary button: a right click opens the context menu, where no pointerup would end the repetition.
+    if (event instanceof MouseEvent && event.button !== 0)
+      return;
+
     // Keep focus on the field so the caret and the touched state behave like typing.
     event.preventDefault();
 
@@ -217,8 +230,8 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
     const parsed = this.formatter().parse(text);
 
     if (parsed === null) {
-      // No digits at all counts as "cleared"; partial garbage keeps the last valid value until blur re-formats it.
-      if (!/\d/.test(text) && this.value() !== null)
+      // No digits at all, in any script, counts as "cleared"; partial garbage keeps the last valid value until blur re-formats it.
+      if (!/\p{Nd}/u.test(text) && this.value() !== null)
         this.updateValue(null);
 
       return;
@@ -259,7 +272,6 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
     }
   }
 
-  /** Clamps and rounds the current value (or applies the `allowEmpty` fallback) and pushes the result to the form. */
   private _commit(): void {
     const value = this.value();
     const committed = value === null ? (this.allowEmpty() ? null : this._clamp(this.min() ?? 0)) : this._clamp(this.formatter().round(value));
