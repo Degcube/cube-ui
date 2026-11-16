@@ -575,6 +575,27 @@ describe("AutoCompleteComponent", () => {
       expect(root().classList).toContain("cube-autocomplete--disabled");
     });
 
+    it("reset while the value is already empty and text is typed: clears the text", async () => {
+      await type("xyz");
+
+      host.control.reset();
+      await fixture.whenStable();
+
+      expect(input.value).toBe("");
+    });
+
+    it("same value written again while text is typed: shows the label of the value again", async () => {
+      host.suggestions.set([{ label: "Germany", value: "de" }]);
+      host.control.setValue("de");
+      await fixture.whenStable();
+      await type("Germ");
+
+      host.control.setValue("de");
+      await fixture.whenStable();
+
+      expect(input.value).toBe("Germany");
+    });
+
     it("touched and invalid: marks the host invalid", async () => {
       expect(root().classList).not.toContain("cube-autocomplete--invalid");
 

@@ -128,8 +128,16 @@ export class OverlayController {
 
     // Pointer events and scrolls that originate inside the host (e.g. scrolling the option list) must not close it.
     const onOutsideInteraction = (event: Event): void => {
-      if (!this._host.contains(event.target as Node))
-        this.close();
+      const target = event.target as Node;
+
+      if (this._host.contains(target))
+        return;
+
+      // Only a scroll of the document or of an element around the host moves the anchor. A log or a chat scrolling elsewhere does not.
+      if (event.type === "scroll" && !target.contains(this._host))
+        return;
+
+      this.close();
     };
     const onResize = (): void => this.close();
 

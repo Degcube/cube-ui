@@ -30,7 +30,7 @@
   [disabled]="disabled()"
   [readonly]="readonly()"
   [icon]="menuOnly() ? icon() : null"
-  [attr.aria-label]="menuOnly() && label() ? null : menuAriaLabel()"
+  [attr.aria-label]="menuOnly() && label() ? null : (menuAriaLabel() ?? texts().splitButton.showOptions)"
   [attr.aria-expanded]="overlay.open()"
   [attr.aria-controls]="id + '-menu'"
   [attr.aria-activedescendant]="activeId()"
@@ -44,7 +44,7 @@
 </button>
 
 @if (overlay.open()) {
-  <div #panel class="cube-split-button__panel" cubeOverlayPanel role="menu" [id]="id + '-menu'" [style]="overlay.panelStyle()">
+  <div #panel class="cube-split-button__panel" cubeOverlayPanel role="menu" [id]="id + '-menu'" [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
     @for (row of rows(); track row.id) {
       @if (row.item.separator) {
         <div class="cube-split-button__separator" role="separator"></div>
@@ -117,7 +117,7 @@
         </button>
       }
     } @empty {
-      <div class="cube-split-button__empty">No actions</div>
+      <div class="cube-split-button__empty">{{ texts().splitButton.noActions }}</div>
     }
   </div>
 }

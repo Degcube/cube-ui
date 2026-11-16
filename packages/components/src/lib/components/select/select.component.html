@@ -22,18 +22,20 @@
     @if (selectedOption()?.icon; as icon) {
       <cube-icon class="cube-select__value-icon" [name]="icon" />
     }
-    <span class="cube-select__value" [class.cube-select__value--placeholder]="!selectedOption()">{{ selectedOption()?.label ?? placeholder() }}</span>
+    <span class="cube-select__value" [class.cube-select__value--placeholder]="!selectedOption()">{{
+      selectedOption()?.label ?? placeholder() ?? texts().common.placeholder
+    }}</span>
     <cube-icon class="cube-select__chevron" name="chevron-down" />
   </button>
   @if (clearable() && selectedOption() && !isDisabled()) {
-    <button type="button" class="cube-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+    <button type="button" class="cube-select__clear" [attr.aria-label]="texts().common.clearSelection" tabindex="-1" (click)="clear()">
       <cube-icon name="x" />
     </button>
   }
 </div>
 
 @if (overlay.open()) {
-  <div #panel class="cube-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()">
+  <div #panel class="cube-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
     @if (filter()) {
       <div class="cube-select__filter">
         <cube-icon name="search" />
@@ -46,7 +48,7 @@
           aria-expanded="true"
           [attr.aria-controls]="id + '-listbox'"
           [attr.aria-activedescendant]="view.navigator.activeId()"
-          [placeholder]="filterPlaceholder()"
+          [placeholder]="filterPlaceholder() ?? texts().common.filterPlaceholder"
           [value]="view.filterText()"
           autocomplete="off"
           (input)="view.onFilterInput($event)"
@@ -87,7 +89,9 @@
           }
         </div>
       } @empty {
-        <div class="cube-select__empty">{{ view.hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+        <div class="cube-select__empty">
+          {{ view.hasOptions() ? (emptyFilterMessage() ?? texts().common.emptyFilterMessage) : (emptyMessage() ?? texts().common.emptyMessage) }}
+        </div>
       }
     </div>
   </div>

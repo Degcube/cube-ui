@@ -187,6 +187,19 @@ describe("MultiSelectComponent", () => {
     });
   });
 
+  describe("mousedown", () => {
+    it("on an option: is cancelled, so the focus stays on the trigger", async () => {
+      trigger.click();
+      await fixture.whenStable();
+
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      optionElements()[0].dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+    });
+  });
+
   describe("pointerenter", () => {
     it("on an option of 100 with 50 selected: runs no compareWith", async () => {
       let compares = 0;
@@ -317,6 +330,26 @@ describe("MultiSelectComponent", () => {
       keydown("Backspace");
       await fixture.whenStable();
       expect(host.control.value).toEqual([1]);
+    });
+
+    it("Backspace with a last value that has no option or a disabled one: removes the last value the user can see", async () => {
+      host.control.setValue([1, 3, 2, 99]);
+      await fixture.whenStable();
+
+      keydown("Backspace");
+      await fixture.whenStable();
+
+      expect(host.control.value).toEqual([1, 2, 99]);
+    });
+
+    it("Backspace with only hidden or disabled values: changes nothing", async () => {
+      host.control.setValue([2, 99]);
+      await fixture.whenStable();
+
+      keydown("Backspace");
+      await fixture.whenStable();
+
+      expect(host.control.value).toEqual([2, 99]);
     });
 
     it("selection limit reached: keeps limit-disabled options reachable and skips disabled ones", async () => {

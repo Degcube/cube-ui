@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, output, viewChild, viewChildren } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, inject, input, output, viewChild, viewChildren } from "@angular/core";
 import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { selectAllState, toggleAllValues } from "../../helpers/option-list";
 import { OptionListView } from "../../helpers/option-list-view";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { SelectOption, SelectOptionGroup } from "../../interfaces/select-option";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 import { CheckIndicatorComponent } from "../check-indicator/check-indicator.component";
 import { IconComponent } from "../icon/icon.component";
 import { MultiSelectDisplay } from "./multi-select.types";
@@ -13,7 +15,7 @@ let nextId = 0;
 
 @Component({
   selector: "cube-multi-select",
-  imports: [IconComponent, CheckIndicatorComponent, OverlayPanelDirective],
+  imports: [FormatTextPipe, IconComponent, CheckIndicatorComponent, OverlayPanelDirective],
   templateUrl: "./multi-select.component.html",
   styleUrl: "./multi-select.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,10 +35,12 @@ let nextId = 0;
   },
 })
 export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Options of the panel, flat or as groups. An entry with `items` is a group: its `label` becomes a heading and only its items can be picked. */
   public readonly options = input.required<SelectOption<T>[] | SelectOptionGroup<T>[]>();
-  /** Text in the trigger while no selected value matches an option. */
-  public readonly placeholder = input<string>("Select…");
+  /** Text in the trigger while no selected value matches an option. `null` takes the text of the current language from `TextsService`. */
+  public readonly placeholder = input<string | null>(null);
   /** Text above the trigger, linked to it through `for`. Leave it empty for no label. */
   public readonly label = input<string>("");
   /** Selected values in the trigger: `comma` lists their labels separated by commas, `chip` shows removable chips. */
@@ -50,10 +54,10 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
    * `null` means no limit. A larger form value stays as it is.
    */
   public readonly selectionLimit = input<number | null>(null);
-  /** Panel text while `options` holds no option. */
-  public readonly emptyMessage = input<string>("No options");
-  /** Panel text when the search box matches nothing. Only used with `filter`. */
-  public readonly emptyFilterMessage = input<string>("No results found");
+  /** Panel text while `options` holds no option. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
+  /** Panel text when the search box matches nothing. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyFilterMessage = input<string | null>(null);
   /** Stretches the control to the full width of its container. */
   public readonly block = input<boolean>(false);
   /** Scale of the control: `sm` and `lg` change the text size and the trigger padding relative to `md`. */
@@ -64,12 +68,12 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
   public readonly clearable = input<boolean>(false);
   /** Adds a search box above the options that narrows them by label, ignoring case. The query resets each time the panel opens. */
   public readonly filter = input<boolean>(false);
-  /** Hint text in the search box. Only used with `filter`. */
-  public readonly filterPlaceholder = input<string>("Search…");
+  /** Hint text in the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterPlaceholder = input<string | null>(null);
   /** Shows a select-all checkbox in the panel header. It acts on the enabled options the filter leaves. Ctrl+A in the open panel works without it. */
   public readonly showToggleAll = input<boolean>(true);
-  /** Text and `aria-label` of the select-all checkbox. Only used with `showToggleAll`. */
-  public readonly selectAllLabel = input<string>("Select all");
+  /** Text and `aria-label` of the select-all checkbox. Only used with `showToggleAll`. `null` takes the text of the current language from `TextsService`. */
+  public readonly selectAllLabel = input<string | null>(null);
   /** Decides if an option holds a selected value: receives the option value and the model value, returns `true` on a match. Uses `===` unless set. */
   public readonly compareWith = input<(a: T, b: T) => boolean>((a: T, b: T) => a === b);
   /** Id of the trigger button, for an external `<label for>`. Generated when empty. */
@@ -107,7 +111,6 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
       return option ? [option] : [];
     });
   });
-  /** True when `selectionLimit` is set and reached; unselected options are then disabled. */
   protected readonly limitReached = computed<boolean>(() => {
     const limit = this.selectionLimit();
 
@@ -174,7 +177,6 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
     this.selectAllChange.emit(checked);
   }
 
-  /** True for options that cannot be toggled right now: disabled ones and unselected ones once the limit is reached. */
   protected isOptionDisabled(option: SelectOption<T>): boolean {
     return !!option.disabled || (this.limitReached() && !this.view.isSelected(option));
   }
@@ -215,13 +217,19 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
         event.preventDefault();
         this.toggleAll();
         break;
-      case "Backspace":
-        if (this.overlay.open() || this.value().length === 0)
+      case "Backspace": {
+        // Like the chips: only a value that is shown and not disabled, so the key never removes something the user cannot see.
+        const last = this.selectedOptions()
+          .filter((option) => !option.disabled)
+          .at(-1);
+
+        if (this.overlay.open() || last === undefined)
           return;
 
         event.preventDefault();
-        this._commit(this.value().slice(0, -1));
+        this._commit(this.value().filter((value) => !this.compareWith()(last.value, value)));
         break;
+      }
       case "Escape":
       case "Tab":
         this.closeOnKey(event, this._trigger().nativeElement);

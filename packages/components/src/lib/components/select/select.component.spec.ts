@@ -129,6 +129,31 @@ describe("SelectComponent", () => {
     });
   });
 
+  describe("mousedown", () => {
+    it("on an option: is cancelled, so the focus stays on the trigger", async () => {
+      trigger.click();
+      await fixture.whenStable();
+
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      optionElements()[0].dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+    });
+
+    it("on the filter input: is left alone, so the input can take the focus", async () => {
+      host.filter.set(true);
+      trigger.click();
+      await fixture.whenStable();
+
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      filterInput().dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(false);
+    });
+  });
+
   describe("pointerenter", () => {
     beforeEach(async () => {
       trigger.click();
@@ -216,6 +241,25 @@ describe("SelectComponent", () => {
 
     it("value selected: shows the clear button", () => {
       expect(clearButton).not.toBeNull();
+    });
+
+    it("Delete on the trigger: clears the value and emits (selectionChange)", async () => {
+      keydown("Delete");
+      await fixture.whenStable();
+
+      expect(host.control.value).toBeNull();
+      expect(host.lastSelection).toBeNull();
+    });
+
+    it("Backspace in the filter input: edits the query and keeps the value", async () => {
+      host.filter.set(true);
+      trigger.click();
+      await fixture.whenStable();
+
+      filterInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+
+      expect(host.control.value).toBe(1);
     });
 
     it("clear button: removes itself along with the value and emits (selectionChange)", async () => {

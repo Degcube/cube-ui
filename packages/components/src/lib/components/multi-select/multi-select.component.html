@@ -30,7 +30,11 @@
             @if (!isDisabled()) {
               <!-- Not a <button>: the trigger is already a button and interactive content must not nest. Keyboard users remove values with Backspace. -->
               <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-              <span class="cube-multi-select__chip-remove" role="button" [attr.aria-label]="'Remove ' + option.label" (click)="removeChip($event, option)">
+              <span
+                class="cube-multi-select__chip-remove"
+                role="button"
+                [attr.aria-label]="texts().common.remove | cubeText: { label: option.label }"
+                (click)="removeChip($event, option)">
                 <cube-icon name="x" />
               </span>
             }
@@ -38,19 +42,21 @@
         }
       </span>
     } @else {
-      <span class="cube-multi-select__value" [class.cube-multi-select__value--placeholder]="!displayText()">{{ displayText() || placeholder() }}</span>
+      <span class="cube-multi-select__value" [class.cube-multi-select__value--placeholder]="!displayText()">{{
+        displayText() || (placeholder() ?? texts().common.placeholder)
+      }}</span>
     }
     <cube-icon class="cube-multi-select__chevron" name="chevron-down" />
   </button>
   @if (clearable() && selectedOptions().length > 0 && !isDisabled()) {
-    <button type="button" class="cube-multi-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+    <button type="button" class="cube-multi-select__clear" [attr.aria-label]="texts().common.clearSelection" tabindex="-1" (click)="clear()">
       <cube-icon name="x" />
     </button>
   }
 </div>
 
 @if (overlay.open()) {
-  <div #panel class="cube-multi-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()">
+  <div #panel class="cube-multi-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
     @if (filter() || showToggleAll()) {
       <div class="cube-multi-select__header">
         @if (showToggleAll()) {
@@ -61,11 +67,11 @@
             role="checkbox"
             tabindex="-1"
             [attr.aria-checked]="selectAll()"
-            [attr.aria-label]="selectAllLabel()"
+            [attr.aria-label]="selectAllLabel() ?? texts().common.selectAll"
             [disabled]="view.visibleOptions().length === 0"
             (click)="toggleAll()">
             <cube-check-indicator [checked]="selectAll() === 'true'" [partial]="selectAll() === 'mixed'" />
-            <span class="cube-multi-select__toggle-all-label">{{ selectAllLabel() }}</span>
+            <span class="cube-multi-select__toggle-all-label">{{ selectAllLabel() ?? texts().common.selectAll }}</span>
           </button>
         }
         @if (filter()) {
@@ -80,7 +86,7 @@
               aria-expanded="true"
               [attr.aria-controls]="id + '-listbox'"
               [attr.aria-activedescendant]="view.navigator.activeId()"
-              [placeholder]="filterPlaceholder()"
+              [placeholder]="filterPlaceholder() ?? texts().common.filterPlaceholder"
               [value]="view.filterText()"
               autocomplete="off"
               (input)="view.onFilterInput($event)"
@@ -120,7 +126,9 @@
           }
         </div>
       } @empty {
-        <div class="cube-multi-select__empty">{{ view.hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+        <div class="cube-multi-select__empty">
+          {{ view.hasOptions() ? (emptyFilterMessage() ?? texts().common.emptyFilterMessage) : (emptyMessage() ?? texts().common.emptyMessage) }}
+        </div>
       }
     </div>
   </div>

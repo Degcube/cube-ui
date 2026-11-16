@@ -167,6 +167,19 @@ describe("CascadeSelectComponent", () => {
     });
   });
 
+  describe("mousedown", () => {
+    it("on an option: is cancelled, so the focus stays on the trigger", async () => {
+      trigger.click();
+      await fixture.whenStable();
+
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      optionsOf(0)[0].dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+    });
+  });
+
   describe("pointerenter", () => {
     beforeEach(async () => {
       trigger.click();
@@ -351,6 +364,14 @@ describe("CascadeSelectComponent", () => {
 
     it("value selected: shows the clear button", () => {
       expect(clearButton).not.toBeNull();
+    });
+
+    it("Backspace on the trigger: clears the value and emits (selectionChange)", async () => {
+      keydown("Backspace");
+      await fixture.whenStable();
+
+      expect(host.control.value).toBeNull();
+      expect(host.lastSelection).toBeNull();
     });
 
     it("clear button: removes itself along with the value and emits (selectionChange)", async () => {

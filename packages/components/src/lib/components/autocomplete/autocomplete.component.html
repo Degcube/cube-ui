@@ -14,7 +14,7 @@
               type="button"
               class="cube-autocomplete__chip-remove"
               tabindex="-1"
-              [attr.aria-label]="'Remove ' + chip.label"
+              [attr.aria-label]="texts().common.remove | cubeText: { label: chip.label }"
               (mousedown)="keepFocus($event)"
               (click)="removeValue(chip.value); $event.stopPropagation()">
               <cube-icon name="x" />
@@ -52,7 +52,13 @@
     }
   </div>
   @if (clearable() && hasValue() && !isDisabled() && !readonly()) {
-    <button type="button" class="cube-autocomplete__clear" aria-label="Clear" tabindex="-1" (mousedown)="keepFocus($event)" (click)="clearValue()">
+    <button
+      type="button"
+      class="cube-autocomplete__clear"
+      [attr.aria-label]="texts().common.clear"
+      tabindex="-1"
+      (mousedown)="keepFocus($event)"
+      (click)="clearValue()">
       <cube-icon name="x" />
     </button>
   }
@@ -60,7 +66,7 @@
     <button
       type="button"
       class="cube-autocomplete__dropdown"
-      aria-label="Show suggestions"
+      [attr.aria-label]="texts().autocomplete.showSuggestions"
       tabindex="-1"
       [disabled]="isDisabled() || readonly()"
       [attr.aria-expanded]="overlay.open()"
@@ -108,7 +114,7 @@
         </div>
       } @empty {
         @if (!loading()) {
-          <div class="cube-autocomplete__empty">{{ emptyMessage() }}</div>
+          <div class="cube-autocomplete__empty">{{ emptyMessage() ?? texts().common.emptyFilterMessage }}</div>
         }
       }
     </div>

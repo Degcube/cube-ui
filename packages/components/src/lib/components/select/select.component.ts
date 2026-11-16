@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, output, viewChild, viewChildren } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, inject, input, output, viewChild, viewChildren } from "@angular/core";
 import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { OptionListView } from "../../helpers/option-list-view";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { SelectOption, SelectOptionGroup } from "../../interfaces/select-option";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 
 let nextId = 0;
@@ -29,14 +30,16 @@ let nextId = 0;
   },
 })
 export class SelectComponent<T = unknown> extends PopupControlBase<T | null> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Options of the panel, flat or as groups. An entry with `items` is a group: its `label` becomes a heading and only its items can be picked. */
   public readonly options = input.required<SelectOption<T>[] | SelectOptionGroup<T>[]>();
-  /** Text in the trigger while no option matches the value. */
-  public readonly placeholder = input<string>("Select…");
-  /** Panel text while `options` holds no option. */
-  public readonly emptyMessage = input<string>("No options");
-  /** Panel text when the search box matches nothing. Only used with `filter`. */
-  public readonly emptyFilterMessage = input<string>("No results found");
+  /** Text in the trigger while no option matches the value. `null` takes the text of the current language from `TextsService`. */
+  public readonly placeholder = input<string | null>(null);
+  /** Panel text while `options` holds no option. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
+  /** Panel text when the search box matches nothing. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyFilterMessage = input<string | null>(null);
   /** Text above the trigger, linked to it through `for`. Leave it empty for no label. */
   public readonly label = input<string>("");
   /** Stretches the control to the full width of its container. */
@@ -49,8 +52,8 @@ export class SelectComponent<T = unknown> extends PopupControlBase<T | null> {
   public readonly clearable = input<boolean>(false);
   /** Adds a search box above the options that narrows them by label, ignoring case. The query resets each time the panel opens. */
   public readonly filter = input<boolean>(false);
-  /** Hint text in the search box. Only used with `filter`. */
-  public readonly filterPlaceholder = input<string>("Search…");
+  /** Hint text in the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterPlaceholder = input<string | null>(null);
   /** Decides if an option holds a selected value: receives the option value and the model value, returns `true` on a match. Uses `===` unless set. */
   public readonly compareWith = input<(a: T, b: T) => boolean>((a: T, b: T) => a === b);
   /** Id of the trigger button, for an external `<label for>`. Generated when empty. */
@@ -135,6 +138,14 @@ export class SelectComponent<T = unknown> extends PopupControlBase<T | null> {
   protected onKeydown(event: KeyboardEvent): void {
     if (this.isDisabled())
       return;
+
+    // Only on the trigger itself: in the filter input these keys edit the query.
+    if ((event.key === "Delete" || event.key === "Backspace") && event.target === this._trigger().nativeElement && this.clearable() && this.value() !== null) {
+      event.preventDefault();
+      this.clear();
+
+      return;
+    }
 
     this.closeOnKey(event, this._trigger().nativeElement);
     this.view.onPopupKeydown(event, { filter: this.filter(), show: () => this.show(), activate: (option) => this.select(option) });

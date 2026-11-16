@@ -721,6 +721,19 @@ describe("TreeSelectComponent", () => {
     });
   });
 
+  describe("mousedown", () => {
+    it("on a node: is cancelled, so the focus stays on the trigger", async () => {
+      trigger.click();
+      await fixture.whenStable();
+
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      items()[0].dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+    });
+  });
+
   describe("pointerdown", () => {
     it("outside the component: closes the panel", async () => {
       trigger.click();

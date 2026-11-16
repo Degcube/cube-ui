@@ -6,9 +6,12 @@ import {
   ViewEncapsulation,
   computed,
   contentChild,
+  effect,
+  inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
   viewChildren,
 } from "@angular/core";
@@ -16,6 +19,8 @@ import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { nextEnabledIndex } from "../../helpers/option-list";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { CascadeSelectOptionTemplateDirective } from "./cascade-select-option-template.directive";
 import { CascadeLevel, CascadeOption, CascadePath } from "./cascade-select.types";
@@ -24,7 +29,7 @@ let nextId = 0;
 
 @Component({
   selector: "cube-cascade-select",
-  imports: [NgTemplateOutlet, IconComponent, OverlayPanelDirective],
+  imports: [FormatTextPipe, NgTemplateOutlet, IconComponent, OverlayPanelDirective],
   templateUrl: "./cascade-select.component.html",
   styleUrl: "./cascade-select.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,12 +49,14 @@ let nextId = 0;
   },
 })
 export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | null> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Nested options of the panel. An entry with non-empty `items` opens a sub-level, any other entry is a leaf that needs a `value` to be selectable. */
   public readonly options = input.required<CascadeOption<T>[]>();
-  /** Text in the trigger while no leaf matches the value. */
-  public readonly placeholder = input<string>("Select…");
-  /** Panel text while `options` is empty. */
-  public readonly emptyMessage = input<string>("No options");
+  /** Text in the trigger while no leaf matches the value. `null` takes the text of the current language from `TextsService`. */
+  public readonly placeholder = input<string | null>(null);
+  /** Panel text while `options` is empty. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
   /** Text above the trigger, linked to it through `for`. Leave it empty for no label. */
   public readonly label = input<string>("");
   /** Stretches the control to the full width of its container. */
@@ -128,6 +135,16 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
 
   constructor() {
     super(null);
+
+    // A column that appears makes the panel wider: without measuring it again, the sub-levels of a trigger near the right edge run off the viewport.
+    effect(() => {
+      const columns = this.levels().length;
+
+      untracked(() => {
+        if (columns > 0 && this.overlay.open())
+          this.openPanel(this._trigger().nativeElement);
+      });
+    });
   }
 
   public show(): void {
@@ -175,7 +192,6 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
     return this.selectedPath().includes(option);
   }
 
-  /** Highlights an option; for a group this opens its sub-level beside the current one. */
   protected activate(level: number, index: number): void {
     const option = this.levels()[level]?.options[index];
 
@@ -230,6 +246,14 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
       return;
 
     switch (event.key) {
+      case "Delete":
+      case "Backspace":
+        if (!this.clearable() || this.value() === null)
+          return;
+
+        event.preventDefault();
+        this.clear();
+        break;
       case "ArrowDown":
       case "ArrowUp":
         event.preventDefault();
@@ -305,7 +329,6 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
     }
   }
 
-  /** Opens the sub-level of the highlighted group and highlights its first enabled option. */
   private _enterActiveGroup(): void {
     const option = this._activeOption();
 
@@ -322,7 +345,6 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
     this._scrollActiveIntoView();
   }
 
-  /** Closes the deepest level (ArrowLeft); at the root nothing happens. */
   private _leaveLevel(): void {
     const path = this.activePath();
 
@@ -354,7 +376,6 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
       this._setActive(next);
   }
 
-  /** Highlights `index` on the focused level, dropping any deeper levels. */
   private _setActive(index: number): void {
     if (index < 0)
       return;
@@ -380,7 +401,6 @@ export class CascadeSelectComponent<T = unknown> extends PopupControlBase<T | nu
     element?.scrollIntoView?.({ block: "nearest" });
   }
 
-  /** Depth-first search for the leaf whose value matches; returns the options and indices along the way. */
   private _findPath(options: CascadeOption<T>[], value: T): CascadePath<T> | null {
     const compare = this.compareWith();
 

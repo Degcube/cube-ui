@@ -1,10 +1,24 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, input, output, signal, viewChild, viewChildren } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  ViewEncapsulation,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+  viewChildren,
+} from "@angular/core";
 import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { TreeMatcher, TreePropagation, defaultTreeMatcher, nodesInTreeOrder } from "../../helpers/tree-model";
 import { TreeViewState } from "../../helpers/tree-view";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { TreeFilterMode, TreeItem, TreeNode, TreeSelection, TreeSelectionMode } from "../../interfaces/tree-node";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 import { CheckIndicatorComponent } from "../check-indicator/check-indicator.component";
 import { IconComponent } from "../icon/icon.component";
 import { TreeSelectDisplay } from "./tree-select.types";
@@ -16,7 +30,7 @@ let nextId = 0;
 
 @Component({
   selector: "cube-tree-select",
-  imports: [IconComponent, OverlayPanelDirective, CheckIndicatorComponent],
+  imports: [FormatTextPipe, IconComponent, OverlayPanelDirective, CheckIndicatorComponent],
   templateUrl: "./tree-select.component.html",
   styleUrl: "./tree-select.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +49,8 @@ let nextId = 0;
   },
 })
 export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelection<T>> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Root nodes of the panel, with deeper levels in `children`. Every `key` must be unique across the tree. They are never changed. */
   public readonly options = input.required<TreeNode<T>[]>();
   /**
@@ -42,8 +58,8 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
    * The value is a node or `null` with `single`, otherwise an array: in order of selection with `multiple`, in tree order with `checkbox`.
    */
   public readonly selectionMode = input<TreeSelectionMode>("single");
-  /** Text in the trigger while no node is selected. */
-  public readonly placeholder = input<string>("Select…");
+  /** Text in the trigger while no node is selected. `null` takes the text of the current language from `TextsService`. */
+  public readonly placeholder = input<string | null>(null);
   /** Text above the trigger, linked to it through `for`. Leave it empty for no label. */
   public readonly label = input<string>("");
   /** Id of the trigger button, for an external `<label for>`. Generated when empty. */
@@ -62,10 +78,10 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
   public readonly maxSelectedLabels = input<number | null>(null);
   /** Trigger text once `maxSelectedLabels` is exceeded. The first `{0}` is replaced by the number of selected nodes. */
   public readonly selectedItemsLabel = input<string>("{0} selected");
-  /** Panel text while `options` is empty. */
-  public readonly emptyMessage = input<string>("No options");
-  /** Panel text when the search box matches nothing. Only used with `filter`. */
-  public readonly emptyFilterMessage = input<string>("No results found");
+  /** Panel text while `options` is empty. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
+  /** Panel text when the search box matches nothing. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyFilterMessage = input<string | null>(null);
   /** Stretches the control to the full width of its container. */
   public readonly block = input<boolean>(false);
   /** Shows a clear button while nodes are selected (Backspace/Delete on the trigger clear as well). */
@@ -77,10 +93,10 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
   public readonly filter = input<boolean>(false);
   /** What a query keeps besides the matches and their ancestors: `lenient` the whole subtree of a match, `strict` nothing more. Only used with `filter`. */
   public readonly filterMode = input<TreeFilterMode>("lenient");
-  /** Hint text in the search box. Only used with `filter`. */
-  public readonly filterPlaceholder = input<string>("Search…");
-  /** Accessible name for the search box. Only used with `filter`. */
-  public readonly filterAriaLabel = input<string>("Filter options");
+  /** Hint text in the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterPlaceholder = input<string | null>(null);
+  /** Accessible name for the search box. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
+  public readonly filterAriaLabel = input<string | null>(null);
   /**
    * Decides if a node matches: receives the node and the trimmed, lower-cased query, returns `true` on a match.
    * By default the label has to contain the query, ignoring case.
@@ -209,7 +225,6 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
     this.setExpanded(item.node, !item.expanded);
   }
 
-  /** Selects (single), toggles (multiple) or checks/unchecks with propagation (checkbox) a node. */
   protected toggleNode(item: TreeItem<T>): void {
     if (this.isDisabled())
       return;
@@ -264,7 +279,6 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
     this.activeKey.set(this.view.visibleItems()[0]?.node.key ?? null);
   }
 
-  /** Only reports a touch when focus leaves the component (not when it moves into the filter input). */
   protected onBlur(event: FocusEvent): void {
     this.markTouchedOnLeave(event);
   }

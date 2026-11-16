@@ -7,6 +7,7 @@ import {
   computed,
   contentChild,
   effect,
+  inject,
   input,
   linkedSignal,
   output,
@@ -21,6 +22,8 @@ import { selectedOptionSet, selectionValues } from "../../helpers/option-list";
 import { OptionNavigator } from "../../helpers/option-navigator";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { SelectOption } from "../../interfaces/select-option";
+import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { AutoCompleteOptionTemplateDirective } from "./autocomplete-option-template.directive";
 import { AutoCompleteValue } from "./autocomplete.types";
@@ -29,7 +32,7 @@ let nextId = 0;
 
 @Component({
   selector: "cube-autocomplete",
-  imports: [NgTemplateOutlet, IconComponent, OverlayPanelDirective],
+  imports: [FormatTextPipe, NgTemplateOutlet, IconComponent, OverlayPanelDirective],
   templateUrl: "./autocomplete.component.html",
   styleUrl: "./autocomplete.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +54,8 @@ let nextId = 0;
   },
 })
 export class AutoCompleteComponent<T = unknown> extends PopupControlBase<AutoCompleteValue<T>> {
+  protected readonly texts = inject(TextsService).texts;
+
   /** Options of the panel for the current query, set by the parent in answer to `queryChange`. Shown as given, with `multiple` minus the selected ones. */
   public readonly suggestions = input<SelectOption<T>[]>([]);
   /** Typed characters needed to start a search: `0` also searches on an emptied input, shorter text closes the panel. Only typing checks it. */
@@ -90,8 +95,8 @@ export class AutoCompleteComponent<T = unknown> extends PopupControlBase<AutoCom
   public readonly size = input<CubeSize>("md");
   /** Look of the field: `outlined` has a border, `filled` a tinted background with a border only while focused, open or invalid. */
   public readonly variant = input<CubeVariant>("outlined");
-  /** Panel text when there is no suggestion to show. Hidden while `loading`. */
-  public readonly emptyMessage = input<string>("No results found");
+  /** Panel text when there is no suggestion to show. Hidden while `loading`. `null` takes the text of the current language from `TextsService`. */
+  public readonly emptyMessage = input<string | null>(null);
   /** Shows a spinner and hides `emptyMessage`. Set it during a search: the panel then waits for a new array instead of opening with the old suggestions. */
   public readonly loading = input<boolean>(false);
   /** Shows a clear button while a value is selected or text is typed, unless the control is disabled or `readonly`. It emits `clear`. */
@@ -211,6 +216,8 @@ export class AutoCompleteComponent<T = unknown> extends PopupControlBase<AutoCom
   public override writeValue(value: AutoCompleteValue<T> | undefined): void {
     this._editing = false;
     super.writeValue(value);
+    // A write that leaves the value as it is notifies nobody, so typed text would outlive a `reset()` of an empty control.
+    this.inputText.set(this.multiple() ? "" : this._labelOf(this.selectedValues()[0]));
   }
 
   public show(): void {
@@ -344,11 +351,6 @@ export class AutoCompleteComponent<T = unknown> extends PopupControlBase<AutoCom
       if (current !== undefined)
         this._commit(null);
     }
-  }
-
-  /** Keeps focus in the input when the panel or the chips are clicked, so blur handling does not interfere. */
-  protected keepFocus(event: Event): void {
-    event.preventDefault();
   }
 
   protected onKeydown(event: KeyboardEvent): void {

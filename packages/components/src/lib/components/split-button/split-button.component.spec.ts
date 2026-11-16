@@ -358,6 +358,28 @@ describe("SplitButtonComponent", () => {
       expect(panel()).not.toBeNull();
     });
 
+    it("on an entry with nested items that the pointer just expanded by entering it: keeps them expanded", async () => {
+      items()[2].dispatchEvent(new Event("pointerenter"));
+      await fixture.whenStable();
+
+      items()[2].click();
+      await fixture.whenStable();
+
+      expect(labels()).toContain("As PDF");
+    });
+
+    it("a second time on an entry with nested items: collapses them", async () => {
+      items()[2].dispatchEvent(new Event("pointerenter"));
+      items()[2].click();
+      await fixture.whenStable();
+
+      items()[2].click();
+      await fixture.whenStable();
+
+      expect(labels()).not.toContain("As PDF");
+      expect(panel()).not.toBeNull();
+    });
+
     it("on an entry with only hidden nested items: runs its command and closes the menu", async () => {
       host.model.set([{ label: "Export", items: [{ label: "As PDF", visible: false }], command: (event): void => void host.commands.push(event) }]);
       await fixture.whenStable();
@@ -465,6 +487,18 @@ describe("SplitButtonComponent", () => {
       keydown("Tab");
       await fixture.whenStable();
       expect(panel()).toBeNull();
+    });
+  });
+
+  describe("mousedown", () => {
+    it("on an item: is cancelled, so the focus stays on the menu button", async () => {
+      await open();
+
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      items()[0].dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
     });
   });
 

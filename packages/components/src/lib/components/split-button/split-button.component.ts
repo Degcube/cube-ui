@@ -22,6 +22,7 @@ import { CubeIconName } from "../../helpers/icons";
 import { OverlayAlign, OverlayController } from "../../helpers/overlay";
 import { CubeSize } from "../../interfaces/cube-size";
 import { MenuItem } from "../../interfaces/menu-item";
+import { TextsService } from "../../services/texts.service";
 import { ButtonComponent } from "../button/button.component";
 import { ButtonVariant } from "../button/button.types";
 import { IconComponent } from "../icon/icon.component";
@@ -49,6 +50,7 @@ let nextId = 0;
   },
 })
 export class SplitButtonComponent {
+  protected readonly texts = inject(TextsService).texts;
   private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly _injector = inject(Injector);
 
@@ -86,8 +88,8 @@ export class SplitButtonComponent {
   public readonly menuOnly = input<boolean>(false);
   /** Edge of the host the panel lines up with: `start` is its left edge, `end` its right edge. A panel that would leave the viewport swaps to the other one. */
   public readonly menuAlign = input<OverlayAlign>("start");
-  /** Accessible name for the chevron toggle, which has no visible text. With `menuOnly` it applies only while `label` is empty. */
-  public readonly menuAriaLabel = input<string>("Show options");
+  /** Accessible name for the chevron toggle, which has no visible text. With `menuOnly` it applies only while `label` is empty. `null` takes the text of the current language from `TextsService`. */
+  public readonly menuAriaLabel = input<string | null>(null);
 
   /** Fires with the click event of the action half. Stays silent while that half is `disabled`, `readonly` or `loading`, and always with `menuOnly`. */
   public readonly action = output<MouseEvent>();
@@ -132,11 +134,12 @@ export class SplitButtonComponent {
   });
   protected readonly activeRow = computed<SplitButtonMenuRow | null>(() => this.rows().find((row) => row.id === this.activeId()) ?? null);
 
-  /** Rows reachable with the keyboard (no separators, no disabled entries). */
   private readonly _navigableRows = computed<SplitButtonMenuRow[]>(() => this.rows().filter((row) => !row.item.separator && !row.item.disabled));
   private readonly _menuButton = viewChild.required<unknown, ElementRef<HTMLButtonElement>>("menuButton", { read: ElementRef });
   private readonly _panel = viewChild<ElementRef<HTMLElement>>("panel");
   private readonly _itemElements = viewChildren<ElementRef<HTMLElement>>("itemEl");
+  /** Index of the parent entry that the pointer expanded by entering it. The click of that same press or tap must not collapse it again. */
+  private _expandedByPointer = -1;
 
   constructor() {
     // Also moves a panel that is already open. `configure()` reads `overlay.open`, which must not repeat the positioning of `show()`.
@@ -260,8 +263,15 @@ export class SplitButtonComponent {
 
     this.activeId.set(row.id);
 
-    if (row.parent === null && this.hasChildren(row.item))
+    if (row.parent === null && this.hasChildren(row.item) && this.expandedIndex() !== row.index) {
       this.expandedIndex.set(row.index);
+      this._expandedByPointer = row.index;
+    }
+  }
+
+  /** The keyboard handling lives on the menu button, so a press inside the panel must not take the focus away from it. */
+  protected keepFocus(event: Event): void {
+    event.preventDefault();
   }
 
   protected onItemClick(event: Event, row: SplitButtonMenuRow): void {
@@ -275,8 +285,13 @@ export class SplitButtonComponent {
 
     if (row.parent === null && this.hasChildren(row.item)) {
       // Parents toggle their nested entries and keep the menu open.
+      const justExpanded = this._expandedByPointer === row.index;
+
+      this._expandedByPointer = -1;
       this.activeId.set(row.id);
-      this.expandedIndex.set(this.expandedIndex() === row.index ? -1 : row.index);
+
+      if (!justExpanded)
+        this.expandedIndex.set(this.expandedIndex() === row.index ? -1 : row.index);
 
       return;
     }

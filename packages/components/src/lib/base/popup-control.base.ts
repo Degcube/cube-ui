@@ -27,7 +27,6 @@ export abstract class PopupControlBase<T> extends FormControlBase<T> {
     this.overlay.close();
   }
 
-  /** Closes an open panel and opens a closed one through `show()`. */
   public toggle(): void {
     if (this.overlay.open()) {
       this.close();
@@ -67,6 +66,15 @@ export abstract class PopupControlBase<T> extends FormControlBase<T> {
       this.close();
       focusAfterEscape?.focus();
     }
+  }
+
+  /**
+   * For `(mousedown)` on a panel whose keyboard handling lives on the trigger or its filter input. A press on an option would otherwise
+   * move the focus to the body: that counts as leaving the control, and no key reaches the panel any more.
+   */
+  protected keepFocus(event: Event): void {
+    if (!(event.target instanceof HTMLInputElement))
+      event.preventDefault();
   }
 
   /** Runs after the panel rendered, once it is measured: move focus into it and scroll the active entry into view here. */

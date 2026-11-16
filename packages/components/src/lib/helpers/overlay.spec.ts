@@ -366,12 +366,28 @@ describe("OverlayController", () => {
   });
 
   describe("scroll", () => {
-    it("outside the host: closes, although scroll events do not bubble", () => {
+    it("of the document: closes", () => {
+      const overlay = opened();
+
+      document.dispatchEvent(new Event("scroll"));
+
+      expect(overlay.open()).toBe(false);
+    });
+
+    it("of an element around the host: closes, although scroll events do not bubble", () => {
+      const overlay = opened();
+
+      document.body.dispatchEvent(new Event("scroll"));
+
+      expect(overlay.open()).toBe(false);
+    });
+
+    it("of an element beside the host, which cannot move the anchor: stays open", () => {
       const overlay = opened();
 
       outside.dispatchEvent(new Event("scroll"));
 
-      expect(overlay.open()).toBe(false);
+      expect(overlay.open()).toBe(true);
     });
 
     it("inside the host: stays open", () => {

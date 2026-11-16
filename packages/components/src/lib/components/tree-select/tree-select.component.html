@@ -30,7 +30,11 @@
             @if (!isDisabled()) {
               <!-- Not a <button>: the trigger is already a button and interactive content must not nest. Keyboard users unselect nodes in the panel. -->
               <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
-              <span class="cube-tree-select__chip-remove" role="button" [attr.aria-label]="'Remove ' + node.label" (click)="removeChip($event, node)">
+              <span
+                class="cube-tree-select__chip-remove"
+                role="button"
+                [attr.aria-label]="texts().common.remove | cubeText: { label: node.label }"
+                (click)="removeChip($event, node)">
                 <cube-icon name="x" />
               </span>
             }
@@ -38,19 +42,21 @@
         }
       </span>
     } @else {
-      <span class="cube-tree-select__value" [class.cube-tree-select__value--placeholder]="!displayText()">{{ displayText() || placeholder() }}</span>
+      <span class="cube-tree-select__value" [class.cube-tree-select__value--placeholder]="!displayText()">{{
+        displayText() || (placeholder() ?? texts().common.placeholder)
+      }}</span>
     }
     <cube-icon class="cube-tree-select__chevron" name="chevron-down" />
   </button>
   @if (clearable() && selectedNodes().length > 0 && !isDisabled()) {
-    <button type="button" class="cube-tree-select__clear" aria-label="Clear selection" tabindex="-1" (click)="clear()">
+    <button type="button" class="cube-tree-select__clear" [attr.aria-label]="texts().common.clearSelection" tabindex="-1" (click)="clear()">
       <cube-icon name="x" />
     </button>
   }
 </div>
 
 @if (overlay.open()) {
-  <div #panel class="cube-tree-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()">
+  <div #panel class="cube-tree-select__panel" cubeOverlayPanel [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
     @if (filter()) {
       <div class="cube-tree-select__filter">
         <cube-icon name="search" />
@@ -61,10 +67,10 @@
           role="combobox"
           aria-haspopup="tree"
           aria-expanded="true"
-          [attr.aria-label]="filterAriaLabel()"
+          [attr.aria-label]="filterAriaLabel() ?? texts().treeSelect.filter"
           [attr.aria-controls]="id + '-tree'"
           [attr.aria-activedescendant]="activeItemId()"
-          [placeholder]="filterPlaceholder()"
+          [placeholder]="filterPlaceholder() ?? texts().common.filterPlaceholder"
           [value]="view.filterText()"
           autocomplete="off"
           (input)="onFilterInput($event)"
@@ -119,7 +125,9 @@
           }
         </div>
       } @empty {
-        <div class="cube-tree-select__empty">{{ hasOptions() ? emptyFilterMessage() : emptyMessage() }}</div>
+        <div class="cube-tree-select__empty">
+          {{ hasOptions() ? (emptyFilterMessage() ?? texts().common.emptyFilterMessage) : (emptyMessage() ?? texts().common.emptyMessage) }}
+        </div>
       }
     </div>
   </div>
