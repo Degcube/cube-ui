@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { SelectOption, SelectOptionGroup } from "../../interfaces/select-option";
+import { TextsService } from "../../services/texts.service";
 import { MultiSelectComponent } from "./multi-select.component";
 import { MultiSelectDisplay } from "./multi-select.types";
 
@@ -14,6 +15,7 @@ import { MultiSelectDisplay } from "./multi-select.types";
     [filter]="filter()"
     [clearable]="true"
     [maxSelectedLabels]="maxSelectedLabels()"
+    [selectedItemsLabel]="selectedItemsLabel()"
     [selectionLimit]="selectionLimit()"
     [compareWith]="compareWith()"
     [size]="size()"
@@ -41,6 +43,7 @@ class HostComponent {
   public readonly display = signal<MultiSelectDisplay>("comma");
   public readonly filter = signal(false);
   public readonly maxSelectedLabels = signal<number | null>(null);
+  public readonly selectedItemsLabel = signal<string | null>(null);
   public readonly selectionLimit = signal<number | null>(null);
   public readonly compareWith = signal<(a: number, b: number) => boolean>((a, b) => a === b);
   public readonly size = signal<CubeSize>("md");
@@ -110,6 +113,25 @@ describe("MultiSelectComponent", () => {
       host.control.setValue([1, 3]);
       await fixture.whenStable();
       expect(trigger.textContent).toContain("2 selected");
+    });
+  });
+
+  describe("[selectedItemsLabel]", () => {
+    beforeEach(() => {
+      host.maxSelectedLabels.set(0);
+      host.control.setValue([1, 3]);
+    });
+
+    it("text with {count}: shows it with the number of selected values", async () => {
+      host.selectedItemsLabel.set("{count} roles picked");
+      await fixture.whenStable();
+      expect(trigger.textContent).toContain("2 roles picked");
+    });
+
+    it("null with German in use: shows the German count text", async () => {
+      TestBed.inject(TextsService).use("de");
+      await fixture.whenStable();
+      expect(trigger.textContent).toContain("2 ausgewählt");
     });
   });
 

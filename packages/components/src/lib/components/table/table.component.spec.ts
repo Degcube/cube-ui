@@ -1,6 +1,7 @@
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormsModule } from "@angular/forms";
+import { TextsService } from "../../services/texts.service";
 import { PaginatorAriaLabels, PaginatorState } from "../paginator/paginator.types";
 import { TableComponent } from "./table.component";
 import {
@@ -491,6 +492,12 @@ describe("TableComponent", () => {
       expect(bodyRows()[1].getAttribute("aria-rowindex")).toBe("4");
       expect(query("table")!.getAttribute("aria-rowcount")).toBe("10");
       expect(query(".cube-paginator__report")!.textContent!.trim()).toBe("1 - 5 of 7");
+    });
+
+    it("German in use: writes the page report in German", async () => {
+      TestBed.inject(TextsService).use("de");
+      await fixture.whenStable();
+      expect(query(".cube-paginator__report")!.textContent!.trim()).toBe("1 - 5 von 7");
     });
 
     it("row that is also in value: renders it in both places without a duplicate track key", async () => {

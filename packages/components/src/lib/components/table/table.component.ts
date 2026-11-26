@@ -196,9 +196,9 @@ export class TableComponent<T extends object> implements OnInit {
   public readonly showCurrentPageReport = input<boolean>(false);
   /**
    * Text of the page report, only used with `showCurrentPageReport`. Tokens: `{first}`, `{last}`, `{totalRecords}`, `{currentPage}`, `{totalPages}`
-   * and `{rows}`, each replaced at its first occurrence only.
+   * and `{rows}`, each replaced at its first occurrence only. `null` takes the text of the current language from `TextsService`.
    */
-  public readonly currentPageReportTemplate = input<string>("{first} - {last} of {totalRecords}");
+  public readonly currentPageReportTemplate = input<string | null>(null);
   /** Keeps the paginator visible with one page or none. `false` hides it until there is a second page. */
   public readonly alwaysShowPaginator = input<boolean>(true);
 

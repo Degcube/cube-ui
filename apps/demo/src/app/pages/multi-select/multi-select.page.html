@@ -25,7 +25,7 @@
 
     <h3>Labels, clearable, toggle-all</h3>
     <div class="row">
-      <cube-multi-select label="maxSelectedLabels = 2" [options]="roles" [maxSelectedLabels]="2" selectedItemsLabel="{0} roles picked" />
+      <cube-multi-select label="maxSelectedLabels = 2" [options]="roles" [maxSelectedLabels]="2" selectedItemsLabel="{count} roles picked" />
       <cube-multi-select label="Chips, max 3" [options]="countries" display="chip" [maxSelectedLabels]="3" [filter]="true" />
       <cube-multi-select label="Clearable" [options]="roles" [clearable]="true" (selectAllChange)="lastSelectAll.set($event)" />
       <cube-multi-select label="Without toggle-all" [options]="roles" [showToggleAll]="false" />

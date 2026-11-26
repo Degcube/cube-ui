@@ -12,6 +12,7 @@ export const CUBE_TEXTS_EN: CubeTexts = {
     emptyMessage: "No options",
     emptyFilterMessage: "No results found",
     selectAll: "Select all",
+    selectedItems: "{count} selected",
     remove: "Remove {label}",
   },
   autocomplete: {
@@ -161,6 +162,7 @@ export const CUBE_TEXTS_DE: CubeTexts = {
     emptyMessage: "Keine Einträge",
     emptyFilterMessage: "Keine Treffer",
     selectAll: "Alle auswählen",
+    selectedItems: "{count} ausgewählt",
     remove: "{label} entfernen",
   },
   autocomplete: {

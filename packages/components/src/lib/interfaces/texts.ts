@@ -16,6 +16,7 @@ export interface CubeTexts {
     emptyMessage: string;
     emptyFilterMessage: string;
     selectAll: string;
+    selectedItems: string;
     remove: string;
   };
   autocomplete: {

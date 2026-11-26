@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { TreeFilterMode, TreeNode, TreeSelection, TreeSelectionMode } from "../../interfaces/tree-node";
+import { TextsService } from "../../services/texts.service";
 import { TreeSelectComponent } from "./tree-select.component";
 import { TreeSelectDisplay } from "./tree-select.types";
 
@@ -54,6 +55,7 @@ const keysOf = (value: TreeSelection<string> | null | undefined): string[] =>
       filterAriaLabel="Search files"
       [clearable]="true"
       [maxSelectedLabels]="maxSelectedLabels()"
+      [selectedItemsLabel]="selectedItemsLabel()"
       [selectableGroups]="selectableGroups()"
       [propagateSelectionDown]="propagateDown()"
       [propagateSelectionUp]="propagateUp()"
@@ -76,6 +78,7 @@ class HostComponent {
   public readonly filterMode = signal<TreeFilterMode>("lenient");
   public readonly filterBy = signal<(node: TreeNode<string>, query: string) => boolean>((node, query) => node.label.toLowerCase().includes(query));
   public readonly maxSelectedLabels = signal<number | null>(null);
+  public readonly selectedItemsLabel = signal<string | null>(null);
   public readonly selectableGroups = signal(true);
   public readonly propagateDown = signal(true);
   public readonly propagateUp = signal(true);
@@ -486,6 +489,26 @@ describe("TreeSelectComponent", () => {
       host.control.setValue([NODES[1], NODES[1].children![0]]);
       await fixture.whenStable();
       expect(trigger.textContent).toContain("2 selected");
+    });
+  });
+
+  describe("[selectedItemsLabel]", () => {
+    beforeEach(() => {
+      host.selectionMode.set("multiple");
+      host.maxSelectedLabels.set(0);
+      host.control.setValue([NODES[1], NODES[1].children![0]]);
+    });
+
+    it("text with {count}: shows it with the number of selected nodes", async () => {
+      host.selectedItemsLabel.set("{count} files chosen");
+      await fixture.whenStable();
+      expect(trigger.textContent).toContain("2 files chosen");
+    });
+
+    it("null with German in use: shows the German count text", async () => {
+      TestBed.inject(TextsService).use("de");
+      await fixture.whenStable();
+      expect(trigger.textContent).toContain("2 ausgewählt");
     });
   });
 

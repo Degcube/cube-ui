@@ -3,6 +3,7 @@ import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { selectAllState, toggleAllValues } from "../../helpers/option-list";
 import { OptionListView } from "../../helpers/option-list-view";
+import { formatText } from "../../helpers/texts";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
 import { SelectOption, SelectOptionGroup } from "../../interfaces/select-option";
 import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
@@ -47,8 +48,11 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
   public readonly display = input<MultiSelectDisplay>("comma");
   /** Most labels the trigger shows. Beyond that it shows `selectedItemsLabel`. `null` shows all, `0` shows the count for any selection. */
   public readonly maxSelectedLabels = input<number | null>(null);
-  /** Trigger text once `maxSelectedLabels` is exceeded. The first `{0}` is replaced by the number of selected values. */
-  public readonly selectedItemsLabel = input<string>("{0} selected");
+  /**
+   * Trigger text once `maxSelectedLabels` is exceeded. `{count}` is replaced by the number of selected values. `null` takes the text of the
+   * current language from `TextsService`.
+   */
+  public readonly selectedItemsLabel = input<string | null>(null);
   /**
    * Most values the user can select: select-all adds options only up to it, and at the limit unselected options turn disabled and select-all deselects.
    * `null` means no limit. A larger form value stays as it is.
@@ -129,7 +133,7 @@ export class MultiSelectComponent<T = unknown> extends PopupControlBase<T[]> {
       return "";
 
     if (this.showCountLabel())
-      return this.selectedItemsLabel().replace("{0}", String(selected.length));
+      return formatText(this.selectedItemsLabel() ?? this.texts().common.selectedItems, { count: selected.length });
 
     return this.display() === "chip" ? "" : selected.map((option) => option.label).join(", ");
   });

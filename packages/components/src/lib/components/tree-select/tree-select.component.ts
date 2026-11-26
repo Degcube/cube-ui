@@ -13,6 +13,7 @@ import {
 } from "@angular/core";
 import { PopupControlBase } from "../../base/popup-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
+import { formatText } from "../../helpers/texts";
 import { TreeMatcher, TreePropagation, defaultTreeMatcher, nodesInTreeOrder } from "../../helpers/tree-model";
 import { TreeViewState } from "../../helpers/tree-view";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
@@ -76,8 +77,11 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
   public readonly display = input<TreeSelectDisplay>("comma");
   /** Most labels the trigger shows. Beyond that it shows `selectedItemsLabel`. `null` shows all, `0` shows the count for any selection. */
   public readonly maxSelectedLabels = input<number | null>(null);
-  /** Trigger text once `maxSelectedLabels` is exceeded. The first `{0}` is replaced by the number of selected nodes. */
-  public readonly selectedItemsLabel = input<string>("{0} selected");
+  /**
+   * Trigger text once `maxSelectedLabels` is exceeded. `{count}` is replaced by the number of selected nodes. `null` takes the text of the
+   * current language from `TextsService`.
+   */
+  public readonly selectedItemsLabel = input<string | null>(null);
   /** Panel text while `options` is empty. `null` takes the text of the current language from `TextsService`. */
   public readonly emptyMessage = input<string | null>(null);
   /** Panel text when the search box matches nothing. Only used with `filter`. `null` takes the text of the current language from `TextsService`. */
@@ -162,7 +166,7 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
       return "";
 
     if (this.showCountLabel())
-      return this.selectedItemsLabel().replace("{0}", String(selected.length));
+      return formatText(this.selectedItemsLabel() ?? this.texts().common.selectedItems, { count: selected.length });
 
     return this.display() === "chip" && this.selectionMode() !== "single" ? "" : selected.map((node) => node.label).join(", ");
   });

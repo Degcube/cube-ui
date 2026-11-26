@@ -98,6 +98,36 @@ describe("languageChain()", () => {
 });
 
 describe("library", () => {
+  describe("component inputs", () => {
+    const LIB = join(__dirname, "..");
+    // A default with letters and a blank or a {token} is a sentence, and a sentence in the code cannot be translated.
+    const TEXT_DEFAULT = /\b\w+ = input<string[^>]*>\("(?=[^"]*\p{L})[^"]*[\s{][^"]*"/gu;
+
+    const sources = (directory: string): string[] =>
+      readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(directory, entry.name);
+
+        if (entry.isDirectory())
+          return sources(path);
+
+        return entry.name.endsWith(".ts") && !entry.name.endsWith(".spec.ts") ? [path] : [];
+      });
+
+    it("input with a sentence as default: is found by the pattern", () => {
+      expect('public readonly selectedItemsLabel = input<string>("{0} items selected");'.match(TEXT_DEFAULT)).toHaveLength(1);
+      expect('public readonly scrollHeight = input<string>("200px");'.match(TEXT_DEFAULT)).toBeNull();
+      expect('public readonly rangeSeparator = input<string>(" - ");'.match(TEXT_DEFAULT)).toBeNull();
+    });
+
+    it("string inputs: default to no sentence", () => {
+      const found = sources(LIB).flatMap((path) =>
+        [...readFileSync(path, "utf8").matchAll(TEXT_DEFAULT)].map((match) => `${path.slice(LIB.length + 1).replaceAll("\\", "/")}: ${match[0]}`),
+      );
+
+      expect(found).toEqual([]);
+    });
+  });
+
   describe("component templates", () => {
     const LIB = join(__dirname, "..");
     // Attributes a user reads or hears. A literal there cannot be translated, so it has to come from `TextsService`.
