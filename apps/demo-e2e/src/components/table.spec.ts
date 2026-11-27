@@ -88,14 +88,15 @@ test.describe("Table", () => {
       await nextFrames(page);
       const pressed = await widths();
 
-      await page.mouse.move(from.x - 160, from.y, { steps: 8 });
+      // Well inside the room of the column on every platform: its smallest width depends on the fonts of the system.
+      await page.mouse.move(from.x - 80, from.y, { steps: 8 });
       await nextFrames(page);
       const moved = await widths();
 
       await page.mouse.up();
 
       pressed.forEach((width, index) => expect(Math.abs(width - before[index])).toBeLessThanOrEqual(1));
-      expect(Math.abs(moved[0] - (before[0] - 160))).toBeLessThanOrEqual(2);
+      expect(Math.abs(moved[0] - (before[0] - 80))).toBeLessThanOrEqual(2);
       moved.slice(1).forEach((width, index) => expect(Math.abs(width - before[index + 1])).toBeLessThanOrEqual(1));
     });
 
