@@ -489,7 +489,8 @@ subject that names the change (`commitlint.config.mjs` lists the types and rejec
 | Release           | `nx release` - conventional commits, versions `packages/components` from git tags, writes `CHANGELOG.md`, creates a GitHub release   |
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `master` and on pull requests: `commitlint` over the new commits, `prettier --check .`, `npm run stylelint`,
-`nx run-many -t lint typecheck test build --configuration=ci` (Jest with coverage, uploaded as an artifact), then `nx e2e demo-e2e` in all three browser engines.
+`nx run-many -t lint typecheck test build --configuration=ci` (Jest with coverage, uploaded as an artifact). Next to that job, one job per browser engine
+builds the demo and runs the Playwright tests of that engine, so the three engines run in parallel.
 A second workflow (`.github/workflows/pages.yml`) builds the demo on every push to `master` and publishes it on GitHub Pages.
 
 Conventions for contributors (file naming, signal APIs, tokens, specs, demo pages) are documented in [CONVENTIONS.md](CONVENTIONS.md).

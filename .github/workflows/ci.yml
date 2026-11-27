@@ -47,12 +47,6 @@ jobs:
       - name: Lint, typecheck, test, build
         run: npx nx run-many -t lint typecheck test build --configuration=ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
-
-      - name: End-to-end tests
-        run: npx nx e2e demo-e2e
-
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,10 +55,41 @@ jobs:
           path: coverage
           if-no-files-found: ignore
 
+  # One job per browser engine, next to `verify` and not after it: the wall-clock time is the slowest job, not the sum.
+  e2e:
+    name: e2e (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      NX_DAEMON: "false"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the demo
+        run: npx nx build demo
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      # Not through `nx e2e`: nx keeps `--project` for itself instead of handing it on to Playwright.
+      - name: End-to-end tests
+        run: npx playwright test --config apps/demo-e2e/playwright.config.ts --project=${{ matrix.browser }}
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: dist/playwright-report
           if-no-files-found: ignore

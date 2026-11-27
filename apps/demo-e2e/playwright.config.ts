@@ -9,6 +9,8 @@ export default defineConfig({
   outputDir: "../../dist/playwright-results",
   fullyParallel: true,
   forbidOnly: IS_CI,
+  // Playwright takes half the cores by default. A CI runner has nothing else to do with the other half.
+  workers: IS_CI ? "100%" : undefined,
   reporter: IS_CI ? [["github"], ["html", { outputFolder: "../../dist/playwright-report", open: "never" }]] : "list",
   use: { baseURL: BASE_URL, trace: "retain-on-failure" },
   projects: [
