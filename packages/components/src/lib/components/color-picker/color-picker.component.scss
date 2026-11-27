@@ -1,5 +1,5 @@
-// The hue spectrum and the white/black gradients of the square are the physics of the picker, not theme colours,
-// so they are the only literal colours in this file; the handle ring is a token with a neutral fallback.
+// The hue spectrum and the white/black gradients of the square are the physics of the picker, not theme colors,
+// so they are the only literal colors in this file; the handle ring is a token with a neutral fallback.
 @use "../../../../styles/mixins" as cube;
 
 .cube-color-picker {

@@ -103,7 +103,7 @@ export class DialogPage {
 
   protected async pickColor(): Promise<void> {
     const ref = this.dialogs.open<string, string[]>(this._colorPicker().template, {
-      header: "Pick a colour",
+      header: "Pick a color",
       data: this.colors,
       width: "22rem",
       position: "top",

@@ -29,7 +29,7 @@
     padding-inline-end: cube.token(input-text, icon-inset, 2.5em);
   }
 
-  // Two classes: `.cube-icon` sets its own colour and its stylesheet may load later.
+  // Two classes: `.cube-icon` sets its own color and its stylesheet may load later.
   &__control > &__icon {
     position: absolute;
     top: 50%;

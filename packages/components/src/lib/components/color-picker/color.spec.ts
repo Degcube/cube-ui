@@ -31,7 +31,7 @@ describe("rgbToHex()", () => {
 });
 
 describe("rgbToHsv()", () => {
-  it("pure colour or black: returns exact values", () => {
+  it("pure color or black: returns exact values", () => {
     expect(rgbToHsv({ r: 255, g: 0, b: 0 })).toEqual({ h: 0, s: 100, v: 100 });
     expect(rgbToHsv({ r: 0, g: 255, b: 0 })).toEqual({ h: 120, s: 100, v: 100 });
     expect(rgbToHsv({ r: 0, g: 0, b: 0 })).toEqual({ h: 0, s: 0, v: 0 });
@@ -46,7 +46,7 @@ describe("rgbToHsv()", () => {
     expect(rgbToHsv({ r: 255, g: 0, b: 128 }).h).toBeCloseTo(329.88, 1);
   });
 
-  it("mixed colour: returns hue, saturation and value", () => {
+  it("mixed color: returns hue, saturation and value", () => {
     const hsv = rgbToHsv({ r: 26, g: 43, b: 60 });
 
     expect(hsv.h).toBeCloseTo(210, 5);
@@ -56,7 +56,7 @@ describe("rgbToHsv()", () => {
 });
 
 describe("hsvToRgb()", () => {
-  it("mixed colour: restores the channels", () => {
+  it("mixed color: restores the channels", () => {
     const rgb = hsvToRgb({ h: 210, s: 56.67, v: 23.53 });
 
     expect(Math.round(rgb.r)).toBe(26);
@@ -75,7 +75,7 @@ describe("hsvToRgb()", () => {
 });
 
 describe("rgbToHsl()", () => {
-  it("mixed colour: returns hue, saturation and lightness", () => {
+  it("mixed color: returns hue, saturation and lightness", () => {
     const hsl = rgbToHsl({ r: 26, g: 43, b: 60 });
 
     expect(hsl.h).toBeCloseTo(210, 5);
@@ -89,7 +89,7 @@ describe("rgbToHsl()", () => {
 });
 
 describe("hslToRgb()", () => {
-  it("mixed colour: restores the channels", () => {
+  it("mixed color: restores the channels", () => {
     const rgb = hslToRgb({ h: 210, s: 40, l: 17 });
 
     expect(Math.round(rgb.r)).toBe(26);

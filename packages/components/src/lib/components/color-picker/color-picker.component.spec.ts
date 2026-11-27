@@ -97,17 +97,17 @@ describe("ColorPickerComponent", () => {
   describe("[ariaLabel]", () => {
     beforeEach(async () => {
       host.label.set("");
-      host.ariaLabel.set("Brand colour");
+      host.ariaLabel.set("Brand color");
       await fixture.whenStable();
     });
 
     it("no visible label: names the trigger", () => {
-      expect(trigger()!.getAttribute("aria-label")).toBe("Brand colour: #1a2b3c");
+      expect(trigger()!.getAttribute("aria-label")).toBe("Brand color: #1a2b3c");
     });
 
     it("no visible label: names the panel", async () => {
       await open();
-      expect(panel()!.getAttribute("aria-label")).toBe("Brand colour");
+      expect(panel()!.getAttribute("aria-label")).toBe("Brand color");
       expect(panel()!.getAttribute("aria-labelledby")).toBeNull();
     });
   });
@@ -131,7 +131,7 @@ describe("ColorPickerComponent", () => {
       keydown(hueBar(), "ArrowRight");
       await fixture.whenStable();
       expect(host.control.value).toMatch(/^#[0-9a-f]{6}$/);
-      // Hex quantises dark colours coarsely, so the round-tripped hue may be a degree or two off the panel state.
+      // Hex quantises dark colors coarsely, so the round-tripped hue may be a degree or two off the panel state.
       expect(Math.abs(hueOf(host.control.value) - 211)).toBeLessThanOrEqual(2);
     });
 
@@ -246,7 +246,7 @@ describe("ColorPickerComponent", () => {
   });
 
   describe("form control", () => {
-    it("value in another notation: colours the swatch and labels the trigger in the selected format", async () => {
+    it("value in another notation: colors the swatch and labels the trigger in the selected format", async () => {
       host.control.setValue("rgb(255, 0, 0)");
       await fixture.whenStable();
       const swatch: HTMLElement = fixture.nativeElement.querySelector(".cube-color-picker__swatch");
@@ -257,17 +257,17 @@ describe("ColorPickerComponent", () => {
       expect(trigger()!.getAttribute("aria-label")).toBe("Accent: #ff0000");
     });
 
-    it("empty value: falls back to the default colour", async () => {
+    it("empty value: falls back to the default color", async () => {
       host.control.setValue("");
       await fixture.whenStable();
       expect(trigger()!.getAttribute("aria-label")).toBe("Accent: #ff0000");
     });
 
-    it("unparsable value: falls back to the default colour without touching the value", async () => {
-      host.control.setValue("not a colour");
+    it("unparsable value: falls back to the default color without touching the value", async () => {
+      host.control.setValue("not a color");
       await fixture.whenStable();
       expect(trigger()!.getAttribute("aria-label")).toBe("Accent: #ff0000");
-      expect(host.control.value).toBe("not a colour");
+      expect(host.control.value).toBe("not a color");
     });
 
     it("disabled while open: closes the panel", async () => {
@@ -318,7 +318,7 @@ describe("ColorPickerComponent", () => {
       await open();
     });
 
-    it("on the trigger: opens a dialog panel focused on the current colour with the handle on it and emits (openedChange)", () => {
+    it("on the trigger: opens a dialog panel focused on the current color with the handle on it and emits (openedChange)", () => {
       const handle: HTMLElement = fixture.nativeElement.querySelector(".cube-color-picker__color-handle");
 
       expect(panel()).not.toBeNull();
@@ -486,7 +486,7 @@ describe("ColorPickerComponent", () => {
       keydown(colorArea(), "Home");
       await fixture.whenStable();
       expect(host.control.value).toBe("#ffffff");
-      // The hue survives a fully desaturated colour, which the string value cannot express.
+      // The hue survives a fully desaturated color, which the string value cannot express.
       expect(hueBar().getAttribute("aria-valuenow")).toBe("10");
     });
 

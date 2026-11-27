@@ -22,12 +22,12 @@ export const CUBE_TEXTS_EN: CubeTexts = {
     level: "Level {level}",
   },
   colorPicker: {
-    label: "Colour",
-    panel: "Colour picker",
+    label: "Color",
+    panel: "Color picker",
     saturationBrightness: "Saturation and brightness",
     saturationBrightnessValue: "Saturation {saturation}%, brightness {brightness}%",
     hue: "Hue",
-    value: "Colour value",
+    value: "Color value",
   },
   confirm: {
     accept: "Yes",

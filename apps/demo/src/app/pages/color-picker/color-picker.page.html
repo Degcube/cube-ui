@@ -2,7 +2,7 @@
   <header class="page__header">
     <h1>Color Picker</h1>
     <p>
-      ControlValueAccessor holding a colour string in the selected <code>format</code>: <code>#1a2b3c</code>, <code>rgb(26, 43, 60)</code> or
+      ControlValueAccessor holding a color string in the selected <code>format</code>: <code>#1a2b3c</code>, <code>rgb(26, 43, 60)</code> or
       <code>hsl(210, 40%, 17%)</code>. Any of the three notations is accepted as input. Both the saturation/brightness square and the hue bar are draggable ARIA
       sliders: arrows (Shift for ×10), PageUp/PageDown, Home/End.
     </p>
@@ -39,7 +39,7 @@
 
     <h3>States</h3>
     <div class="row">
-      <cube-color-picker label="Default colour" defaultColor="#a855f7" />
+      <cube-color-picker label="Default color" defaultColor="#a855f7" />
       <cube-color-picker label="Invalid" [invalid]="true" />
       <cube-color-picker label="Disabled" [disabled]="true" />
       <cube-color-picker label="Disabled via control" [formControl]="lockedControl" />
@@ -48,7 +48,7 @@
 
     <h3>Focus and labelling</h3>
     <div class="row">
-      <cube-color-picker ariaLabel="Highlight colour (no visible label)" />
+      <cube-color-picker ariaLabel="Highlight color (no visible label)" />
       <cube-color-picker label="Reached last with Tab" [tabindex]="1" />
       <cube-color-picker label="Autofocus" [autofocus]="true" />
     </div>
@@ -62,7 +62,7 @@
 
   <section class="card">
     <h2>Reactive form</h2>
-    <p class="hint">Submit marks everything touched to surface validation (<code>required</code> on the primary colour, which starts empty).</p>
+    <p class="hint">Submit marks everything touched to surface validation (<code>required</code> on the primary color, which starts empty).</p>
 
     <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
       <cube-color-picker label="Primary *" formControlName="primary" [block]="true" />

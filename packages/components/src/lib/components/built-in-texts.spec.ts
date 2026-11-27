@@ -132,7 +132,7 @@ describe("built-in texts", () => {
       ["cube-cascade-select", ["Select…"], ["Auswählen…"]],
       [
         "cube-color-picker",
-        ["Saturation and brightness", "Hue", "Colour value", "Colour picker"],
+        ["Saturation and brightness", "Hue", "Color value", "Color picker"],
         ["Sättigung und Helligkeit", "Farbton", "Farbwert", "Farbauswahl"],
       ],
       [

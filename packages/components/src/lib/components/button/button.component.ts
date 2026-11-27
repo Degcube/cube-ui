@@ -49,7 +49,7 @@ export class ButtonComponent {
   /** Native `type` attribute. `submit` and `reset` act on the surrounding form; the default `button` does not, unlike a plain `<button>`. */
   public readonly type = input<"button" | "submit" | "reset">("button");
   /**
-   * Look of the button: `default` is the neutral outline, `primary`, `success`, `warning`, `info` and `danger` tint it with their palette colour,
+   * Look of the button: `default` is the neutral outline, `primary`, `success`, `warning`, `info` and `danger` tint it with their palette color,
    * `secondary` is a neutral fill, `ghost` and `text` are borderless with a fill only on hover, and `link` looks like an inline link.
    */
   public readonly variant = input<ButtonVariant>("default");

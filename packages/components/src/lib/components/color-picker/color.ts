@@ -150,7 +150,7 @@ export function parseColor(text: string): RgbColor | null {
   return null;
 }
 
-/** Formats a colour as "#1a2b3c", "rgb(26, 43, 60)" or "hsl(210, 40%, 17%)" (integer components). */
+/** Formats a color as "#1a2b3c", "rgb(26, 43, 60)" or "hsl(210, 40%, 17%)" (integer components). */
 export function formatColor(rgb: RgbColor, format: ColorFormat): string {
   switch (format) {
     case "rgb":

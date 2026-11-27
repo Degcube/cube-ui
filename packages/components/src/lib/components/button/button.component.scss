@@ -140,7 +140,7 @@ $interactive: ":not(:disabled, .cube-button--readonly, .cube-button--loading)";
     pointer-events: none;
   }
 
-  // Severity variants: soft fill that turns solid on hover; `outlined` drops the fill and keeps the coloured border.
+  // Severity variants: soft fill that turns solid on hover; `outlined` drops the fill and keeps the colored border.
   @each $name in $severities {
     &--#{$name} {
       border-color: cube.token(button, #{$name}-border, var(--cube-#{$name}));

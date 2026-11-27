@@ -63,7 +63,7 @@ test.describe("Overlay panel", () => {
       },
       { name: "password", path: "/password", panel: ".cube-password__panel", trigger: (page: Page): Locator => page.getByLabel("Overlay (default)").first() },
       {
-        name: "colour picker",
+        name: "color picker",
         path: "/color-picker",
         panel: ".cube-color-picker__panel:popover-open",
         trigger: (page: Page): Locator => page.getByRole("button", { name: /^Overlay:/ }),

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { centerOf, drag } from "../helpers";
 
-test.describe("Colour picker", () => {
+test.describe("Color picker", () => {
   test.describe("popup", () => {
     test("Escape after a mouse click: closes with the focus on the trigger", async ({ page }) => {
       await page.goto("/color-picker");

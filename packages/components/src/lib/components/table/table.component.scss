@@ -439,7 +439,7 @@
 
   &__tr--selected &__td--frozen-left,
   &__tr--selected &__td--frozen-right {
-    // Solid colour: the translucent selection tint would let scrolled content show through a frozen cell.
+    // Solid color: the translucent selection tint would let scrolled content show through a frozen cell.
     background: cube.token(table, frozen-selected-bg, var(--cube-surface-hover));
   }
 

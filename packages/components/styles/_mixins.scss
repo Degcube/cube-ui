@@ -29,7 +29,7 @@
 }
 
 /// Base rules for a popup panel that the `cubeOverlayPanel` directive promotes to the top layer.
-/// Resets the user-agent popover styles (margin/inset/size/colour) so the component's own tokens apply, and positions it fixed.
+/// Resets the user-agent popover styles (margin/inset/size/color) so the component's own tokens apply, and positions it fixed.
 /// `--cube-overlay-available-height` comes from `OverlayController.panelStyle()`: the room on the side the panel opens to.
 @mixin overlay-panel {
   position: fixed;
@@ -115,7 +115,7 @@
 /// Tokens: `--cube-<component>-clear-{offset,padding,color,hover-color,hover-bg}`.
 ///
 /// @param $right      Fallback for `--cube-<component>-clear-offset`.
-/// @param $transition Animates the hover colours.
+/// @param $transition Animates the hover colors.
 @mixin clear-button($component, $right, $transition: false) {
   position: absolute;
   top: 50%;
@@ -383,7 +383,7 @@
 /// Select-all row of a multiple option list. Include it on `.cube-<component>__toggle-all`.
 /// Tokens: `--cube-<component>-{option-padding,option-radius,option-active-bg,header-color,focus-ring}`.
 ///
-/// @param $disabled-color Text colour while disabled.
+/// @param $disabled-color Text color while disabled.
 @mixin toggle-all($component, $disabled-color: token($component, option-disabled-color, var(--cube-text-disabled))) {
   display: flex;
   align-items: center;

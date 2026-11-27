@@ -44,7 +44,7 @@ export class ColorPickerComponent extends PopupControlBase<string> {
   /** Renders the panel permanently instead of a swatch button with an overlay. `openedChange` never fires then. */
   public readonly inline = input<boolean>(false);
   /**
-   * Colour shown while the value is empty or unparsable, as hex, `rgb()` or `hsl()`, or red if this one is unparsable too.
+   * Color shown while the value is empty or unparsable, as hex, `rgb()` or `hsl()`, or red if this one is unparsable too.
    * It reaches the form only after an interaction.
    */
   public readonly defaultColor = input<string>("#ff0000");
@@ -54,10 +54,10 @@ export class ColorPickerComponent extends PopupControlBase<string> {
   public readonly block = input<boolean>(false);
   /** Position of the swatch button in the tab order, as in the native attribute: `-1` skips it. Not used when `inline`, and always `-1` while disabled. */
   public readonly tabindex = input<number>(0);
-  /** Focuses the swatch button, or the colour square when `inline`, after the first render unless disabled. Setting it later does nothing. */
+  /** Focuses the swatch button, or the color square when `inline`, after the first render unless disabled. Setting it later does nothing. */
   public readonly autofocus = input<boolean>(false);
   /**
-   * Accessible name for the swatch button and panel while `label` is empty. Without both they read `Colour` and `Colour picker`.
+   * Accessible name for the swatch button and panel while `label` is empty. Without both they read `Color` and `Color picker`.
    * The button appends the current value.
    */
   public readonly ariaLabel = input<string>("");
