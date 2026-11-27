@@ -11,15 +11,10 @@ concurrency:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     env:
       NX_DAEMON: "false"
       HUSKY: "0"
@@ -46,5 +41,16 @@ jobs:
         with:
           path: dist/apps/demo/browser
 
+  # A job of its own: asked for right after the upload, in the same job, the artifact is sometimes not listed yet and the deploy fails.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
