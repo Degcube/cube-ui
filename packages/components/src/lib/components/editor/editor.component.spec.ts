@@ -41,6 +41,21 @@ describe("EditorComponent", () => {
   const hostElement = (): HTMLElement => fixture.nativeElement.querySelector("cube-editor");
   const tools = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll(".cube-editor__toolbar > .cube-editor__tool"));
   const toolLabels = (): (string | null)[] => tools().map((button) => button.getAttribute("aria-label"));
+  const heading = (): HTMLSelectElement => fixture.nativeElement.querySelector("select.cube-editor__heading");
+  const controls = (): (HTMLButtonElement | HTMLSelectElement)[] =>
+    Array.from(fixture.nativeElement.querySelectorAll(".cube-editor__toolbar > .cube-editor__tool, .cube-editor__toolbar > .cube-editor__heading"));
+  const tabStops = (): (string | null)[] =>
+    controls()
+      .filter((control) => control.getAttribute("tabindex") === "0")
+      .map((control) => control.getAttribute("aria-label"));
+  const focusedLabel = (): string | null => document.activeElement?.getAttribute("aria-label") ?? null;
+  const press = (target: HTMLElement, key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+
+    target.dispatchEvent(event);
+
+    return event;
+  };
   const type = (html: string): void => {
     content.innerHTML = html;
     content.dispatchEvent(new Event("input", { bubbles: true }));
@@ -132,11 +147,23 @@ describe("EditorComponent", () => {
       expect(content.getAttribute("contenteditable")).toBe("false");
       expect(content.getAttribute("aria-readonly")).toBe("true");
       expect(tools().every((button) => button.disabled)).toBe(true);
+      expect(controls().map((control) => control.getAttribute("tabindex"))).toEqual(["-1", "-1", "-1", "-1"]);
+    });
+
+    it("false again after a control was used: gives the tab stop back to that control", async () => {
+      tools()[1].focus();
+      host.readonly.set(true);
+      await fixture.whenStable();
+
+      host.readonly.set(false);
+      await fixture.whenStable();
+
+      expect(tabStops()).toEqual(["Italic"]);
     });
   });
 
   describe("[toolbar]", () => {
-    it("mixed items: renders aria-pressed buttons, separators and the heading select", () => {
+    it("mixed items: renders aria-pressed buttons, separators and the heading select, with the first control as the only tab stop", () => {
       const toolbar: HTMLElement = fixture.nativeElement.querySelector(".cube-editor__toolbar");
 
       expect(toolbar.getAttribute("role")).toBe("toolbar");
@@ -144,6 +171,7 @@ describe("EditorComponent", () => {
       expect(tools()[0].getAttribute("aria-pressed")).toBe("false");
       expect(fixture.nativeElement.querySelectorAll(".cube-editor__separator").length).toBe(1);
       expect(fixture.nativeElement.querySelector("select.cube-editor__heading")).not.toBeNull();
+      expect(controls().map((control) => control.getAttribute("tabindex"))).toEqual(["0", "-1", "-1", "-1"]);
     });
 
     it("changed items: renders the new set, action items without a pressed state", async () => {
@@ -154,6 +182,34 @@ describe("EditorComponent", () => {
       expect(fixture.nativeElement.querySelector("select.cube-editor__heading")).toBeNull();
       // Clear formatting is an action, not a toggle.
       expect(tools()[1].hasAttribute("aria-pressed")).toBe(false);
+    });
+
+    it("changed items with the tab stop still among them: keeps the tab stop on that control", async () => {
+      tools()[2].focus();
+      await fixture.whenStable();
+
+      host.toolbar.set(["underline", "separator", "link", "bold"]);
+      await fixture.whenStable();
+
+      expect(tabStops()).toEqual(["Link"]);
+    });
+
+    it("changed items without the control that was the tab stop: moves the tab stop to the first control", async () => {
+      tools()[2].focus();
+      await fixture.whenStable();
+
+      host.toolbar.set(["separator", "underline", "clearFormat"]);
+      await fixture.whenStable();
+
+      expect(tabStops()).toEqual(["Underline"]);
+    });
+
+    it("separators only: renders a toolbar without controls", async () => {
+      host.toolbar.set(["separator"]);
+      await fixture.whenStable();
+
+      expect(controls()).toEqual([]);
+      expect(fixture.nativeElement.querySelectorAll(".cube-editor__separator").length).toBe(1);
     });
   });
 
@@ -227,6 +283,7 @@ describe("EditorComponent", () => {
       expect(content.getAttribute("contenteditable")).toBe("false");
       expect(content.getAttribute("aria-disabled")).toBe("true");
       expect(tools().every((button) => button.disabled)).toBe(true);
+      expect(controls().map((control) => control.getAttribute("tabindex"))).toEqual(["-1", "-1", "-1", "-1"]);
     });
   });
 
@@ -381,11 +438,14 @@ describe("EditorComponent", () => {
   });
 
   describe("click", () => {
-    it("on a toolbar button: runs its native command", () => {
+    it("on a toolbar button: runs its native command and makes the button the tab stop", async () => {
       const exec = mockExec();
 
-      tools()[0].click();
-      expect(exec).toHaveBeenCalledWith("bold", false, undefined);
+      tools()[1].click();
+      await fixture.whenStable();
+
+      expect(exec).toHaveBeenCalledWith("italic", false, undefined);
+      expect(tabStops()).toEqual(["Italic"]);
     });
 
     it("on the link tool, then [disabled] set: closes the popover", async () => {
@@ -558,6 +618,144 @@ describe("EditorComponent", () => {
     });
   });
 
+  describe("toolbar keydown", () => {
+    it("ArrowRight on a button: moves the focus to the next control and makes it the only tab stop", async () => {
+      tools()[0].focus();
+
+      const event = press(tools()[0], "ArrowRight");
+
+      await fixture.whenStable();
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(focusedLabel()).toBe("Italic");
+      expect(tabStops()).toEqual(["Italic"]);
+    });
+
+    it("ArrowRight on the button in front of a separator: moves the focus to the control behind it", () => {
+      tools()[1].focus();
+      press(tools()[1], "ArrowRight");
+
+      expect(document.activeElement).toBe(heading());
+    });
+
+    it("ArrowRight on the last control: wraps around to the first", () => {
+      tools()[2].focus();
+      press(tools()[2], "ArrowRight");
+
+      expect(focusedLabel()).toBe("Bold");
+    });
+
+    it("ArrowLeft on a button: moves the focus to the previous control and makes it the only tab stop", async () => {
+      tools()[2].focus();
+
+      const event = press(tools()[2], "ArrowLeft");
+
+      await fixture.whenStable();
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(heading());
+      expect(tabStops()).toEqual(["Block format"]);
+    });
+
+    it("ArrowLeft on the first control: wraps around to the last", () => {
+      tools()[0].focus();
+      press(tools()[0], "ArrowLeft");
+
+      expect(focusedLabel()).toBe("Link");
+    });
+
+    it("Home on a control in the middle: moves the focus to the first control", () => {
+      tools()[1].focus();
+
+      const event = press(tools()[1], "Home");
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(focusedLabel()).toBe("Bold");
+    });
+
+    it("End on a control in the middle: moves the focus to the last control", () => {
+      tools()[1].focus();
+
+      const event = press(tools()[1], "End");
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(focusedLabel()).toBe("Link");
+    });
+
+    it.each([
+      ["ArrowLeft", "Italic"],
+      ["ArrowRight", "Link"],
+      ["Home", "Bold"],
+      ["End", "Link"],
+    ])("%s on the select: moves the focus to %s and keeps the key from changing the value", (key, label) => {
+      heading().focus();
+
+      const event = press(heading(), key);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(focusedLabel()).toBe(label);
+    });
+
+    it.each(["ArrowUp", "ArrowDown"])("%s on the select: leaves the key to the select", (key) => {
+      heading().focus();
+
+      const event = press(heading(), key);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(heading());
+    });
+
+    it("ArrowRight on the button in front of a disabled control: skips the disabled one", () => {
+      tools()[1].disabled = true;
+      tools()[0].focus();
+      press(tools()[0], "ArrowRight");
+
+      expect(document.activeElement).toBe(heading());
+    });
+
+    it.each(["altKey", "ctrlKey", "metaKey", "shiftKey"])("ArrowRight with %s: leaves the key to the browser", (modifier) => {
+      tools()[0].focus();
+
+      const event = press(tools()[0], "ArrowRight", { [modifier]: true });
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(focusedLabel()).toBe("Bold");
+    });
+
+    it("Enter on a button: leaves the key to the button", () => {
+      tools()[0].focus();
+
+      const event = press(tools()[0], "Enter");
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(focusedLabel()).toBe("Bold");
+    });
+
+    it("ArrowLeft in the link popover: leaves the key to the URL input", async () => {
+      tools()[2].click();
+      await fixture.whenStable();
+
+      const input: HTMLInputElement = fixture.nativeElement.querySelector(".cube-editor__link-input");
+
+      input.focus();
+
+      const event = press(input, "ArrowLeft");
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(input);
+    });
+  });
+
+  describe("mousedown", () => {
+    it("on a toolbar button: is cancelled, so the button takes neither the focus nor the selection of the editing area", () => {
+      const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+
+      tools()[1].dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+
   describe("paste", () => {
     it("HTML: inserts it sanitized", () => {
       const exec = mockExec();
@@ -602,6 +800,13 @@ describe("EditorComponent", () => {
   });
 
   describe("focus", () => {
+    it("on a toolbar control: makes it the only tab stop", async () => {
+      heading().focus();
+      await fixture.whenStable();
+
+      expect(tabStops()).toEqual(["Block format"]);
+    });
+
     it("by default: marks the host focused", async () => {
       expect(hostElement().classList).not.toContain("cube-editor--focused");
 

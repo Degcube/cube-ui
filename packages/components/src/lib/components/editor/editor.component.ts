@@ -10,10 +10,12 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from "@angular/core";
 import { FormControlBase } from "../../base/form-control.base";
 import { CubeIconName } from "../../helpers/icons";
@@ -140,8 +142,21 @@ export class EditorComponent extends FormControlBase<string> {
   protected readonly linkOpen = signal<boolean>(false);
   protected readonly linkUrl = signal<string>("");
   protected readonly linkInvalid = computed(() => this.linkUrl().trim() !== "" && !isSafeUrl(this.linkUrl()));
+  /**
+   * Index in `toolbar` of the one control Tab reaches, -1 without any. It follows the control used last and stays with it
+   * when the items change, as long as it is still among them.
+   */
+  protected readonly tabStop = linkedSignal<readonly EditorToolbarItem[], number>({
+    source: this.toolbar,
+    computation: (items, previous) => {
+      const kept = previous ? items.indexOf(previous.source[previous.value]) : -1;
+
+      return kept !== -1 ? kept : items.findIndex((item) => item !== "separator");
+    },
+  });
 
   private readonly _content = viewChild<ElementRef<HTMLDivElement>>("content");
+  private readonly _tools = viewChildren<ElementRef<HTMLButtonElement | HTMLSelectElement>>("tool");
   private readonly _domHasStructure = signal<boolean>(false);
   private readonly _linkInput = viewChild<ElementRef<HTMLInputElement>>("linkInput");
   private readonly _linkDialog = viewChild<ElementRef<HTMLElement>>("linkDialog");
@@ -195,6 +210,10 @@ export class EditorComponent extends FormControlBase<string> {
     return this.activeTools().has(tool);
   }
 
+  protected tabIndexOf(index: number): 0 | -1 {
+    return this.isEditable() && index === this.tabStop() ? 0 : -1;
+  }
+
   protected onInput(event?: Event): void {
     if (event instanceof InputEvent && ENGINE_INSERT_TYPES.includes(event.inputType))
       this._sanitizeContent();
@@ -243,6 +262,42 @@ export class EditorComponent extends FormControlBase<string> {
 
     event.preventDefault();
     this.runTool(tool);
+  }
+
+  /** The up and down arrows are left alone: they belong to the block format select. */
+  protected onToolKeydown(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
+
+    const tools = this._tools()
+      .map((tool) => tool.nativeElement)
+      .filter((tool) => !tool.disabled);
+    const index = tools.findIndex((tool) => tool === event.currentTarget);
+
+    if (index === -1)
+      return;
+
+    let target: number;
+
+    switch (event.key) {
+      case "ArrowRight":
+        target = (index + 1) % tools.length;
+        break;
+      case "ArrowLeft":
+        target = (index - 1 + tools.length) % tools.length;
+        break;
+      case "Home":
+        target = 0;
+        break;
+      case "End":
+        target = tools.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    tools[target].focus();
   }
 
   protected onPaste(event: ClipboardEvent): void {

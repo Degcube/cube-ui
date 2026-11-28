@@ -8,11 +8,15 @@
         <span class="cube-editor__separator" role="separator" aria-orientation="vertical"></span>
       } @else if (item === "heading") {
         <select
+          #tool
           class="cube-editor__heading"
           [attr.aria-label]="texts().editor.blockFormat"
+          [attr.tabindex]="tabIndexOf($index)"
           [value]="blockFormat()"
           [disabled]="!isEditable()"
           (mousedown)="$event.stopPropagation()"
+          (focus)="tabStop.set($index)"
+          (keydown)="onToolKeydown($event)"
           (change)="onBlockFormatChange($event)">
           @for (format of blockFormats; track format) {
             <option [value]="format" [selected]="format === blockFormat()">
@@ -21,17 +25,21 @@
           }
         </select>
       } @else if (isButton(item)) {
-        <!-- mousedown is cancelled so the selection inside the editing area survives the click. -->
+        <!-- mousedown is cancelled so the selection inside the editing area survives the click. The button gets no focus that way, so the click moves the tab stop. -->
         <button
+          #tool
           type="button"
           class="cube-editor__tool"
           [class.cube-editor__tool--active]="isActive(item)"
           [attr.aria-label]="texts().editor[item]"
           [attr.title]="texts().editor[item]"
           [attr.aria-pressed]="item === 'clearFormat' ? null : isActive(item)"
+          [attr.tabindex]="tabIndexOf($index)"
           [disabled]="!isEditable()"
           (mousedown)="$event.preventDefault()"
-          (click)="runTool(item)">
+          (focus)="tabStop.set($index)"
+          (keydown)="onToolKeydown($event)"
+          (click)="tabStop.set($index); runTool(item)">
           <cube-icon [name]="toolIcons[item]" />
         </button>
       }
