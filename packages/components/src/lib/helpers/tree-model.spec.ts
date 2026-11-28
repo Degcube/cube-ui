@@ -8,6 +8,7 @@ import {
   flattenTree,
   forEachTreeNode,
   indexTree,
+  inheritedKeys,
   isExpandableNode,
   nodesInTreeOrder,
   toggleTreeSelection,
@@ -258,6 +259,82 @@ describe("toggleTreeSelection()", () => {
     const tree: TreeNode = { ...web, selectable: false, children: [cv] };
 
     expect(sorted(toggleTreeSelection(cv, new Set(), indexTree([tree]), up))).toEqual(["cv"]);
+  });
+
+  describe("up through a group that cannot be selected", () => {
+    const group: TreeNode = { key: "group", label: "Group", selectable: false, children: [cv, icons] };
+    const sibling: TreeNode = { key: "sibling", label: "Sibling" };
+    const folder: TreeNode = { key: "folder", label: "Folder", children: [sibling, group] };
+    const folderIndex = indexTree([folder]);
+
+    it("last open leaf below the group: selects the node above the group", () => {
+      expect(sorted(toggleTreeSelection(icons, new Set(["sibling", "cv"]), folderIndex, up))).toEqual(["cv", "folder", "icons", "sibling"]);
+    });
+
+    it("sibling of the group with the leaves below the group open: leaves the node above unselected", () => {
+      expect(sorted(toggleTreeSelection(sibling, new Set(), folderIndex, up))).toEqual(["sibling"]);
+    });
+
+    it("leaf below the group removed: unselects the node above the group", () => {
+      expect(sorted(toggleTreeSelection(cv, new Set(["folder", "sibling", "cv", "icons"]), folderIndex, up))).toEqual(["icons", "sibling"]);
+    });
+
+    it("node that holds nothing but the group: is selected with the last leaf", () => {
+      const only: TreeNode = { key: "only", label: "Only", children: [group] };
+
+      expect(sorted(toggleTreeSelection(icons, new Set(["cv"]), indexTree([only]), up))).toEqual(["cv", "icons", "only"]);
+    });
+
+    it("group inside a group: still counts the leaves at the bottom", () => {
+      const outer: TreeNode = { key: "outer", label: "Outer", selectable: false, children: [group] };
+      const top: TreeNode = { key: "top", label: "Top", children: [outer] };
+
+      expect(sorted(toggleTreeSelection(icons, new Set(["cv"]), indexTree([top]), up))).toEqual(["cv", "icons", "top"]);
+    });
+  });
+});
+
+describe("inheritedKeys()", () => {
+  const known = new Set(["branch", "other"]);
+  const tree = (children: TreeNode[]): TreeNode[] => [
+    { key: "branch", label: "Branch", leaf: false, children },
+    { key: "other", label: "Other", leaf: false },
+  ];
+  const loaded: TreeNode[] = [
+    { key: "a", label: "a", children: [{ key: "a1", label: "a1" }] },
+    { key: "b", label: "b" },
+  ];
+
+  it("children loaded below a selected node: returns them with their own children", () => {
+    expect(inheritedKeys(tree(loaded), new Set(["branch"]), known)).toEqual(["a", "a1", "b"]);
+  });
+
+  it("children loaded below a node that is not selected: returns none", () => {
+    expect(inheritedKeys(tree(loaded), new Set(["other"]), known)).toEqual([]);
+  });
+
+  it("loaded child that cannot be selected: skips it and returns its children", () => {
+    const children: TreeNode[] = [{ ...loaded[0], selectable: false }, loaded[1]];
+
+    expect(inheritedKeys(tree(children), new Set(["branch"]), known)).toEqual(["a1", "b"]);
+  });
+
+  it("loaded child that is selected already: returns the others", () => {
+    expect(inheritedKeys(tree(loaded), new Set(["branch", "a"]), known)).toEqual(["a1", "b"]);
+  });
+
+  it("selected node that arrives together with its children: returns none", () => {
+    expect(inheritedKeys(tree(loaded), new Set(["branch"]), new Set(["other"]))).toEqual([]);
+  });
+
+  it("children that were there before and are not selected: returns none", () => {
+    expect(inheritedKeys(tree(loaded), new Set(["branch"]), new Set(["branch", "other", "a", "a1", "b"]))).toEqual([]);
+  });
+
+  it("children loaded below a known group that cannot be selected, inside a selected node: returns them", () => {
+    const group: TreeNode = { key: "group", label: "Group", selectable: false, children: [{ key: "x", label: "x" }] };
+
+    expect(inheritedKeys(tree([group]), new Set(["branch"]), new Set(["branch", "other", "group"]))).toEqual(["x"]);
   });
 });
 

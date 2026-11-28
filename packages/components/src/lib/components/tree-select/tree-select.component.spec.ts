@@ -188,6 +188,32 @@ describe("TreeSelectComponent", () => {
   });
 
   describe("[options]", () => {
+    const withLoadedChildren = (): TreeNode<string>[] => [...NODES.slice(0, 2), { ...NODES[2], children: [{ key: "new", label: "new.zip" }] }];
+
+    it("children loaded below a checked node: checks them, writes the form control and emits (selectionChange)", async () => {
+      host.selectionMode.set("checkbox");
+      host.control.setValue([NODES[2]]);
+      await fixture.whenStable();
+
+      host.nodes.set(withLoadedChildren());
+      await fixture.whenStable();
+
+      expect(keysOf(host.control.value)).toEqual(["empty", "new"]);
+      expect(keysOf(host.lastSelection)).toEqual(["empty", "new"]);
+    });
+
+    it("children loaded below a node that is not checked: leaves the form control alone", async () => {
+      host.selectionMode.set("checkbox");
+      host.control.setValue([NODES[1]]);
+      await fixture.whenStable();
+
+      host.nodes.set(withLoadedChildren());
+      await fixture.whenStable();
+
+      expect(keysOf(host.control.value)).toEqual(["patches"]);
+      expect(host.lastSelection).toBeUndefined();
+    });
+
     beforeEach(async () => {
       trigger.click();
       await fixture.whenStable();
@@ -526,6 +552,7 @@ describe("TreeSelectComponent", () => {
       // logo.png is not selectable, so only the selectable child is checked and the parent counts as fully selected.
       expect(keysOf(host.control.value)).toEqual(["patches", "banner"]);
       expect(item("Patches").getAttribute("aria-checked")).toBe("true");
+      expect(item("Patches").hasAttribute("aria-selected")).toBe(false);
     });
 
     it("off in both directions: checks the clicked nodes only", async () => {

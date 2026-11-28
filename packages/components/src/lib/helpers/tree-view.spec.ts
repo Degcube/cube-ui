@@ -150,6 +150,64 @@ describe("TreeViewState", () => {
     });
   });
 
+  describe("adoptLoadedChildren()", () => {
+    const loaded: TreeNode[] = [nodes[0], { ...lazy, children: [leaf("x"), leaf("y")] }];
+    const tree = signal<TreeNode[]>(nodes);
+    const down = signal<boolean>(true);
+    let lazyView: TreeViewState<unknown>;
+
+    beforeEach(() => {
+      tree.set(nodes);
+      down.set(true);
+      selection.set([lazy]);
+      lazyView = new TreeViewState({
+        nodes: tree,
+        selection,
+        selectionMode: mode,
+        filterMode: () => "lenient",
+        filterBy: () => defaultTreeMatcher,
+        propagation: () => ({ down: down(), up: true }),
+        isSelectable: (node) => node.selectable ?? true,
+        onExpansionChange: () => undefined,
+      });
+    });
+
+    it("first call: returns null", () => {
+      expect(lazyView.adoptLoadedChildren()).toBeNull();
+    });
+
+    it("selected node that loaded children since the last call: returns the selection with them", () => {
+      lazyView.adoptLoadedChildren();
+      tree.set(loaded);
+
+      expect([...(lazyView.adoptLoadedChildren() ?? [])]).toEqual(["lazy", "x", "y"]);
+    });
+
+    it("second call after the children arrived: returns null", () => {
+      lazyView.adoptLoadedChildren();
+      tree.set(loaded);
+      lazyView.adoptLoadedChildren();
+
+      expect(lazyView.adoptLoadedChildren()).toBeNull();
+    });
+
+    it("multiple mode: returns null", () => {
+      mode.set("multiple");
+      lazyView.adoptLoadedChildren();
+      tree.set(loaded);
+
+      expect(lazyView.adoptLoadedChildren()).toBeNull();
+    });
+
+    it("propagation down switched off: returns null", () => {
+      down.set(false);
+      lazyView.adoptLoadedChildren();
+      tree.set(loaded);
+
+      expect(lazyView.adoptLoadedChildren()).toBeNull();
+    });
+  });
+
   describe("expandSelectedPaths()", () => {
     beforeEach(() => {
       selection.set([leaf("b")]);

@@ -111,6 +111,56 @@ describe("TreeComponent", () => {
   });
 
   describe("[nodes]", () => {
+    const withLoadedChildren = (): TreeNode<string>[] => [
+      ...NODES.slice(0, 2),
+      {
+        ...NODES[2],
+        expanded: true,
+        children: [
+          { key: "new", label: "new.zip" },
+          { key: "locked", label: "locked.zip", selectable: false },
+        ],
+      },
+    ];
+
+    it("children loaded below a checked node: checks the selectable ones as well", async () => {
+      host.selectionMode.set("checkbox");
+      await fixture.whenStable();
+      item("Empty folder").click();
+      await fixture.whenStable();
+
+      host.nodes.set(withLoadedChildren());
+      await fixture.whenStable();
+
+      expect(keysOf(host.selection())).toEqual(["empty", "new"]);
+      expect(item("new.zip").getAttribute("aria-checked")).toBe("true");
+      expect(item("Empty folder").getAttribute("aria-checked")).toBe("true");
+    });
+
+    it("children loaded below a node that is not checked: leaves the selection alone", async () => {
+      host.selectionMode.set("checkbox");
+      await fixture.whenStable();
+
+      host.nodes.set(withLoadedChildren());
+      await fixture.whenStable();
+
+      expect(keysOf(host.selection())).toEqual([]);
+      expect(item("new.zip").getAttribute("aria-checked")).toBe("false");
+    });
+
+    it("children loaded below a checked node with [propagateSelectionDown] off: leaves them unchecked", async () => {
+      host.selectionMode.set("checkbox");
+      host.propagateDown.set(false);
+      await fixture.whenStable();
+      item("Empty folder").click();
+      await fixture.whenStable();
+
+      host.nodes.set(withLoadedChildren());
+      await fixture.whenStable();
+
+      expect(keysOf(host.selection())).toEqual(["empty"]);
+    });
+
     it("by default: renders the children of expanded nodes only with their position and toggle state", () => {
       expect(labels()).toEqual(["Designs", "Patches", "banner.jpg", "logo.png", "Empty folder"]);
       expect(item("Designs").getAttribute("aria-expanded")).toBe("false");
@@ -326,6 +376,7 @@ describe("TreeComponent", () => {
       await fixture.whenStable();
       expect(keysOf(host.selection())).toEqual(["designs", "web", "export", "roadmap", "handbook", "icons"]);
       expect(item("Designs").getAttribute("aria-checked")).toBe("true");
+      expect(item("Designs").hasAttribute("aria-selected")).toBe(false);
     });
 
     it("unselectable child: skips it", async () => {

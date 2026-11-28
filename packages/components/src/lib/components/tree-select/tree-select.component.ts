@@ -4,10 +4,12 @@ import {
   ElementRef,
   ViewEncapsulation,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
   viewChildren,
 } from "@angular/core";
@@ -111,17 +113,21 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
    * A group stays a group when the filter leaves it without children. A node's own `selectable` wins, and `checkbox` mode ignores it.
    */
   public readonly selectableGroups = input<boolean>(true);
-  /** Checks or unchecks all descendants along with a node, skipping `selectable: false` ones. Only used with `selectionMode` set to `checkbox`. */
+  /**
+   * Checks or unchecks all descendants along with a node, skipping `selectable: false` ones. A checked node also checks the children it loads
+   * later. Only used with `selectionMode` set to `checkbox`.
+   */
   public readonly propagateSelectionDown = input<boolean>(true);
   /**
-   * After a toggle, checks each ancestor whose selectable children are all checked and unchecks the others. Only used with `selectionMode` set to `checkbox`.
+   * After a toggle, checks each ancestor whose selectable children are all checked and unchecks the others. For a child that cannot be selected, the
+   * nodes below it count in its place. Only used with `selectionMode` set to `checkbox`.
    * The partial mark on parents shows with `false` as well.
    */
   public readonly propagateSelectionUp = input<boolean>(true);
 
   /**
    * Fires with the new value after the user picks a different node, toggles one, removes a chip or clears: a node or `null` with `single`, otherwise an array.
-   * Not when the form writes a value.
+   * Also when a checked node loads its children, which are checked with it. Not when the form writes a value.
    */
   public readonly selectionChange = output<TreeSelection<T>>();
   /**
@@ -185,6 +191,14 @@ export class TreeSelectComponent<T = unknown> extends PopupControlBase<TreeSelec
   constructor() {
     super(null);
     this.overlay.configure({ estimatedHeight: PANEL_MAX_HEIGHT });
+
+    // A checked branch stands for everything in it, also for what it only loads when it is opened.
+    effect(() => {
+      const keys = this.view.adoptLoadedChildren();
+
+      if (keys)
+        untracked(() => this._setSelection(nodesInTreeOrder(this.options(), keys)));
+    });
   }
 
   public show(): void {

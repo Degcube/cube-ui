@@ -5,11 +5,13 @@ import {
   ViewEncapsulation,
   computed,
   contentChild,
+  effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
   viewChildren,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
@@ -59,10 +61,14 @@ export class TreeComponent<T = unknown> {
    * Repeating it on the only selected node clears the selection. Only used with `selectionMode` set to `multiple`.
    */
   public readonly metaKeySelection = input<boolean>(false);
-  /** Checks or unchecks all descendants along with a node, skipping `selectable: false` ones. Only used with `selectionMode` set to `checkbox`. */
+  /**
+   * Checks or unchecks all descendants along with a node, skipping `selectable: false` ones. A checked node also checks the children it loads
+   * later. Only used with `selectionMode` set to `checkbox`.
+   */
   public readonly propagateSelectionDown = input<boolean>(true);
   /**
-   * After a toggle, checks each ancestor whose selectable children are all checked and unchecks the others. Only used with `selectionMode` set to `checkbox`.
+   * After a toggle, checks each ancestor whose selectable children are all checked and unchecks the others. For a child that cannot be selected, the
+   * nodes below it count in its place. Only used with `selectionMode` set to `checkbox`.
    * The partial mark on parents shows with `false` as well.
    */
   public readonly propagateSelectionUp = input<boolean>(true);
@@ -128,6 +134,16 @@ export class TreeComponent<T = unknown> {
   protected readonly hasNodes = computed<boolean>(() => this.nodes().length > 0);
 
   private readonly _itemElements = viewChildren<ElementRef<HTMLElement>>("itemEl");
+
+  constructor() {
+    // A checked branch stands for everything in it, also for what it only loads when it is opened.
+    effect(() => {
+      const keys = this.view.adoptLoadedChildren();
+
+      if (keys)
+        untracked(() => this.selection.set(nodesInTreeOrder(this.nodes(), keys)));
+    });
+  }
 
   /** Expands every expandable node (lazy nodes without children emit `nodeExpand` as well). */
   public expandAll(): void {

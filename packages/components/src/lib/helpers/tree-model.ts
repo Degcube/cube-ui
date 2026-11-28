@@ -163,6 +163,14 @@ export interface TreePropagation {
   up: boolean;
 }
 
+/**
+ * The nodes that decide whether `node` counts as selected as a whole: its selectable children, and for a child that cannot be selected
+ * the ones below that child. A group that cannot be selected must not hide what it holds from the node above it.
+ */
+function decidingNodes<T>(node: TreeNode<T>): TreeNode<T>[] {
+  return (node.children ?? []).flatMap((child) => (child.selectable === false ? decidingNodes(child) : [child]));
+}
+
 export function toggleTreeSelection<T>(node: TreeNode<T>, selected: ReadonlySet<string>, index: TreeIndex<T>, propagation: TreePropagation): Set<string> {
   const keys = new Set(selected);
   const check = !keys.has(node.key);
@@ -187,9 +195,9 @@ export function toggleTreeSelection<T>(node: TreeNode<T>, selected: ReadonlySet<
 
     while (parentKey !== null) {
       const parent = index.byKey.get(parentKey)!;
-      const children = (parent.children ?? []).filter((child) => child.selectable !== false);
+      const deciding = decidingNodes(parent);
 
-      if (parent.selectable !== false && children.length > 0 && children.every((child) => keys.has(child.key))) {
+      if (parent.selectable !== false && deciding.length > 0 && deciding.every((child) => keys.has(child.key))) {
         keys.add(parent.key);
       } else {
         keys.delete(parent.key);
@@ -198,6 +206,31 @@ export function toggleTreeSelection<T>(node: TreeNode<T>, selected: ReadonlySet<
       parentKey = index.parentKey.get(parent.key) ?? null;
     }
   }
+
+  return keys;
+}
+
+/**
+ * Keys that a selected branch hands on to the nodes that appeared below it since `known` was taken, as a toggle with `down` would have
+ * selected them had they been there. Only a branch that was there before hands on: nodes that arrive together with their selected
+ * parent are a value somebody wrote like that.
+ */
+export function inheritedKeys<T>(nodes: readonly TreeNode<T>[], selected: ReadonlySet<string>, known: ReadonlySet<string>): string[] {
+  const keys: string[] = [];
+
+  const walk = (node: TreeNode<T>, inherits: boolean): void => {
+    const isNew = !known.has(node.key);
+
+    if (inherits && isNew && node.selectable !== false && !selected.has(node.key))
+      keys.push(node.key);
+
+    // A group that cannot be selected itself stands between a selected branch and its leaves without cutting them off.
+    const handsOn = isNew ? inherits : selected.has(node.key) || (inherits && node.selectable === false);
+
+    node.children?.forEach((child) => walk(child, handsOn));
+  };
+
+  nodes.forEach((node) => walk(node, false));
 
   return keys;
 }

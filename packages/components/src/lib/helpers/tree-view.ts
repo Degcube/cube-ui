@@ -1,4 +1,4 @@
-import { computed, linkedSignal, signal } from "@angular/core";
+import { computed, linkedSignal, signal, untracked } from "@angular/core";
 import { TreeFilterMode, TreeItem, TreeNode, TreeSelection, TreeSelectionMode } from "../interfaces/tree-node";
 import {
   TreeFilterState,
@@ -10,6 +10,7 @@ import {
   flattenTree,
   forEachTreeNode,
   indexTree,
+  inheritedKeys,
   isExpandableNode,
   toggleTreeSelection,
 } from "./tree-model";
@@ -65,8 +66,32 @@ export class TreeViewState<T> {
     buildTreeFilterState(this._config.nodes(), this.filterText(), this._config.filterMode(), this._config.filterBy()),
   );
 
+  /** Keys of the nodes at the last call of `adoptLoadedChildren()`, `null` before the first one. */
+  private _knownKeys: ReadonlySet<string> | null = null;
+
   constructor(config: TreeViewOptions<T>) {
     this._config = config;
+  }
+
+  /**
+   * Checkbox mode with `down`: the selection plus the children that selected nodes have loaded since the last call, or `null` without any.
+   * Only the nodes are read as a dependency, so an effect around it runs when they change and not with every selection.
+   */
+  public adoptLoadedChildren(): Set<string> | null {
+    const nodes = this._config.nodes();
+    const known = this._knownKeys;
+
+    this._knownKeys = new Set(this.index().byKey.keys());
+
+    return untracked(() => {
+      if (known === null || this._config.selectionMode() !== "checkbox" || !this._config.propagation().down)
+        return null;
+
+      const selected = this.selectedKeys();
+      const inherited = inheritedKeys(nodes, selected, known);
+
+      return inherited.length > 0 ? new Set([...selected, ...inherited]) : null;
+    });
   }
 
   public isSelected(node: TreeNode<T>): boolean {

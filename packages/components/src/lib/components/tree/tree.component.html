@@ -44,7 +44,7 @@
         [attr.aria-posinset]="item.posInSet"
         [attr.aria-setsize]="item.setSize"
         [attr.aria-expanded]="item.expandable ? item.expanded : null"
-        [attr.aria-selected]="item.selectable ? view.isSelected(item.node) : null"
+        [attr.aria-selected]="item.selectable && selectionMode() !== 'checkbox' ? view.isSelected(item.node) : null"
         [attr.aria-checked]="
           selectionMode() === 'checkbox' && item.selectable ? (view.isSelected(item.node) ? 'true' : view.isPartial(item.node) ? 'mixed' : 'false') : null
         "
