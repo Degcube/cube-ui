@@ -165,6 +165,23 @@ describe("CascadeSelectComponent", () => {
       expect(host.opened).toEqual([true]);
       expect(lists().length).toBe(2); // the first enabled root option is a group, so its level opens right away
     });
+
+    it("closed panel: exposes the levels as one tree that the trigger controls", async () => {
+      trigger.click();
+      await fixture.whenStable();
+
+      const attributes = (el: HTMLElement): (string | null)[] =>
+        ["role", "aria-level", "aria-posinset", "aria-setsize", "aria-expanded", "aria-selected"].map((name) => el.getAttribute(name));
+
+      expect(trigger.getAttribute("aria-haspopup")).toBe("tree");
+      expect(panel()!.getAttribute("role")).toBe("tree");
+      expect(trigger.getAttribute("aria-controls")).toBe(panel()!.id);
+      expect(lists().map((list) => list.getAttribute("role"))).toEqual(["group", "group"]);
+      expect(attributes(optionsOf(0)[0])).toEqual(["treeitem", "1", "1", "3", "true", null]);
+      expect(attributes(optionsOf(0)[2])).toEqual(["treeitem", "1", "3", "3", "false", null]);
+      expect(attributes(optionsOf(1)[0])).toEqual(["treeitem", "2", "1", "2", "false", null]);
+      expect(fixture.nativeElement.querySelector('[role="option"], [role="listbox"]')).toBeNull();
+    });
   });
 
   describe("mousedown", () => {

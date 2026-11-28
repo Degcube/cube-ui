@@ -27,4 +27,21 @@ test.describe("Cascade select", () => {
         .toBeLessThanOrEqual(VIEWPORT.width);
     });
   });
+
+  test.describe("accessibility tree", () => {
+    test("opened with the keyboard: offers its levels as a tree whose groups say that they are expanded", async ({ page }) => {
+      await page.goto("/cascade-select");
+
+      const select = page.locator("cube-cascade-select").nth(1);
+      const tree = page.getByRole("tree", { name: "Show path" });
+
+      await select.getByRole("combobox").focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(tree).toBeVisible();
+      await expect(tree.getByRole("treeitem", { name: "Germany" })).toHaveAttribute("aria-expanded", "true");
+      await expect(tree.getByRole("treeitem", { name: "Austria" })).toHaveAttribute("aria-expanded", "false");
+      await expect(tree.getByRole("treeitem", { name: "Bavaria" })).toHaveAttribute("aria-level", "2");
+      await expect(page.getByRole("listbox")).toHaveCount(0);
+    });
+  });
 });

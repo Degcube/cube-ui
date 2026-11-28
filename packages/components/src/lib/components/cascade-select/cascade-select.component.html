@@ -1,5 +1,5 @@
 @if (label()) {
-  <label class="cube-cascade-select__label" [for]="resolvedId()">{{ label() }}</label>
+  <label class="cube-cascade-select__label" [id]="id + '-label'" [for]="resolvedId()">{{ label() }}</label>
 }
 <div class="cube-cascade-select__control">
   <button
@@ -16,7 +16,7 @@
     [attr.aria-controls]="id + '-panel'"
     [attr.aria-activedescendant]="activeOptionId()"
     [attr.aria-invalid]="isInvalid || null"
-    aria-haspopup="listbox"
+    aria-haspopup="tree"
     (click)="toggle()"
     (keydown)="onKeydown($event)"
     (blur)="onBlur($event)">
@@ -40,12 +40,22 @@
 </div>
 
 @if (overlay.open()) {
-  <div #panel class="cube-cascade-select__panel" cubeOverlayPanel [id]="id + '-panel'" [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
+  <!-- A tree and no listbox: only a treeitem may say that it opens a further level. The columns are its levels side by side. -->
+  <div
+    #panel
+    class="cube-cascade-select__panel"
+    cubeOverlayPanel
+    role="tree"
+    [id]="id + '-panel'"
+    [style]="overlay.panelStyle()"
+    [attr.aria-label]="ariaLabel() || null"
+    [attr.aria-labelledby]="ariaLabelledBy() || (label() ? id + '-label' : null)"
+    (mousedown)="keepFocus($event)">
     @for (level of levels(); track level.level) {
       <div
         class="cube-cascade-select__list"
-        role="listbox"
-        [id]="id + '-listbox-' + level.level"
+        role="group"
+        [id]="id + '-level-' + level.level"
         [attr.aria-label]="texts().cascadeSelect.level | cubeText: { level: level.level + 1 }">
         @for (option of level.options; track option; let i = $index) {
           <!-- Keyboard interaction follows the ARIA combobox pattern: focus stays on the trigger and options are reached via aria-activedescendant. -->
@@ -53,13 +63,16 @@
           <div
             #optionEl
             class="cube-cascade-select__option"
-            role="option"
+            role="treeitem"
             [id]="optionId(level.level, i)"
             [class.cube-cascade-select__option--active]="isActive(level.level, i)"
             [class.cube-cascade-select__option--selected]="isSelected(option)"
             [class.cube-cascade-select__option--disabled]="option.disabled"
             [class.cube-cascade-select__option--group]="isGroup(option)"
-            [attr.aria-selected]="isSelected(option)"
+            [attr.aria-level]="level.level + 1"
+            [attr.aria-posinset]="i + 1"
+            [attr.aria-setsize]="level.options.length"
+            [attr.aria-selected]="isGroup(option) ? null : isSelected(option)"
             [attr.aria-disabled]="option.disabled || null"
             [attr.aria-expanded]="isGroup(option) ? isActive(level.level, i) : null"
             (pointerenter)="activate(level.level, i)"
