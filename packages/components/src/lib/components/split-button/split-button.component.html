@@ -31,9 +31,9 @@
   [readonly]="readonly()"
   [icon]="menuOnly() ? icon() : null"
   [attr.aria-label]="menuOnly() && label() ? null : (menuAriaLabel() ?? texts().splitButton.showOptions)"
+  [id]="id + '-toggle'"
   [attr.aria-expanded]="overlay.open()"
   [attr.aria-controls]="id + '-menu'"
-  [attr.aria-activedescendant]="activeId()"
   aria-haspopup="menu"
   (click)="onMenuClick()"
   (keydown)="onMenuKeydown($event)">
@@ -44,12 +44,23 @@
 </button>
 
 @if (overlay.open()) {
-  <div #panel class="cube-split-button__panel" cubeOverlayPanel role="menu" [id]="id + '-menu'" [style]="overlay.panelStyle()" (mousedown)="keepFocus($event)">
+  <!-- The menu itself holds the focus while it is open and points at the highlighted entry: a button cannot have an active descendant. -->
+  <div
+    #panel
+    class="cube-split-button__panel"
+    cubeOverlayPanel
+    role="menu"
+    tabindex="-1"
+    [id]="id + '-menu'"
+    [style]="overlay.panelStyle()"
+    [attr.aria-labelledby]="id + '-toggle'"
+    [attr.aria-activedescendant]="activeId()"
+    (mousedown)="keepFocus($event)"
+    (keydown)="onMenuKeydown($event)">
     @for (row of rows(); track row.id) {
       @if (row.item.separator) {
         <div class="cube-split-button__separator" role="separator"></div>
       } @else if (row.item.url) {
-        <!-- Keyboard interaction follows the ARIA menu-button pattern: focus stays on the toggle and items are reached via aria-activedescendant. -->
         <a
           #itemEl
           class="cube-split-button__item"

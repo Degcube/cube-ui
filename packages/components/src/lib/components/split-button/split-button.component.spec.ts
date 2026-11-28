@@ -67,7 +67,7 @@ describe("SplitButtonComponent", () => {
       .find((el) => el.classList.contains("cube-split-button__item--active"))
       ?.textContent?.trim();
   const keydown = (key: string): void => {
-    menuButton().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    (panel() ?? menuButton()).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   };
   const open = async (): Promise<void> => {
     menuButton().click();
@@ -320,6 +320,8 @@ describe("SplitButtonComponent", () => {
     it("on the menu button: opens the menu and emits (openedChange) true", () => {
       expect(panel()).not.toBeNull();
       expect(panel()!.getAttribute("role")).toBe("menu");
+      expect(panel()!.getAttribute("aria-labelledby")).toBe(menuButton().id);
+      expect(document.activeElement).toBe(panel());
       expect(menuButton().getAttribute("aria-expanded")).toBe("true");
       expect(fixture.nativeElement.querySelector(".cube-split-button").classList).toContain("cube-split-button--open");
       expect(host.openedChanges).toEqual([true]);
@@ -399,7 +401,8 @@ describe("SplitButtonComponent", () => {
 
       expect(panel()).not.toBeNull();
       expect(activeLabel()).toBe("Update");
-      expect(menuButton().getAttribute("aria-activedescendant")).toBe(items()[0].id);
+      expect(panel()!.getAttribute("aria-activedescendant")).toBe(items()[0].id);
+      expect(menuButton().hasAttribute("aria-activedescendant")).toBe(false);
     });
 
     it("ArrowDown, End and Home while open: move the active entry past disabled ones", async () => {
@@ -491,7 +494,7 @@ describe("SplitButtonComponent", () => {
   });
 
   describe("mousedown", () => {
-    it("on an item: is cancelled, so the focus stays on the menu button", async () => {
+    it("on an item: is cancelled, so the focus stays on the menu", async () => {
       await open();
 
       const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
@@ -503,12 +506,13 @@ describe("SplitButtonComponent", () => {
   });
 
   describe("pointerdown", () => {
-    it("outside the component: closes the menu", async () => {
+    it("outside the component: closes the menu and hands the focus back to its button", async () => {
       await open();
       document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
       await fixture.whenStable();
       expect(panel()).toBeNull();
       expect(host.openedChanges.at(-1)).toBe(false);
+      expect(document.activeElement).toBe(menuButton());
     });
   });
 });

@@ -167,11 +167,8 @@ export class SplitButtonComponent {
     if (this.overlay.open() || this.disabled() || this.readonly())
       return;
 
-    this.overlay.showAndMeasure(this._host, this._panel, this._injector);
+    this.overlay.showAndMeasure(this._host, this._panel, this._injector, () => this._panel()?.nativeElement.focus({ preventScroll: true }));
     this.openedChange.emit(true);
-
-    // Safari does not focus a button on click, and the keyboard handling of the panel lives on it.
-    this._menuButton().nativeElement.focus({ preventScroll: true });
   }
 
   public close(): void {
@@ -269,7 +266,7 @@ export class SplitButtonComponent {
     }
   }
 
-  /** The keyboard handling lives on the menu button, so a press inside the panel must not take the focus away from it. */
+  /** The menu holds the focus and names its highlighted entry, so a press on an entry must not move the focus onto that entry. */
   protected keepFocus(event: Event): void {
     event.preventDefault();
   }
@@ -383,6 +380,12 @@ export class SplitButtonComponent {
   }
 
   private _onClosed(): void {
+    const panel = this._panel()?.nativeElement;
+
+    // The menu is removed with the next render. Focus that is still inside it would fall back to the body.
+    if (panel?.contains(document.activeElement))
+      this._menuButton().nativeElement.focus({ preventScroll: true });
+
     this.expandedIndex.set(-1);
     this.activeId.set(null);
     this.openedChange.emit(false);
