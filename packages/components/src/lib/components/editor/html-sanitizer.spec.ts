@@ -37,10 +37,10 @@ describe("sanitizeHtml()", () => {
     expect(sanitizeHtml(`<p>safe</p><${tag} data-x="1">payload</${tag}>`)).toBe(expected);
   });
 
-  it("form whose controls are named like DOM properties: unwraps it like any other unknown tag", () => {
+  it("form whose controls are named like DOM properties: reads it like any other unknown block", () => {
     const html = '<form><input name="tagName"><input name="attributes"><input name="childNodes"><input name="nodeType"><b>kept</b></form>after';
 
-    expect(sanitizeHtml(html)).toBe("<b>kept</b>after");
+    expect(sanitizeHtml(html)).toBe("<p><b>kept</b></p><p>after</p>");
   });
 
   it("on* handlers and unknown attributes: strips them", () => {
@@ -48,9 +48,110 @@ describe("sanitizeHtml()", () => {
     expect(sanitizeHtml('<b onmouseover="alert(1)">bold</b>')).toBe("<b>bold</b>");
   });
 
-  it("unknown tags: unwraps them, keeping their text", () => {
-    expect(sanitizeHtml("<section><font color='red'>text</font></section>")).toBe("text");
-    expect(sanitizeHtml("<table><tr><td>cell</td></tr></table>")).toBe("cell");
+  it("unknown inline tags: unwraps them in place, keeping their text", () => {
+    expect(sanitizeHtml('<p>one <font color="red">two</font> <small>three</small><label>four</label></p>')).toBe("<p>one two threefour</p>");
+  });
+
+  it("unknown inline tags without a block around them: leaves their text unwrapped", () => {
+    expect(sanitizeHtml("one <font>two</font> <b>three</b>")).toBe("one two <b>three</b>");
+  });
+
+  it("table with several rows: turns each row into a paragraph with a space between its cells", () => {
+    const html = "<table><tr><td>Name</td><td>Role</td></tr><tr><td>Ahri</td><td>Mid</td></tr></table>";
+
+    expect(sanitizeHtml(html)).toBe("<p>Name Role</p><p>Ahri Mid</p>");
+  });
+
+  it("table with a caption, a head and header cells: keeps the caption and every row apart", () => {
+    const html = "<table><caption>Roster</caption><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody><tr><td>Ahri</td><td>Mid</td></tr></tbody></table>";
+
+    expect(sanitizeHtml(html)).toBe("<p>Roster</p><p>Name Role</p><p>Ahri Mid</p>");
+  });
+
+  it("table with empty cells: leaves no space at the start or the end and a single one in between", () => {
+    const html = "<table><tr><td></td><td>Ahri</td><td></td><td> </td><td>&nbsp;</td><td>Mid</td><td></td></tr><tr><td></td><td></td></tr></table>";
+
+    expect(sanitizeHtml(html)).toBe("<p>Ahri Mid</p>");
+  });
+
+  it("table indented in its source: ignores the whitespace between and inside its cells", () => {
+    const html =
+      "<table>\n  <tr>\n    <td>\n      Name\n    </td>\n    <td> Role </td>\n  </tr>\n  <tr>\n    <td>Ahri</td>\n    <td>Mid</td>\n  </tr>\n</table>\n";
+
+    expect(sanitizeHtml(html)).toBe("<p>Name Role</p><p>Ahri Mid</p>");
+  });
+
+  it("table cell with inline formatting: keeps the format inside the paragraph of the row", () => {
+    expect(sanitizeHtml('<table><tr><td><b>Ahri</b></td><td><a href="/mid">Mid</a></td></tr></table>')).toBe('<p><b>Ahri</b> <a href="/mid">Mid</a></p>');
+  });
+
+  it("table cell with allowed blocks: puts them between the paragraphs instead of inside one", () => {
+    const html = "<table><tr><td>Tasks</td><td><ul><li>one</li><li>two</li></ul></td><td><p>Done</p></td><td>Later</td><td>on</td></tr></table>";
+
+    expect(sanitizeHtml(html)).toBe("<p>Tasks</p><ul><li>one</li><li>two</li></ul><p>Done</p><p>Later on</p>");
+  });
+
+  it("table cell with a script: drops the script with its content", () => {
+    expect(sanitizeHtml("<table><tr><td>safe<script>alert(1)</script></td><td><style>td{color:red}</style></td></tr></table>")).toBe("<p>safe</p>");
+  });
+
+  it("<div> between text: keeps the div as before", () => {
+    expect(sanitizeHtml("before<div>middle</div>after")).toBe("before<div>middle</div>after");
+  });
+
+  it("unknown block between text: turns its content and the text behind it into paragraphs", () => {
+    expect(sanitizeHtml("before<section>middle</section>after")).toBe("before<p>middle</p><p>after</p>");
+  });
+
+  it.each(["section", "article", "header", "footer", "aside", "nav", "main", "address", "figure", "figcaption", "dl", "dt", "dd", "pre", "h4", "fieldset"])(
+    "<%s> between allowed blocks: turns its content into a paragraph",
+    (tag) => {
+      expect(sanitizeHtml(`<p>before</p><${tag}>middle</${tag}><p>after</p>`)).toBe("<p>before</p><p>middle</p><p>after</p>");
+    },
+  );
+
+  it("nested unknown blocks: gives each run of text its own paragraph, without empty ones", () => {
+    const html = "<article>\n  <header>Title</header>\n  <section>Intro <i>one</i><aside>Note</aside>Outro</section>\n  <footer></footer>\n</article>";
+
+    expect(sanitizeHtml(html)).toBe("<p>Title</p><p>Intro <i>one</i></p><p>Note</p><p>Outro</p>");
+  });
+
+  it("unknown block around allowed blocks: keeps them and wraps only the loose text", () => {
+    expect(sanitizeHtml("<section><h2>Title</h2>loose <b>text</b><p>Body</p></section>")).toBe("<h2>Title</h2><p>loose <b>text</b></p><p>Body</p>");
+  });
+
+  it("definition list: turns each term and each description into a paragraph", () => {
+    expect(sanitizeHtml("<dl><dt>Term</dt><dd>Meaning</dd></dl>")).toBe("<p>Term</p><p>Meaning</p>");
+  });
+
+  it("unknown block without content between text: still keeps the text on both sides apart", () => {
+    expect(sanitizeHtml("above<hr>below")).toBe("above<p>below</p>");
+  });
+
+  it("unknown block inside an allowed block that takes paragraphs: opens the paragraph in there", () => {
+    expect(sanitizeHtml("<ul><li>one<section>two</section></li></ul>")).toBe("<ul><li>one<p>two</p></li></ul>");
+  });
+
+  it("unknown block inside a paragraph or a heading: sets its text apart with a space instead of a nested paragraph", () => {
+    expect(sanitizeHtml("<p>one<button><section>two</section></button>three</p>")).toBe("<p>one two three</p>");
+    expect(sanitizeHtml("<h2>Title<header> Sub </header></h2>")).toBe("<h2>Title Sub</h2>");
+  });
+
+  it("unknown block inside an inline tag of a paragraph that was opened for it: sets its text apart with a space", () => {
+    expect(sanitizeHtml("<section>one<b>two<aside>three</aside></b></section>")).toBe("<p>one<b>two three</b></p>");
+  });
+
+  it.each([
+    "<table><tr><td>Name</td><td><ul><li>one</li></ul></td><td>Role</td></tr></table>",
+    "before<section>middle</section>after",
+    "<ul><li>one<aside>two</aside></li></ul>",
+    "<b>one<section>two</section></b>",
+    "<p>one<button><section>two</section></button>three</p>",
+    "<section>one<b>two<aside>three</aside></b></section>",
+  ])("its own output for %s: returns it unchanged", (html) => {
+    const sanitized = sanitizeHtml(html);
+
+    expect(sanitizeHtml(sanitized)).toBe(sanitized);
   });
 
   it("safe link target: keeps it", () => {
@@ -96,6 +197,18 @@ describe("sanitizeHtml()", () => {
 
   it("custom allowedTags: unwraps every other tag", () => {
     expect(sanitizeHtml("<p><b>x</b></p>", { allowedTags: ["p"] })).toBe("<p>x</p>");
+  });
+
+  it("custom allowedTags without <p>: sets blocks apart with a space", () => {
+    expect(sanitizeHtml("<p>one</p><p><b>two</b></p><table><tr><td>three</td><td>four</td></tr></table>", { allowedTags: ["b"] })).toBe(
+      "one <b>two</b> three four",
+    );
+  });
+
+  it("custom allowedTags with table tags: keeps the table", () => {
+    const html = "<table><tbody><tr><td>Name</td><td>Role</td></tr></tbody></table>";
+
+    expect(sanitizeHtml(html, { allowedTags: ["p", "table", "tbody", "tr", "td"] })).toBe(html);
   });
 
   it("custom allowedAttributes: keeps the listed attributes", () => {
