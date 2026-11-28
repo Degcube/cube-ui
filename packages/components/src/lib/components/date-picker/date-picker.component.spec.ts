@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { By } from "@angular/platform-browser";
 import { DatePickerDateTemplateDirective, DatePickerFooterTemplateDirective, DatePickerHeaderTemplateDirective } from "./date-picker-templates.directive";
+import { LocaleService } from "../../services/locale.service";
 import { DatePickerComponent } from "./date-picker.component";
 import { DatePickerHourFormat, DatePickerSelectionMode, DatePickerValue, DatePickerView, startOfDay } from "./date-picker.helpers";
 import { DatePickerDataType, DatePickerMonthChangeEvent, DatePickerStringValue } from "./date-picker.types";
@@ -84,7 +85,7 @@ class HostComponent {
   public readonly numberOfMonths = signal(1);
   public readonly selectOtherMonths = signal(false);
   public readonly firstDayOfWeek = signal(0);
-  public readonly locale = signal<string>("en-US");
+  public readonly locale = signal<string | null>("en-US");
   public readonly control = new FormControl<DatePickerValue | DatePickerStringValue>(null, { validators: [Validators.required] });
   public lastSelection: DatePickerValue | undefined;
   public readonly opened: boolean[] = [];
@@ -1234,6 +1235,21 @@ describe("DatePickerComponent", () => {
       const weekdays = Array.from(root().querySelectorAll(".cube-date-picker__weekday")).map((th) => th.textContent?.trim());
 
       expect(weekdays).toEqual(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]);
+      expect(title()).toBe("März 2026");
+    });
+
+    it("null with a locale set through LocaleService: takes the names of that locale", async () => {
+      TestBed.inject(LocaleService).use("fr-FR");
+      host.locale.set(null);
+      await fixture.whenStable();
+
+      expect(title()).toBe("mars 2026");
+    });
+
+    it("own tag with a locale set through LocaleService: keeps its own", async () => {
+      TestBed.inject(LocaleService).use("fr-FR");
+      await fixture.whenStable();
+
       expect(title()).toBe("März 2026");
     });
   });

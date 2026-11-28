@@ -20,6 +20,7 @@ import { FormControlBase } from "../../base/form-control.base";
 import { OverlayPanelDirective } from "../../directives/overlay-panel/overlay-panel.directive";
 import { OverlayController } from "../../helpers/overlay";
 import { FormatTextPipe } from "../../pipes/format-text/format-text.pipe";
+import { LocaleService } from "../../services/locale.service";
 import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { DatePickerDateTemplateDirective, DatePickerFooterTemplateDirective, DatePickerHeaderTemplateDirective } from "./date-picker-templates.directive";
@@ -88,6 +89,7 @@ let nextId = 0;
 export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   protected readonly texts = inject(TextsService).texts;
   private readonly _injector = inject(Injector);
+  private readonly _appLocale = inject(LocaleService).locale;
 
   /**
    * What a pick does: `single` sets one `Date`, `multiple` toggles days in a `Date[]`, `range` builds `[start, end]` in two picks
@@ -165,7 +167,7 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   public readonly todayLabel = input<string | null>(null);
   /** Caption of the Clear button in the `showButtonBar` bar. `null` takes the text of the current language from `TextsService`. */
   public readonly clearLabel = input<string | null>(null);
-  /** BCP 47 locale for month/weekday names (Intl). Defaults to the browser locale. */
+  /** BCP 47 locale for month/weekday names (Intl). `null` takes the locale set through `LocaleService`, which is the one of the browser unless the application chose another. */
   public readonly locale = input<string | null>(null);
   /** Text between the dates of `multiple` mode, in the field and when reading typed text. */
   public readonly multipleSeparator = input<string>(", ");
@@ -231,7 +233,7 @@ export class DatePickerComponent extends FormControlBase<DatePickerValue> {
   /** Text as typed by the user; null when the input mirrors the value. */
   protected readonly inputText = signal<string | null>(null);
 
-  protected readonly names = computed(() => getDateLocaleNames(this.locale()));
+  protected readonly names = computed(() => getDateLocaleNames(this.locale() ?? this._appLocale()));
   protected readonly effectiveFormat = computed(() => this.dateFormat() ?? (this.view() === "month" ? "mm/yy" : this.view() === "year" ? "yy" : "mm/dd/yy"));
   protected readonly displayText = computed(() => this.inputText() ?? this._formatValue(this.value()));
   protected readonly selectedDates = computed<Date[]>(() => this._selectedDates(this.value()));

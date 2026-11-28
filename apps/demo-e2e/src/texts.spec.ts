@@ -9,11 +9,11 @@ test.describe("Texts and languages", () => {
     test("German chosen: translates the components on the page and keeps the choice over a reload", async ({ page }) => {
       const sidebar = page.locator("aside");
 
-      await expect(page.getByRole("navigation", { name: "Pagination" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Pagination" })).toHaveCount(2);
 
       await sidebar.getByRole("button", { name: "Deutsch" }).click();
 
-      await expect(page.getByRole("navigation", { name: "Seitennavigation" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Seitennavigation" })).toHaveCount(2);
       await expect(page.getByText("1 - 10 von 120")).toBeVisible();
       await expect(page.getByRole("button", { name: "Heute" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Passwort anzeigen" })).toBeVisible();
@@ -21,7 +21,7 @@ test.describe("Texts and languages", () => {
 
       await page.reload();
 
-      await expect(page.getByRole("navigation", { name: "Seitennavigation" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Seitennavigation" })).toHaveCount(2);
       await expect(sidebar.getByRole("button", { name: "English" })).toBeVisible();
     });
 
@@ -30,6 +30,25 @@ test.describe("Texts and languages", () => {
       await page.getByRole("link", { name: "Paginator" }).click();
 
       await expect(page.getByRole("navigation", { name: "Seitennavigation" }).first()).toBeVisible();
+    });
+  });
+
+  test.describe("locale", () => {
+    test("Swiss German chosen: formats numbers its way, leaves a fixed locale and the English texts alone", async ({ page }) => {
+      await page.getByRole("group", { name: "Locale" }).getByRole("button", { name: "de-CH" }).click();
+
+      await expect(page.getByLabel("Number", { exact: true })).toHaveValue(/^1[’']234[’']567\.89$/);
+      await expect(page.getByLabel("Fixed to en-US")).toHaveValue("1,234,567.89");
+      await expect(page.getByText(/1 - 10 of 12[’']345/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+    });
+
+    test("German texts with the en-US locale: translates the texts and keeps the English number format", async ({ page }) => {
+      await page.locator("aside").getByRole("button", { name: "Deutsch" }).click();
+      await page.getByRole("group", { name: "Locale" }).getByRole("button", { name: "en-US" }).click();
+
+      await expect(page.getByText("1 - 10 von 12,345")).toBeVisible();
+      await expect(page.getByLabel("Number", { exact: true })).toHaveValue("1,234,567.89");
     });
   });
 

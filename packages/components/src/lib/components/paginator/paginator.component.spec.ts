@@ -1,5 +1,6 @@
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { LocaleService } from "../../services/locale.service";
 import { PaginatorComponent } from "./paginator.component";
 import { PaginatorLeftTemplateDirective, PaginatorRightTemplateDirective } from "./paginator-templates.directive";
 import { PaginatorAriaLabels, PaginatorJumpToPage, PaginatorState } from "./paginator.types";
@@ -38,7 +39,7 @@ class HostComponent {
   public readonly jumpToPage = signal<PaginatorJumpToPage>(null);
   public readonly alwaysShow = signal(true);
   public readonly ariaLabels = signal<Partial<PaginatorAriaLabels>>({});
-  public readonly locale = signal<string | undefined>(undefined);
+  public readonly locale = signal<string | null>(null);
   public readonly withTemplates = signal(false);
   public readonly events: PaginatorState[] = [];
 }
@@ -198,6 +199,21 @@ describe("PaginatorComponent", () => {
       host.locale.set("not a locale");
       await fixture.whenStable();
       expect(query(".cube-paginator__report").textContent!.trim()).toBe(`1 - 10 of ${new Intl.NumberFormat().format(12345)}`);
+    });
+
+    // de-CH groups with an apostrophe, unlike the default of any machine these tests run on in English or German.
+    it("null with a locale set through LocaleService: formats the report numbers with that locale", async () => {
+      TestBed.inject(LocaleService).use("de-CH");
+      await fixture.whenStable();
+      expect(query(".cube-paginator__report").textContent!.trim()).toBe(`1 - 10 of ${new Intl.NumberFormat("de-CH").format(12345)}`);
+      expect(new Intl.NumberFormat("de-CH").format(12345)).not.toBe(new Intl.NumberFormat().format(12345));
+    });
+
+    it("own tag with a locale set through LocaleService: keeps its own", async () => {
+      TestBed.inject(LocaleService).use("de-DE");
+      host.locale.set("en-US");
+      await fixture.whenStable();
+      expect(query(".cube-paginator__report").textContent!.trim()).toBe("1 - 10 of 12,345");
     });
   });
 

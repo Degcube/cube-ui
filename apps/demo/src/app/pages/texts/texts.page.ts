@@ -4,7 +4,9 @@ import {
   ButtonComponent,
   CubeTextsPatch,
   DatePickerComponent,
+  InputNumberComponent,
   InputTextComponent,
+  LocaleService,
   MultiSelectComponent,
   PaginatorComponent,
   PasswordComponent,
@@ -18,6 +20,8 @@ import {
 import { ROLES } from "../../shared/demo-data";
 
 const LANGUAGE_NAMES: Readonly<Record<string, string>> = { en: "English", de: "Deutsch", fr: "Français" };
+/** Stands for `null` in the select button, which takes no option without a value. */
+const BROWSER = "browser";
 
 /** Only a part of the texts: what a language leaves out stays English, here most of the date picker. */
 const FRENCH: CubeTextsPatch = {
@@ -59,6 +63,7 @@ const FRENCH: CubeTextsPatch = {
     FormsModule,
     ButtonComponent,
     DatePickerComponent,
+    InputNumberComponent,
     InputTextComponent,
     MultiSelectComponent,
     PaginatorComponent,
@@ -73,8 +78,17 @@ const FRENCH: CubeTextsPatch = {
 })
 export class TextsPage {
   protected readonly texts = inject(TextsService);
+  protected readonly locale = inject(LocaleService);
 
   protected readonly roles = ROLES;
+  protected readonly browser = BROWSER;
+  protected readonly locales: SelectOption<string>[] = [
+    { label: "Browser", value: BROWSER },
+    { label: "en-US", value: "en-US" },
+    { label: "de-DE", value: "de-DE" },
+    { label: "de-CH", value: "de-CH" },
+    { label: "fr-FR", value: "fr-FR" },
+  ];
   protected readonly languages = computed<SelectOption<string>[]>(() =>
     this.texts.languages().map((language) => ({ label: LANGUAGE_NAMES[language] ?? language, value: language })),
   );
@@ -84,6 +98,11 @@ export class TextsPage {
   protected use(language: string | string[] | null): void {
     if (typeof language === "string")
       this.texts.use(language);
+  }
+
+  protected useLocale(locale: string | string[] | null): void {
+    if (typeof locale === "string")
+      this.locale.use(locale === BROWSER ? null : locale);
   }
 
   protected renamePlaceholder(): void {

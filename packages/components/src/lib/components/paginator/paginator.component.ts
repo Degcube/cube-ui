@@ -15,6 +15,7 @@ import {
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { SelectOption } from "../../interfaces/select-option";
 import { CubeTexts } from "../../interfaces/texts";
+import { LocaleService } from "../../services/locale.service";
 import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { SelectComponent } from "../select/select.component";
@@ -37,6 +38,7 @@ let nextId = 0;
 })
 export class PaginatorComponent {
   private readonly _texts = inject(TextsService).texts;
+  private readonly _appLocale = inject(LocaleService).locale;
 
   /** Records across all pages, decides the page count. `0` leaves no pages and keeps `first`, as the records may still be loading. */
   public readonly totalRecords = input<number>(0);
@@ -69,8 +71,11 @@ export class PaginatorComponent {
   public readonly alwaysShow = input<boolean>(true);
   /** Overrides for the button names and the visible rows and jump labels. `{page}` in `page` stands for the 1-based page number. */
   public readonly ariaLabels = input<Partial<PaginatorAriaLabels>>({});
-  /** BCP 47 tag for the numbers in the page report, the rows select and the page dropdown, not the page buttons. `undefined` or an invalid tag uses the runtime default. */
-  public readonly locale = input<string | undefined>(undefined);
+  /**
+   * BCP 47 tag for the numbers in the page report, the rows select and the page dropdown, not the page buttons.
+   * `null` takes the locale set through `LocaleService`, which is the one of the browser unless the application chose another. An invalid tag uses the runtime default.
+   */
+  public readonly locale = input<string | null>(null);
 
   /** Fires with the new state after a control, `changePage()` or `changeRows()` moved it, not when `first` or `rows` change from outside or get clamped. */
   public readonly pageChange = output<PaginatorState>();
@@ -126,7 +131,7 @@ export class PaginatorComponent {
   private readonly _rightTemplateDirective = contentChild(PaginatorRightTemplateDirective);
   private readonly _numberFormat = computed<Intl.NumberFormat>(() => {
     try {
-      return new Intl.NumberFormat(this.locale());
+      return new Intl.NumberFormat(this.locale() ?? this._appLocale() ?? undefined);
     } catch {
       return new Intl.NumberFormat();
     }

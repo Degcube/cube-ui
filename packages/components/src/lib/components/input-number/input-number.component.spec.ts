@@ -2,6 +2,7 @@ import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { CubeSize, CubeVariant } from "../../interfaces/cube-size";
+import { LocaleService } from "../../services/locale.service";
 import { InputNumberComponent } from "./input-number.component";
 import { InputNumberRoundingMode } from "./number-format";
 
@@ -10,7 +11,7 @@ import { InputNumberRoundingMode } from "./number-format";
   template: `<cube-input-number
       label="Amount"
       name="amount"
-      locale="en-US"
+      [locale]="locale()"
       [min]="min()"
       [max]="100"
       [step]="step()"
@@ -36,6 +37,7 @@ import { InputNumberRoundingMode } from "./number-format";
 class HostComponent {
   public readonly control = new FormControl<number | null>(null, { validators: [Validators.required] });
   public readonly min = signal<number | null>(0);
+  public readonly locale = signal<string | null>("en-US");
   public readonly step = signal<number>(1);
   public readonly mode = signal<"decimal" | "currency">("decimal");
   public readonly format = signal<boolean>(true);
@@ -208,6 +210,36 @@ describe("InputNumberComponent", () => {
       await fixture.whenStable();
 
       expect(input.getAttribute("maxlength")).toBe("6");
+    });
+  });
+
+  describe("[locale]", () => {
+    beforeEach(() => {
+      host.control.setValue(1234.5);
+      host.maxFractionDigits.set(1);
+    });
+
+    it("de-DE: formats with its separators", async () => {
+      host.locale.set("de-DE");
+      await fixture.whenStable();
+      expect(input.value).toBe("1.234,5");
+    });
+
+    // de-CH groups with an apostrophe, unlike the default of any machine these tests run on in English or German.
+    it("null with a locale set through LocaleService: formats with that locale", async () => {
+      const swiss = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 1 }).format(1234.5);
+
+      TestBed.inject(LocaleService).use("de-CH");
+      host.locale.set(null);
+      await fixture.whenStable();
+      expect(input.value).toBe(swiss);
+      expect(swiss).not.toBe(new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(1234.5));
+    });
+
+    it("own tag with a locale set through LocaleService: keeps its own", async () => {
+      TestBed.inject(LocaleService).use("de-CH");
+      await fixture.whenStable();
+      expect(input.value).toBe("1,234.5");
     });
   });
 

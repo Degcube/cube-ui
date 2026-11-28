@@ -246,22 +246,25 @@ this._texts.use("fr");
 this._texts.register("fr", await loadFrenchTexts());
 ```
 
-| API                                     | What it does                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TextsService.texts`                    | Signal with the complete `CubeTexts` of the language in use, grouped by component (`texts().datePicker.today`), `common` for what several share.        |
-| `TextsService.use(language)`            | Switches the language by its BCP 47 tag. `language` holds the tag, `languages` the tags that have texts.                                                |
-| `TextsService.register(language, text)` | Adds a language or changes texts of a known one, `en` and `de` included. It takes any part of `CubeTexts` (`CubeTextsPatch`) and leaves the rest alone. |
-| `provideCubeTexts({ language, texts })` | Both of the above at start.                                                                                                                             |
-| `CUBE_TEXTS_EN`, `CUBE_TEXTS_DE`        | The two sets that ship, as a starting point for a translation.                                                                                          |
-| `formatText(text, values)`              | Fills the `{token}`s of a text, for your own templates that reuse a text: `formatText(texts().paginator.page, { page: 3 })`.                            |
+| API                                     | What it does                                                                                                                                                |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TextsService.texts`                    | Signal with the complete `CubeTexts` of the language in use, grouped by component (`texts().datePicker.today`), `common` for what several share.            |
+| `TextsService.use(language)`            | Switches the language by its BCP 47 tag. `language` holds the tag, `languages` the tags that have texts.                                                    |
+| `TextsService.register(language, text)` | Adds a language or changes texts of a known one, `en` and `de` included. It takes any part of `CubeTexts` (`CubeTextsPatch`) and leaves the rest alone.     |
+| `provideCubeTexts({ language, texts })` | Both of the above at start.                                                                                                                                 |
+| `CUBE_TEXTS_EN`, `CUBE_TEXTS_DE`        | The two sets that ship, as a starting point for a translation.                                                                                              |
+| `LocaleService.use(locale)`             | Sets the locale that dates and numbers are formatted with for every component, `null` returns to the browser. `provideCubeLocale(locale)` does it at start. |
+| `formatText(text, values)`              | Fills the `{token}`s of a text, for your own templates that reuse a text: `formatText(texts().paginator.page, { page: 3 })`.                                |
 
 - **Fallback.** A tag with a region builds on its language: `de-CH` reads `de`, then its own texts. Whatever is still missing comes from English,
   so a translation can start with a few texts. `use()` with a tag that has no texts shows English until `register()` adds them.
 - **Tokens.** Some texts hold `{token}`s, such as `"Page {page}"`. `CUBE_TEXTS_EN` shows the tokens of each text. A translation moves them freely.
 - **One component.** The text inputs (`placeholder`, `emptyMessage`, `closeLabel`, `ariaLabels` of table and paginator, ...) still win. Their
   default is `null`, which means the text of the language. An empty string stays empty.
-- **Dates and numbers** are not texts: month names and number formats follow the `locale` input of their component, which defaults to the
-  browser. Bind it to `TextsService.language()` when both should follow one switch.
+- **Dates and numbers** are not texts and do not follow the language: month names and number formats use the locale of the browser.
+  `provideCubeLocale("de-CH")` at start or `LocaleService.use("de-CH")` at runtime sets another one for every component, `use(null)`
+  returns to the browser, and the `locale` input of a single component still wins. Date cells of `cube-table` without a column `format`
+  are the exception: they always use the browser.
 
 ## Accessibility & keyboard
 

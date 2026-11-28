@@ -123,6 +123,7 @@ export {
 export * from "./lib/helpers/option-navigator";
 export * from "./lib/helpers/overlay";
 export * from "./lib/helpers/provide-diagnostics";
+export * from "./lib/helpers/provide-locale";
 export * from "./lib/helpers/provide-texts";
 export { CUBE_TEXTS_DE, CUBE_TEXTS_EN, formatText } from "./lib/helpers/texts";
 export {
@@ -252,6 +253,7 @@ export * from "./lib/services/error-handler.service";
 export * from "./lib/services/logger.service";
 export * from "./lib/services/memory-log-sink.service";
 export * from "./lib/services/notification.service";
+export * from "./lib/services/locale.service";
 export * from "./lib/services/texts.service";
 
 export { clamp, snapToStep } from "./lib/helpers/math";

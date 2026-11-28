@@ -35,6 +35,7 @@ packages/components/src/lib/
   interfaces/                    SelectOption<T>, SelectOptionGroup<T>, TreeNode<T>, MenuItem, CubeSize ("sm" | "md" | "lg"), CubeVariant ("outlined" | "filled"), ...
   services/<name>.service.ts     root-provided services such as NotificationService (toast API)
   services/texts.service.ts      TextsService: language in use and its texts as a signal (use(), register())
+  services/locale.service.ts     LocaleService: locale for dates and numbers as a signal, null follows the browser (use())
   services/diagnostics.*         logging stack: tokens, interceptor; LoggerService, log sinks and CubeErrorHandler live in services/ as well
 packages/components/styles/      _tokens.scss (theme maps), _mixins.scss (theme() mixin, token() fn), theme.scss
 apps/demo/src/app/pages/<name>/  name.page.ts|html: one showcase page per component, routed in app.routes.ts

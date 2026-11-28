@@ -12,8 +12,7 @@
     <h2>Language</h2>
     <p class="hint">
       <code>TextsService.use("de")</code> switches at runtime, <code>provideCubeTexts(&#123; language: "de" &#125;)</code> at start. A tag with a region builds
-      on its language: <code>de-AT</code> reads <code>de</code>. Dates and numbers follow the <code>locale</code> input of their component, which here is bound
-      to the language.
+      on its language: <code>de-AT</code> reads <code>de</code>. Dates and numbers are no texts and stay as they are: the locale below is a setting of its own.
     </p>
     <cube-select-button ariaLabel="Language" [options]="languages()" [ngModel]="texts.language()" [allowEmpty]="false" (selectionChange)="use($event)" />
 
@@ -25,9 +24,29 @@
       <cube-rating [clearable]="true" [ngModel]="3" />
     </div>
     <div class="row">
-      <cube-date-picker [inline]="true" [showButtonBar]="true" [locale]="texts.language()" />
+      <cube-date-picker [inline]="true" [showButtonBar]="true" />
     </div>
-    <cube-paginator [totalRecords]="120" [showCurrentPageReport]="true" [rowsPerPageOptions]="[10, 20, 50]" [locale]="texts.language()" />
+    <cube-paginator [totalRecords]="120" [showCurrentPageReport]="true" [rowsPerPageOptions]="[10, 20, 50]" />
+  </section>
+
+  <section class="card">
+    <h2>Locale</h2>
+    <p class="hint">
+      Month names, weekdays and number formats follow the locale of the browser. <code>LocaleService.use("de-CH")</code> sets another one for every component at
+      runtime, <code>provideCubeLocale("de-CH")</code> at start, and <code>use(null)</code> goes back to the browser. It is apart from the language: an English
+      interface can show Swiss numbers. A component with a <code>locale</code> of its own keeps it. The calendar above follows as well.
+    </p>
+    <cube-select-button
+      ariaLabel="Locale"
+      [options]="locales"
+      [ngModel]="locale.locale() ?? browser"
+      [allowEmpty]="false"
+      (selectionChange)="useLocale($event)" />
+    <div class="row">
+      <cube-input-number label="Number" [ngModel]="1234567.89" [maxFractionDigits]="2" />
+      <cube-input-number label="Fixed to en-US" locale="en-US" [ngModel]="1234567.89" [maxFractionDigits]="2" />
+    </div>
+    <cube-paginator [totalRecords]="12345" [showCurrentPageReport]="true" />
   </section>
 
   <section class="card">

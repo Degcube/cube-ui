@@ -23,7 +23,8 @@ First public version. The package is not on npm yet: the README shows how to bui
   the `cubeKeyFilter` directive.
 - Popups in the top layer through the native Popover API (`cubeOverlayPanel`), so no ancestor with `overflow` or `transform` clips them.
 - Built-in texts in English and German. `TextsService` switches the language and takes further languages or single texts at runtime,
-  `provideCubeTexts()` does both at start, and every component follows at once.
+  `provideCubeTexts()` does both at start, and every component follows at once. Dates and numbers follow the locale of the browser,
+  or the one that `LocaleService` or `provideCubeLocale()` sets for every component.
 - Theming through tokens: `@degcube/cube-ui/styles/theme`, a prebuilt `theme.css` and the `theme()` mixin, with a dark and a light token
   set and a component token behind every visual property.
 - Accessibility: ARIA roles and states, keyboard support and labels linked to their controls throughout.

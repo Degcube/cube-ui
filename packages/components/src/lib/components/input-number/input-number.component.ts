@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input, signal } from "@angular/core";
 import { TextFieldBase } from "../../base/text-field.base";
 import { CubeIconName } from "../../helpers/icons";
+import { LocaleService } from "../../services/locale.service";
 import { TextsService } from "../../services/texts.service";
 import { IconComponent } from "../icon/icon.component";
 import { InputNumberButtonLayout } from "./input-number.types";
@@ -34,6 +35,7 @@ const REPEAT_INTERVAL = 50;
 })
 export class InputNumberComponent extends TextFieldBase<number | null> {
   protected readonly texts = inject(TextsService).texts;
+  private readonly _appLocale = inject(LocaleService).locale;
 
   /**
    * Lowest value the field commits, also exposed as `aria-valuemin`. `null` leaves it open.
@@ -73,8 +75,11 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
    * and `name` the written name such as `euros`.
    */
   public readonly currencyDisplay = input<InputNumberCurrencyDisplay>("symbol");
-  /** BCP 47 locale for formatting and parsing, such as `de-DE`. Falls back to the browser locale. Ignored with `format` set to `false`. */
-  public readonly locale = input<string | undefined>(undefined);
+  /**
+   * BCP 47 locale for formatting and parsing, such as `de-DE`. `null` takes the locale set through `LocaleService`, which is the one of the browser unless the application chose another.
+   * Ignored with `format` set to `false`.
+   */
+  public readonly locale = input<string | null>(null);
   /** Shows the group separators of the locale, as in `1,234`. Ignored with `format` set to `false`. */
   public readonly useGrouping = input<boolean>(true);
   /**
@@ -113,7 +118,7 @@ export class InputNumberComponent extends TextFieldBase<number | null> {
 
   protected readonly formatter = computed<NumberFormatter>(() =>
     createNumberFormatter({
-      locale: this.locale(),
+      locale: this.locale() ?? this._appLocale() ?? undefined,
       mode: this.mode(),
       currency: this.currency(),
       currencyDisplay: this.currencyDisplay(),
