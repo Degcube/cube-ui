@@ -494,7 +494,8 @@ subject that names the change (`commitlint.config.mjs` lists the types and rejec
 CI (`.github/workflows/ci.yml`) runs on pushes to `master` and on pull requests: `commitlint` over the new commits, `prettier --check .`, `npm run stylelint`,
 `nx run-many -t lint typecheck test build --configuration=ci` (Jest with coverage, uploaded as an artifact). Next to that job, one job per browser engine
 builds the demo and runs the Playwright tests of that engine, so the three engines run in parallel.
-A second workflow (`.github/workflows/pages.yml`) builds the demo on every push to `master` and publishes it on GitHub Pages.
+A second workflow (`.github/workflows/pages.yml`) builds the demo on every push to `master` and publishes it on GitHub Pages,
+with a page per route (`tools/write-demo-route-pages.mjs`) since GitHub Pages has no fallback to `index.html`.
 
 Conventions for contributors (file naming, signal APIs, tokens, specs, demo pages) are documented in [CONVENTIONS.md](CONVENTIONS.md).
 

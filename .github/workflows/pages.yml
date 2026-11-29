@@ -31,9 +31,9 @@ jobs:
       - name: Build the demo for its path on GitHub Pages
         run: npx nx build demo --baseHref=/${{ github.event.repository.name }}/
 
-      # GitHub Pages answers unknown paths with 404.html, which lets the router handle deep links.
-      - name: Route deep links through the app
-        run: cp dist/apps/demo/browser/index.html dist/apps/demo/browser/404.html
+      # GitHub Pages has no fallback to index.html: a route needs a file of its own to answer with status 200.
+      - name: Give every route a page of its own
+        run: node tools/write-demo-route-pages.mjs
 
       - uses: actions/configure-pages@v5
 
